@@ -1,5 +1,7 @@
 import logging
 import threading
+from typing import Optional
+
 
 class Logger:
     _instance = None
@@ -37,3 +39,15 @@ class Logger:
 
     def get_logger(self):
         return self.logger
+
+
+def ensure_logger(logger: Optional[logging.Logger] = None) -> logging.Logger:
+    """
+    Return the provided logger or fall back to the global singleton.
+
+    This helper avoids scattering `if logger is None` checks throughout the
+    codebase and ensures logging always has a valid sink.
+    """
+    if logger is not None:
+        return logger
+    return Logger().get_logger()

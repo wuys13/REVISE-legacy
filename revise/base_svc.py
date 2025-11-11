@@ -3,6 +3,8 @@ from abc import abstractmethod
 
 from anndata import AnnData
 
+from revise.tools.log import ensure_logger
+
 
 class BaseSVC(ABC):
     """Base class for Spatial Virtual Cell (SVC) reconstruction methods.
@@ -11,7 +13,7 @@ class BaseSVC(ABC):
     annotate spatial transcriptomics data and reconstruct single-cell
     resolution expression profiles.
     """
-    def __init__(self, st_adata: AnnData, sc_ref_adata: AnnData, config, real_st_adata, logger):
+    def __init__(self, st_adata: AnnData, sc_ref_adata: AnnData, config, real_st_adata, logger=None):
         """Initialize BaseSVC.
         
         Args:
@@ -19,13 +21,13 @@ class BaseSVC(ABC):
             sc_ref_adata: Single-cell reference AnnData object
             config: Configuration object containing method parameters
             real_st_adata: Ground truth spatial data (for benchmarking, can be None)
-            logger: Logger instance for logging
+            logger: Logger instance for logging; falls back to the global default when None
         """
         self.st_adata = st_adata
         self.sc_ref_adata = sc_ref_adata
         self.config = config
         self.real_st_adata = real_st_adata
-        self.logger = logger
+        self.logger = ensure_logger(logger)
 
     def _validate_inputs(self):
         """
