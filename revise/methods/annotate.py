@@ -5,7 +5,7 @@ import ot
 import pandas as pd
 from anndata import AnnData
 
-from conf_refactor.base_conf import BaseConf
+from revise.conf.base_conf import BaseConf
 from revise.methods.base_method import BaseMethod
 from revise.tools.distance import bhattacharyya_distance
 

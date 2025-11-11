@@ -1,7 +1,7 @@
 import os
 from dataclasses import dataclass
 
-from conf_refactor.base_conf import BaseConf
+from revise.conf.base_conf import BaseConf
 
 
 @dataclass
