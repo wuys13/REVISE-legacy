@@ -1,11 +1,11 @@
 import numpy as np
 import scanpy as sc
 
-from revise_refactor.benchmark.benchmark_svc import BenchmarkSvc
-from revise_refactor.methods.spot_dec import SpotDec
-from revise_refactor.tools.meta import construct_sc_ref
-from revise_refactor.tools.meta import get_sc_obs
-from revise_refactor.tools.meta import get_true_cell_type
+from revise.benchmark.benchmark_svc import BenchmarkSvc
+from revise.methods.spot_dec import SpotDec
+from revise.tools.meta import construct_sc_ref
+from revise.tools.meta import get_sc_obs
+from revise.tools.meta import get_true_cell_type
 
 
 class ScSvcDec(BenchmarkSvc):

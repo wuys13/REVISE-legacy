@@ -1,7 +1,7 @@
 import numpy as np
 from scipy.sparse import issparse
 
-from revise_refactor.base_svc_anno import BaseSvcAnno
+from revise.base_svc_anno import BaseSvcAnno
 
 
 class BenchmarkSvc(BaseSvcAnno):

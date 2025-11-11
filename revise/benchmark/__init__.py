@@ -1,9 +1,9 @@
 import os
 
-from revise_refactor.benchmark.sc_svc_dec import ScSvcDec
-from revise_refactor.benchmark.sc_svc_impute import ScSvcImpute
-from revise_refactor.benchmark.sp_svc import SpSvc
-from revise_refactor.tools.metric import compute_metric
+from revise.benchmark.sc_svc_dec import ScSvcDec
+from revise.benchmark.sc_svc_impute import ScSvcImpute
+from revise.benchmark.sp_svc import SpSvc
+from revise.tools.metric import compute_metric
 
 
 def main(svc):

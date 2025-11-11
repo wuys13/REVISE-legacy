@@ -6,13 +6,13 @@ import pandas as pd
 import scanpy as sc
 from tqdm import tqdm
 
-from revise_refactor.benchmark.benchmark_svc import BenchmarkSvc
-from revise_refactor.methods.gene_impute import GeneImpute
-from revise_refactor.methods.gene_uncertainty import GeneUncertainty
-from revise_refactor.tools.distance import bhattacharyya_distance
-from revise_refactor.tools.meta import get_subcluster
-from revise_refactor.tools.meta import merge_subcluster
-from revise_refactor.tools.shaver import get_prune_adata
+from revise.benchmark.benchmark_svc import BenchmarkSvc
+from revise.methods.gene_impute import GeneImpute
+from revise.methods.gene_uncertainty import GeneUncertainty
+from revise.tools.distance import bhattacharyya_distance
+from revise.tools.meta import get_subcluster
+from revise.tools.meta import merge_subcluster
+from revise.tools.shaver import get_prune_adata
 
 
 class ScSvcImpute(BenchmarkSvc):

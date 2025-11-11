@@ -2,7 +2,7 @@ import numpy as np
 from anndata import AnnData
 from scipy import sparse
 
-from revise_refactor.methods.base_method import BaseMethod
+from revise.methods.base_method import BaseMethod
 
 
 class GraphAggregate(BaseMethod):

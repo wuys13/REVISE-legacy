@@ -1,5 +1,5 @@
-from revise_refactor.base_svc import BaseSVC
-from revise_refactor.methods.annotate import Annotate
+from revise.base_svc import BaseSVC
+from revise.methods.annotate import Annotate
 
 
 class BaseSvcAnno(BaseSVC):

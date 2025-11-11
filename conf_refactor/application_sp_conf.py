@@ -1,6 +1,6 @@
+import os
 from dataclasses import dataclass
 from dataclasses import field
-import os
 
 from conf_refactor.base_conf import BaseConf
 

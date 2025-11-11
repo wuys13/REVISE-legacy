@@ -6,8 +6,8 @@ import pandas as pd
 from anndata import AnnData
 
 from conf_refactor.base_conf import BaseConf
-from revise_refactor.methods.base_method import BaseMethod
-from revise_refactor.tools.distance import bhattacharyya_distance
+from revise.methods.base_method import BaseMethod
+from revise.tools.distance import bhattacharyya_distance
 
 
 class Annotate(BaseMethod):

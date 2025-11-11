@@ -7,11 +7,11 @@ import scanpy as sc
 from scipy import sparse
 from tqdm import tqdm
 
-from revise_refactor.application.application_svc import ApplicationSvc
-from revise_refactor.methods.graph_aggregate import GraphAggregate
-from revise_refactor.tools.metric import compute_clustering_metrics
-from revise_refactor.tools.shaver import trim_sp_adata
-from revise_refactor.tools.topology import get_adjacency_graph
+from revise.application.application_svc import ApplicationSvc
+from revise.methods.graph_aggregate import GraphAggregate
+from revise.tools.metric import compute_clustering_metrics
+from revise.tools.shaver import trim_sp_adata
+from revise.tools.topology import get_adjacency_graph
 
 
 class SpSvc(ApplicationSvc):

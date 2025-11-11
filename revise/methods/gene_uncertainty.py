@@ -7,8 +7,8 @@ from anndata import AnnData
 from scipy.sparse import coo_matrix
 from tqdm import tqdm
 
-from revise_refactor.methods.base_method import BaseMethod
-from revise_refactor.tools.coefficients import compute_autocorr_metrics
+from revise.methods.base_method import BaseMethod
+from revise.tools.coefficients import compute_autocorr_metrics
 
 
 class GeneUncertainty(BaseMethod):

@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from anndata import AnnData
 
-from revise_refactor.methods.base_method import BaseMethod
+from revise.methods.base_method import BaseMethod
 
 
 class SegEvaluate(BaseMethod):

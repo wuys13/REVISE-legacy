@@ -79,7 +79,7 @@ def get_max_expr_celltypes(adata, groupby):
         dict: Dictionary mapping cell type names to lists of gene names
             that have highest expression in that cell type
     """
-    from revise_refactor.tools.log import Logger
+    from revise.tools.log import Logger
     logger = Logger().get_logger()
     logger.info("Calculating maximum expression cell types for each gene...")
 
@@ -135,7 +135,7 @@ def calculate_celltype_differential_expression(adata, groupby, celltype_genes):
             {ref_celltype: {test_celltype: DataFrame with DE results}}
             Each DataFrame contains columns: 'gene', 'logfoldchanges', 'pvals_adj', 'ref_celltype'
     """
-    from revise_refactor.tools.log import Logger
+    from revise.tools.log import Logger
     logger = Logger().get_logger()
     logger.info("Performing differential expression analysis for each cell type's specific genes...")
 
@@ -208,7 +208,7 @@ def identify_low_expr_genes(de_results, logfc_threshold=0, pval_threshold=0.05, 
     """
     Identify low-expression genes based on differential expression analysis results
     """
-    from revise_refactor.tools.log import Logger
+    from revise.tools.log import Logger
     logger = Logger().get_logger()
 
     low_expr_genes_dict = {}
@@ -261,7 +261,7 @@ def apply_percentile_threshold(low_expr_genes_dict, de_results, percentile_thres
     Returns:
         dict: Refined dictionary with filtered gene lists per cell type
     """
-    from revise_refactor.tools.log import Logger
+    from revise.tools.log import Logger
     logger = Logger().get_logger()
     logger.info(f"Applying percentile threshold: {percentile_threshold}%")
 
@@ -318,7 +318,7 @@ def trim_spatial_genes(adata_sp, low_expr_genes_dict, celltype_col, inplace=True
     -------
     AnnData
     """
-    from revise_refactor.tools.log import Logger
+    from revise.tools.log import Logger
     logger = Logger().get_logger()
     if not inplace:
         adata_sp = adata_sp.copy()

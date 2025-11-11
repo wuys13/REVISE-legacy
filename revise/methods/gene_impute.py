@@ -4,7 +4,7 @@ import scanpy as sc
 import scipy.sparse as sp
 from tqdm import tqdm
 
-from revise_refactor.methods.base_method import BaseMethod
+from revise.methods.base_method import BaseMethod
 
 
 class GeneImpute(BaseMethod):

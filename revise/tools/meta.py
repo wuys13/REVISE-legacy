@@ -4,7 +4,7 @@ import scanpy as sc
 from scipy.sparse import issparse
 from tqdm import tqdm
 
-from revise_refactor.tools.topology import get_adjacency_graph
+from revise.tools.topology import get_adjacency_graph
 
 
 def get_sc_obs(spot_names, all_cells_in_spot):

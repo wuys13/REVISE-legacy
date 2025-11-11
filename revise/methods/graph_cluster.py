@@ -4,10 +4,10 @@ import scanpy as sc
 from anndata import AnnData
 from tqdm import tqdm
 
-from revise_refactor.methods.base_method import BaseMethod
-from revise_refactor.tools.coefficients import get_spatial_score
-from revise_refactor.tools.coefficients import get_weighted_align_score
-from revise_refactor.tools.topology import get_adjacency_graph
+from revise.methods.base_method import BaseMethod
+from revise.tools.coefficients import get_spatial_score
+from revise.tools.coefficients import get_weighted_align_score
+from revise.tools.topology import get_adjacency_graph
 
 
 class GraphCluster(BaseMethod):

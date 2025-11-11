@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
-from revise_refactor.methods.base_method import BaseMethod
+from revise.methods.base_method import BaseMethod
 
 
 class SpotDec(BaseMethod):

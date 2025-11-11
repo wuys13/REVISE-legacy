@@ -4,9 +4,9 @@ import scanpy as sc
 import scipy
 from tqdm import tqdm
 
-from revise_refactor.benchmark.benchmark_svc import BenchmarkSvc
-from revise_refactor.methods.seg_evaluate import SegEvaluate
-from revise_refactor.tools.topology import get_adjacency_graph
+from revise.benchmark.benchmark_svc import BenchmarkSvc
+from revise.methods.seg_evaluate import SegEvaluate
+from revise.tools.topology import get_adjacency_graph
 
 
 class SpSvc(BenchmarkSvc):

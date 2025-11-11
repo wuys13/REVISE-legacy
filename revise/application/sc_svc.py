@@ -1,6 +1,6 @@
 import scanpy as sc
 
-from revise_refactor.application.application_svc import ApplicationSvc
+from revise.application.application_svc import ApplicationSvc
 
 
 class ScSvc(ApplicationSvc):
