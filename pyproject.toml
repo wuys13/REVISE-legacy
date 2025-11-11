@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "revise-svc"
-version = "0.0.1"
+version = "0.0.2"
 description = "Spatial transcriptomics benchmarking and annotation toolkit."
 readme = "README.md"
 requires-python = ">=3.8"
@@ -56,5 +56,5 @@ Repository = "https://github.com/wuys13/REVISE"
 Issues = "https://github.com/wuys13/REVISE/issues"
 
 [tool.setuptools]
-packages = { find = { include = ["revise*", "conf_refactor*"] } }
+packages = { find = { include = ["revise*"] } }
 include-package-data = true
