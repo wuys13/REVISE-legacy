@@ -26,7 +26,6 @@ classifiers = [
 dependencies = [
   "anndata>=0.9",
   "matplotlib>=3.6",
-  "mkl>=2023.2",
   "numba>=0.57",
   "numpy>=1.22",
   "pandas>=1.5",
@@ -36,7 +35,6 @@ dependencies = [
   "scikit-learn>=1.2",
   "scipy>=1.9",
   "seaborn>=0.12",
-  "sparse-dot-mkl>=0.9",
   "squidpy>=1.2",
   "tqdm>=4.64"
 ]
