@@ -30,7 +30,7 @@ dependencies = [
   "numba>=0.57",
   "numpy>=1.22",
   "pandas>=1.5",
-  "POT>=0.9",
+  "POT==0.9.5",
   "scanpy>=1.9",
   "scikit-image>=0.20",
   "scikit-learn>=1.2",
