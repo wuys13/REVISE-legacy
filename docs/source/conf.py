@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
-import os
 
 # -- Path setup --------------------------------------------------------------
 
@@ -12,11 +12,14 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DOCS_SOURCE = Path(__file__).resolve().parent
 API_OUTPUT = DOCS_SOURCE / "api"
 
-sys.path.insert(0, str(PROJECT_ROOT))
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-import os
-import sys
-sys.path.insert(0, os.path.abspath('../..'))
+# Ensure the repository root is discoverable even if the build is executed
+# from outside docs/source (e.g., Read the Docs).
+project_root_relative = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+if project_root_relative not in sys.path:
+    sys.path.insert(0, project_root_relative)
 
 
 # -- Project information -----------------------------------------------------
@@ -48,6 +51,20 @@ autodoc_mock_imports = [
     "squidpy", "skimage", "sklearn", "POT",
     "mkl", "sparse_dot_mkl",
 ]
+
+if os.environ.get("READTHEDOCS", ""):
+    # Autosummary runs before autodoc sets up its import mocks, so we inject
+    # lightweight MagicMock replacements proactively to avoid import errors.
+    from unittest.mock import MagicMock
+
+    class _MockModule(MagicMock):
+        @classmethod
+        def __getattr__(cls, name):
+            return MagicMock()
+
+    for module_name in autodoc_mock_imports:
+        if module_name not in sys.modules:
+            sys.modules[module_name] = _MockModule()
 
 
 # -- Options for HTML output -------------------------------------------------
