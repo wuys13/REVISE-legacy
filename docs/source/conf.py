@@ -43,9 +43,6 @@ extensions = [
 templates_path = ["_templates"]
 exclude_patterns: list[str] = []
 
-autosummary_generate = True
-autodoc_default_options = {"members": True, "undoc-members": False}
-
 autodoc_mock_imports = [
     "scanpy", "anndata", "torch", "numpy", "scipy", "pandas",
     "squidpy", "skimage", "sklearn", "POT",
@@ -66,6 +63,9 @@ if os.environ.get("READTHEDOCS", ""):
         if module_name not in sys.modules:
             sys.modules[module_name] = _MockModule()
 
+
+autosummary_generate = True
+autodoc_default_options = {"members": True, "undoc-members": False}
 
 # -- Options for HTML output -------------------------------------------------
 

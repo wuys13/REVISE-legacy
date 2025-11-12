@@ -1,4 +1,3 @@
-import mkl
 import numba
 import numpy as np
 import pandas as pd
@@ -181,10 +180,8 @@ def gemmT(
     A, B = cast_down_common(A, B)
 
     numba_threads = numba.get_num_threads()
-    mkl_threads = mkl.get_max_threads()
     if not parallel:
         numba.set_num_threads(1)
-        mkl.set_num_threads(1)
 
     result_shape = (A.shape[0], B.shape[0])
     inner_size = A.shape[1]
@@ -192,29 +189,22 @@ def gemmT(
         raise ValueError(
             "`A` and `B` dont have the same second dimension! The shapes are %s and %s!" % (A.shape, B.shape))
 
-    try:  # if mkl is available, use it.
-        import sparse_dot_mkl
-        return sparse_dot_mkl.dot_product_mkl(A, B.T, dense=(not sparse_result));
-
-    except ImportError:  # use custom numba implementation
-        print('sparse_dot_mkl is not found, so a (slower) fallback is used.')
-
-        if issparse(A) and issparse(B):
-            if not sparse_result:
-                A = A.tocsr()
-                BT = B.tocsc()  # avoids intermediate during transposition: .tocsc() == .T.tocsr()
-                return _csrcsr_gemm_dense(result_shape[0], result_shape[1], A.indptr, A.indices, A.data, BT.indptr,
-                                          BT.indices, BT.data)
-            else:
-                return A @ (B.T)
-        elif issparse(A) and not issparse(B):
-            A = A.tocsc()
-            return _cscdense_gemm_dense(result_shape[0], result_shape[1], A.indptr, A.indices, A.data, B.T)
-        elif not issparse(A) and issparse(B):
+    # use numba/scipy implementation directly, without sparse_dot_mkl dependency
+    if issparse(A) and issparse(B):
+        if not sparse_result:
+            A = A.tocsr()
             BT = B.tocsc()  # avoids intermediate during transposition: .tocsc() == .T.tocsr()
-            return _densecsr_gemm_dense(result_shape[0], result_shape[1], A, BT.indptr, BT.indices, BT.data)
+            return _csrcsr_gemm_dense(result_shape[0], result_shape[1], A.indptr, A.indices, A.data, BT.indptr, BT.indices, BT.data)
         else:
             return A @ (B.T)
+    elif issparse(A) and not issparse(B):
+        A = A.tocsc()
+        return _cscdense_gemm_dense(result_shape[0], result_shape[1], A.indptr, A.indices, A.data, B.T)
+    elif not issparse(A) and issparse(B):
+        BT = B.tocsc()  # avoids intermediate during transposition: .tocsc() == .T.tocsr()
+        return _densecsr_gemm_dense(result_shape[0], result_shape[1], A, BT.indptr, BT.indices, BT.data)
+    else:
+        return A @ (B.T)
 
 
 def cast_down_common(A, B):
