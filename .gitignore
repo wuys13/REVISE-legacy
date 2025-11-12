@@ -69,6 +69,7 @@ instance/
 # Sphinx documentation
 docs/_build/
 doc/_build/
+docs/build/
 
 # PyBuilder
 target/
@@ -143,5 +144,4 @@ cython_debug/
 
 # Logs
 *.log
-
 

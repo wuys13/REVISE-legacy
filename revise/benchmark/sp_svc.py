@@ -25,17 +25,15 @@ class SpSvc(BenchmarkSvc):
         self.svc = {}
 
     def reconstruct(self):
-        """
-        Reconstruct expression profiles with segmentation error handling.
-        
-        This method:
-        1. Evaluates segmentation errors and identifies cells needing correction
-        2. For each cell type, separates cells into 'replace' and 'candidate' groups
-        3. Uses optimal transport to smooth expressions for replace cells
-           using candidate cells as neighbors
-        4. Combines corrected and unchanged cells into final reconstruction
-        
-        The reconstructed data is stored in self.svc["sp_svc"].
+        """Reconstruct expression profiles with segmentation-aware smoothing.
+
+        Workflow
+        --------
+        1. Evaluate segmentation errors and flag cells that need correction.
+        2. Split each cell type into ``replace`` and ``candidate`` groups.
+        3. Use optimal transport between the two groups to obtain smoothed
+           expressions for the ``replace`` cells.
+        4. Merge corrected and unchanged cells to form ``self.svc["sp_svc"]``.
         """
         self.st_adata = self.seg_evaluate.run(self.st_adata, self.logger)
         cell_type_adata_list = []

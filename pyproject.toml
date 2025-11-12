@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "revise-svc"
-version = "0.0.2"
+version = "0.0.3"
 description = "Spatial transcriptomics benchmarking and annotation toolkit."
 readme = "README.md"
 requires-python = ">=3.8"
 license = { file = "LICENSE" }
 authors = [
-  { name = "Yushuai Wu" }
+  { name = "Yushuai Wu and Yifeng Jiao" }
 ]
 classifiers = [
   "Development Status :: 3 - Alpha",

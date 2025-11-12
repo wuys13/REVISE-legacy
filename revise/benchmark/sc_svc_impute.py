@@ -26,11 +26,12 @@ class ScSvcImpute(BenchmarkSvc):
         super().__init__(st_adata, sc_ref_adata, config, real_st_adata, logger)
         self._adata_validate()
         self._adata_processing()
+        self._adata_processing_impute()
         self.gene_uncertainty = GeneUncertainty(self.config, self.logger)
         self.gene_impute = GeneImpute(self.config, self.logger)
         self.svc = {}
 
-    def _adata_processing_dec(self):
+    def _adata_processing_impute(self):
         """
         Process data for deconvolution with transcript count filtering.
         """

@@ -126,22 +126,21 @@ def get_subcluster(adata_sc, compare_df, sc_resolutions=(1, 2, 3, 4, 5), celltyp
 
 
 def merge_subcluster(ct_adata_sc, subcluster, mode="mean"):
-    """
-    Merge single-cell data into pseudo-bulk data based on subcluster (optimized for sparse matrix processing)
+    """Merge cells inside a subcluster into pseudo-bulk profiles.
 
-    Parameters:
-    -----------
+    Parameters
+    ----------
     ct_adata_sc : AnnData
-        Original single-cell data (usually sparse matrix)
+        Original single-cell data (usually sparse matrix).
     subcluster : str
-        Column name in obs used for grouping
-    mode : str
-        Merge mode: "mean", "max", or "median"
+        Column in ``adata.obs`` used for grouping cells.
+    mode : str, default: ``"mean"``
+        Aggregation strategy: ``"mean"``, ``"max"``, or ``"median"``.
 
-    Returns:
-    --------
+    Returns
+    -------
     AnnData
-        Merged pseudo-bulk data
+        New AnnData object containing the merged pseudo-bulk data.
     """
     adata = ct_adata_sc.copy()
 
@@ -229,4 +228,3 @@ def get_prune_adata(adata):
     zero_var_mask = np.asarray(adata_int.X.var(axis=0) == 0).ravel()
     adata.X[:, zero_var_mask] = adata_int.X[:, zero_var_mask]
     return adata
-
