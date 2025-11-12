@@ -1,19 +1,15 @@
 # REVISE
 
-REVISE (Regenerative Evaluation of VIable Spatial Expression) is a Python toolkit for benchmarking and annotating spatial transcriptomics (ST) data. It bundles standardized benchmarking workflows and application-ready SVC (Spatial transcriptomics Variational Comparison) pipelines so that researchers can compare algorithms, reproduce analyses, and build their own reference pipelines with minimal friction.
+REVISE is a Python toolkit for reconstruct and analyse spatial transcriptomics (ST) data at single-cell resolution across diverse ST platforms.
 
 ## Highlights
 - **Benchmark module**: Reproducible evaluation pipelines for simulated or public datasets, enabling method-to-method comparisons.
-- **Application module**: Annotation, reconstruction, and downstream analyses for real ST data with built-in ST/SC preprocessing.
-- **Utility tools**: Ready-to-use helpers such as efficient similarity metrics in `revise.tools.distance`, simplifying scripting.
-- **Extensible architecture**: Layered `BaseSvc` / `ApplicationSvc` classes make it straightforward to plug in new tasks or methods.
+- **Application module**: Annotation, reconstruction, and downstream analyses for real ST data.
 
 ## Quick Start
+If you just need the published Python package:
 ```bash
-git clone https://github.com/wuys13/REVISE.git
-cd REVISE
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[annotation]"
+pip install revise-svc
 ```
 
 ## Minimal Example
@@ -29,8 +25,6 @@ svc = SpSvc(st, sc, config=config, logger=None)
 svc.annotate()
 svc.reconstruct()
 ```
-
-Explore the full set of benchmark/application services in `revise/application` and `revise/benchmark`. To extend the framework, inherit from the relevant base class and override preprocessing, optimization, or evaluation hooks.
 
 ## Repository Layout
 - `revise/application`: SVC workflows for real datasets.

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
+import os
 
 # -- Path setup --------------------------------------------------------------
 
@@ -38,9 +38,6 @@ exclude_patterns: list[str] = []
 
 autosummary_generate = True
 autodoc_default_options = {"members": True, "undoc-members": False}
-autodoc_mock_imports = [
-    "mkl",
-]
 
 
 # -- Options for HTML output -------------------------------------------------
@@ -50,29 +47,4 @@ html_static_path = ["_static"]
 
 
 # -- API doc automation ------------------------------------------------------
-
-def run_apidoc(app) -> None:
-    """Generate the API `.rst` files every time Sphinx builds."""
-
-    try:
-        from sphinx.ext import apidoc
-    except ImportError:  # pragma: no cover - sphinx should always provide this
-        return
-
-    package_dir = PROJECT_ROOT / "revise"
-    if not package_dir.exists():
-        return
-
-    API_OUTPUT.mkdir(parents=True, exist_ok=True)
-    apidoc.main(
-        [
-            "-f",
-            "-o",
-            str(API_OUTPUT),
-            str(package_dir),
-        ]
-    )
-
-
-def setup(app):
-    app.connect("builder-inited", run_apidoc)
+# Stub generation is handled manually via `sphinx-autogen`.

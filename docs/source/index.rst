@@ -3,17 +3,16 @@
    You can adapt this file completely to your liking, but it should at least
    contain the root `toctree` directive.
 
-revise-svc documentation
-========================
+REVISE - A Unified Framework for Multi-modal Integrative Spatial Reconstruction of Virtual Cells
+================================================================================================
 
-Add your content using ``reStructuredText`` syntax. See the
-`reStructuredText <https://www.sphinx-doc.org/en/master/usage/restructuredtext/index.html>`_
-documentation for details.
+REVISE is a Python toolkit for reconstruct and analyse spatial transcriptomics (ST) data at single-cell resolution across diverse ST platforms.
 
 
 .. toctree::
-   :maxdepth: 2
-   :caption: Contents:
+    :caption: General
+    :maxdepth: 2
+    :hidden:
 
-   api/modules
-
+    installation
+    api/index
