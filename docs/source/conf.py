@@ -39,6 +39,12 @@ exclude_patterns: list[str] = []
 autosummary_generate = True
 autodoc_default_options = {"members": True, "undoc-members": False}
 
+autodoc_mock_imports = [
+    "scanpy", "anndata", "torch", "numpy", "scipy", "pandas",
+    "squidpy", "skimage", "sklearn", "POT",
+    "mkl", "sparse_dot_mkl",
+]
+
 
 # -- Options for HTML output -------------------------------------------------
 
