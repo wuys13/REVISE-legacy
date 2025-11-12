@@ -42,12 +42,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-perf = [
-  "mkl>=2023.2",
-  "sparse-dot-mkl>=0.9"
-]
-
-[project.optional-dependencies]
 annotation = ["tacco>=0.2"]
 dev = [
   "black",
