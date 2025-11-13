@@ -8,18 +8,15 @@ from pathlib import Path
 
 # -- Path setup --------------------------------------------------------------
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+# Use the repository root so that `import revise` works when building locally.
+# The previous value climbed two directories up, escaping the repo and
+# breaking imports like `revise.application.application_svc`.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DOCS_SOURCE = Path(__file__).resolve().parent
 API_OUTPUT = DOCS_SOURCE / "api"
 
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
-
-# Ensure the repository root is discoverable even if the build is executed
-# from outside docs/source (e.g., Read the Docs).
-project_root_relative = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
-if project_root_relative not in sys.path:
-    sys.path.insert(0, project_root_relative)
 
 
 # -- Project information -----------------------------------------------------
@@ -40,26 +37,29 @@ extensions = [
     "myst_parser",
 ]
 
-templates_path = ["_templates"]
+templates_path = ["source/_templates"]
 exclude_patterns: list[str] = []
 
 autodoc_mock_imports = [
     "scanpy", "anndata", "torch", "numpy", "scipy", "pandas",
-    "squidpy", "skimage", "sklearn", "POT",
+    "squidpy", "skimage", "sklearn", "ot",
     "mkl", "sparse_dot_mkl",
 ]
 
-if os.environ.get("READTHEDOCS", ""):
-    # Autosummary runs before autodoc sets up its import mocks, so we inject
-    # lightweight MagicMock replacements proactively to avoid import errors.
-    from unittest.mock import MagicMock
+# Ensure heavy optional deps are safely mocked when absent.
+# Autosummary imports modules early; proactively inject MagicMocks only
+# for modules that fail to import, both locally and on RTD.
+from unittest.mock import MagicMock
 
-    class _MockModule(MagicMock):
-        @classmethod
-        def __getattr__(cls, name):
-            return MagicMock()
+class _MockModule(MagicMock):
+    @classmethod
+    def __getattr__(cls, name):
+        return MagicMock()
 
-    for module_name in autodoc_mock_imports:
+for module_name in autodoc_mock_imports:
+    try:
+        __import__(module_name)
+    except Exception:
         if module_name not in sys.modules:
             sys.modules[module_name] = _MockModule()
 
@@ -70,8 +70,11 @@ autodoc_default_options = {"members": True, "undoc-members": False}
 # -- Options for HTML output -------------------------------------------------
 
 html_theme = "sphinx_rtd_theme"
-html_static_path = ["_static"]
+html_static_path = ["source/_static"]
 
 
 # -- API doc automation ------------------------------------------------------
 # Stub generation is handled manually via `sphinx-autogen`.
+ 
+# Explicitly set the root document, since our index.rst lives in `source/`.
+root_doc = "source/index"

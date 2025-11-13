@@ -9,7 +9,7 @@ build:
       - pip install -U pip wheel setuptools
 
 sphinx:
-   configuration: docs/source/conf.py
+   configuration: docs/conf.py
 
 python:
   install:
