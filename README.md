@@ -2,6 +2,8 @@
 
 REVISE is a Python toolkit for reconstruct and analyse spatial transcriptomics (ST) data at single-cell resolution across diverse ST platforms.
 
+Visit our [documentation](https://revise-svc.readthedocs.io/en/latest/) for installation, tutorials, examples and more.
+
 ## Highlights
 - **Benchmark module**: Reproducible evaluation pipelines for simulated or public datasets, enabling method-to-method comparisons.
 - **Application module**: Annotation, reconstruction, and downstream analyses for real ST data.
@@ -12,7 +14,7 @@ If you just need the published Python package:
 pip install revise-svc
 ```
 
-## Minimal Example
+## Example
 ```python
 import anndata as ad
 from revise.application import SpSvc
@@ -32,9 +34,6 @@ svc.reconstruct()
 - `revise/methods`: Algorithm implementations and model components.
 - `revise/tools`: Distance metrics, logging helpers, and general utilities.
 - `conf`: Example configurations and experiment parameters.
-
-## Contributing
-Issues and pull requests are welcome-especially bug reports, documentation improvements, and new method implementations. Install the dev extras via `pip install -e ".[dev]"` to run `ruff` and `pytest` before submitting changes.
 
 ## License
 REVISE is released under the MIT License (see `LICENSE`).
