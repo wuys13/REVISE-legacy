@@ -76,5 +76,6 @@ html_static_path = ["source/_static"]
 # -- API doc automation ------------------------------------------------------
 # Stub generation is handled manually via `sphinx-autogen`.
  
-# Explicitly set the root document, since our index.rst lives in `source/`.
-root_doc = "source/index"
+# Set the root document to a top-level index, so that Sphinx
+# generates an HTML `index.html` at the output root (required by RTD).
+root_doc = "index"
