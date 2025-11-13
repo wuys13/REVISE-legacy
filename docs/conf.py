@@ -72,6 +72,20 @@ autodoc_default_options = {"members": True, "undoc-members": False}
 html_theme = "sphinx_rtd_theme"
 html_static_path = ["source/_static"]
 
+# Navigation UX tweaks for Read the Docs theme
+html_theme_options = {
+    # Keep the sidebar expanded; don't collapse on navigation
+    "collapse_navigation": False,
+    # Preserve sidebar scroll/position between pages
+    "sticky_navigation": True,
+    # Control depth of the sidebar tree
+    "navigation_depth": 4,
+    # Only show document titles (keeps nav steadier)
+    "titles_only": True,
+    # Keep prev/next at bottom to reduce header movement
+    "prev_next_buttons_location": "bottom",
+}
+
 
 # -- API doc automation ------------------------------------------------------
 # Stub generation is handled manually via `sphinx-autogen`.
