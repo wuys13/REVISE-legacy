@@ -1,7 +1,7 @@
 Case
 ====================
 
-This section
+This section presents example notebooks of annotation, reconstruction, and downstream analyses for real ST data.
 
 .. toctree::
    :maxdepth: 1
