@@ -1,10 +1,10 @@
-Benchmark Notebooks
+Benchmark
 ====================
 
 Notebooks for benchmarking REVISE on different datasets and settings.
 
 .. toctree::
-   :maxdepth: 1
+   :maxdepth: 2
 
    ../benchmark/batch_benchmark
    ../benchmark/seg_benchmark

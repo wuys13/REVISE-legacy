@@ -1,10 +1,10 @@
-Case Study Notebooks
+Case
 ====================
 
 Example notebooks demonstrating REVISE applications on real-world cases.
 
 .. toctree::
-   :maxdepth: 1
+   :maxdepth: 2
 
    ../case/sc_SVC_case_Fibroblast
    ../case/sc_SVC_case_Monocyte
