@@ -35,6 +35,7 @@ extensions = [
     "sphinx.ext.viewcode",
     "sphinx_autodoc_typehints",
     "myst_parser",
+    "nbsphinx",
 ]
 
 templates_path = ["source/_templates"]
@@ -93,3 +94,6 @@ html_theme_options = {
 # Set the root document to a top-level index, so that Sphinx
 # generates an HTML `index.html` at the output root (required by RTD).
 root_doc = "index"
+
+# Never execute notebooks during doc builds; use stored outputs only.
+nbsphinx_execute = "never"
