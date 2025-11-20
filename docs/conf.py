@@ -83,6 +83,8 @@ html_theme_options = {
     "navigation_depth": 4,
     # Keep prev/next at bottom to reduce header movement
     "prev_next_buttons_location": "bottom",
+    # Only show document titles (keeps nav steadier)
+    "titles_only": True
 }
 
 
