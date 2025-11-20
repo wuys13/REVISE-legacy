@@ -133,12 +133,3 @@ Configuration
     revise.conf.benchmark_sr_conf.BenchmarkDecConf
     revise.conf.benchmark_impute_conf.BenchmarkImputeConf
     revise.conf.benchmark_seg_conf.BenchmarkSegConf
-
-Class Diagram
-~~~~~~~~~~~~~
-
-.. figure:: ./classes_revise.svg
-   :align: center
-   :alt: REVISE class relationships
-
-   High-level overview of the REVISE classes.
