@@ -81,8 +81,6 @@ html_theme_options = {
     "sticky_navigation": True,
     # Control depth of the sidebar tree
     "navigation_depth": 4,
-    # Only show document titles (keeps nav steadier)
-    "titles_only": True,
     # Keep prev/next at bottom to reduce header movement
     "prev_next_buttons_location": "bottom",
 }
