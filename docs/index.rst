@@ -16,9 +16,11 @@ Motivation
 Current ST technologies are limited by six key **confounding factors (CFs)**
 that hinder the reconstruction of biologically coherent single-cell units:
 
-.. image:: ../png/ST_limitations.png
+.. figure:: ../png/ST_limitations.png
    :alt: Current ST limitations
    :align: center
+
+   Current ST limitations
 
 - **Spatially heterogeneous CFs**: image segmentation artifacts,
   bin-to-cell assignment errors
@@ -34,9 +36,11 @@ virtual cells:
 - **sc-SVC**: integrates scRNA-seq references to restore transcriptome-wide
   coverage and correct dropout
 
-.. image:: ../png/REVISE_overview.png
+.. figure:: ../png/REVISE_overview.png
    :alt: Overview of the REVISE framework
    :align: center
+
+   Overview of the REVISE framework
 
 
 Highlights
@@ -55,9 +59,11 @@ Highlights
 SVC Applications
 ----------------
 
-.. image:: ../png/SVC_applications.png
+.. figure:: ../png/SVC_applications.png
    :alt: Biological insights enabled by SVC reconstruction
    :align: center
+
+   Biological insights enabled by SVC reconstruction
 
 sp-SVC Applications
 ~~~~~~~~~~~~~~~~~~~
