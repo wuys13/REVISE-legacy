@@ -1,9 +1,9 @@
 import scanpy as sc
 
-from revise.application.application_svc import ApplicationSvc
+from revise.application.application_svc import ApplicationSVC
 
 
-class ScSvc(ApplicationSvc):
+class ScSVC(ApplicationSVC):
     """
     sc-SVC class for application scenarios.
     

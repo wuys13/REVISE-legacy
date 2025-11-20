@@ -5,7 +5,7 @@ from revise.conf.base_conf import BaseConf
 
 
 @dataclass
-class BenchmarkDecConf(BaseConf):
+class BenchmarkSrConf(BaseConf):
     mode = "benchmark"
 
 

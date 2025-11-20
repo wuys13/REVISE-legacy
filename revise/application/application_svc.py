@@ -1,9 +1,9 @@
 import scanpy as sc
 
-from revise.base_svc_anno import BaseSvcAnno
+from revise.base_svc_anchor import BaseSVCAnchor
 
 
-class ApplicationSvc(BaseSvcAnno):
+class ApplicationSVC(BaseSVCAnchor):
     """SVC class for application scenarios (real data analysis).
     
     This class provides data preprocessing and validation methods

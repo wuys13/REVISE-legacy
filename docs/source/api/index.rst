@@ -3,7 +3,7 @@ API
 
 Import REVISE service classes as::
 
-    from revise.application import SpSvc, ScSvc
+    from revise.application import SpSVC, ScSVC
 
 Core Services
 ~~~~~~~~~~~~~
@@ -12,10 +12,10 @@ Core Services
     :toctree: generated
 
     revise.base_svc.BaseSVC
-    revise.base_svc_anno.BaseSvcAnno
-    revise.application.application_svc.ApplicationSvc
-    revise.application.sp_svc.SpSvc
-    revise.application.sc_svc.ScSvc
+    revise.base_svc_anchor.BaseSVCAnchor
+    revise.application.application_svc.ApplicationSVC
+    revise.application.sp_svc.SpSVC
+    revise.application.sc_svc.ScSVC
 
 Benchmark Pipelines
 ~~~~~~~~~~~~~~~~~~~
@@ -23,10 +23,10 @@ Benchmark Pipelines
 .. autosummary::
     :toctree: generated
 
-    revise.benchmark.benchmark_svc.BenchmarkSvc
-    revise.benchmark.sp_svc.SpSvc
-    revise.benchmark.sc_svc_dec.ScSvcDec
-    revise.benchmark.sc_svc_impute.ScSvcImpute
+    revise.benchmark.benchmark_svc.BenchmarkSVC
+    revise.benchmark.sp_svc.SpSVC
+    revise.benchmark.sc_svc_sr.ScSVCSr
+    revise.benchmark.sc_svc_impute.ScSVCImpute
 
 Method
 ~~~~~~~~~~~~~~
@@ -35,8 +35,8 @@ Method
     :toctree: generated
 
     revise.methods.base_method.BaseMethod
-    revise.methods.annotate.Annotate
-    revise.methods.spot_dec.SpotDec
+    revise.methods.global_anchoring.Annotate
+    revise.methods.spot_sr.SpotSr
     revise.methods.gene_impute.GeneImpute
     revise.methods.gene_uncertainty.GeneUncertainty
     revise.methods.graph_aggregate.GraphAggregate
@@ -130,7 +130,7 @@ Configuration
     revise.conf.base_conf.BaseConf
     revise.conf.application_sp_conf.ApplicationSpConf
     revise.conf.application_sc_conf.ApplicationScConf
-    revise.conf.benchmark_dec_conf.BenchmarkDecConf
+    revise.conf.benchmark_sr_conf.BenchmarkDecConf
     revise.conf.benchmark_impute_conf.BenchmarkImputeConf
     revise.conf.benchmark_seg_conf.BenchmarkSegConf
 

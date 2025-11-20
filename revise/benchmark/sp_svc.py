@@ -4,12 +4,12 @@ import scanpy as sc
 import scipy
 from tqdm import tqdm
 
-from revise.benchmark.benchmark_svc import BenchmarkSvc
+from revise.benchmark.benchmark_svc import BenchmarkSVC
 from revise.methods.seg_evaluate import SegEvaluate
 from revise.tools.topology import get_adjacency_graph
 
 
-class SpSvc(BenchmarkSvc):
+class SpSVC(BenchmarkSVC):
     """
     sp-SVC class for benchmark scenarios with segmentation evaluation.
     
@@ -35,7 +35,10 @@ class SpSvc(BenchmarkSvc):
            expressions for the ``replace`` cells.
         4. Merge corrected and unchanged cells to form ``self.svc["sp_svc"]``.
         """
-        self.st_adata = self.seg_evaluate.run(self.st_adata, self.logger)
+        if "seg_error" in self.st_adata.obs.columns:
+            self.st_adata = self.seg_evaluate.run(self.st_adata, self.logger)
+        else:
+            self.logger.warning("No 'seg_error' not in st_adata.obs, evaluation skip.")
         cell_type_adata_list = []
         for cell_type in tqdm(self.st_adata.obs[self.config.cell_type_col].unique().tolist(), desc="Reconstruting"):
             svc_adata_cell_type = self.st_adata[self.st_adata.obs[self.config.cell_type_col] == cell_type]

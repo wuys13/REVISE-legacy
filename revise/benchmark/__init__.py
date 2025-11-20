@@ -1,8 +1,8 @@
 import os
 
-from revise.benchmark.sc_svc_dec import ScSvcDec
-from revise.benchmark.sc_svc_impute import ScSvcImpute
-from revise.benchmark.sp_svc import SpSvc
+from revise.benchmark.sc_svc_sr import ScSVCSr
+from revise.benchmark.sc_svc_impute import ScSVCImpute
+from revise.benchmark.sp_svc import SpSVC
 from revise.tools.metric import compute_metric
 
 
@@ -23,4 +23,4 @@ def main(svc):
         metrics_df.to_csv(os.path.join(svc.config.result_dir, f"{key}_metrics.csv"))
 
 
-__all__ = ['SpSvc', 'ScSvcDec', 'ScSvcImpute']
+__all__ = ['SpSVC', 'ScSVCSr', 'ScSVCImpute']

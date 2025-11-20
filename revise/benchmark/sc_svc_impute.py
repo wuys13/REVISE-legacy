@@ -6,7 +6,7 @@ import pandas as pd
 import scanpy as sc
 from tqdm import tqdm
 
-from revise.benchmark.benchmark_svc import BenchmarkSvc
+from revise.benchmark.benchmark_svc import BenchmarkSVC
 from revise.methods.gene_impute import GeneImpute
 from revise.methods.gene_uncertainty import GeneUncertainty
 from revise.tools.distance import bhattacharyya_distance
@@ -15,7 +15,7 @@ from revise.tools.meta import merge_subcluster
 from revise.tools.shaver import get_prune_adata
 
 
-class ScSvcImpute(BenchmarkSvc):
+class ScSVCImpute(BenchmarkSVC):
     """
     Single-cell SVC imputation for benchmark scenarios.
     
@@ -33,7 +33,7 @@ class ScSvcImpute(BenchmarkSvc):
 
     def _adata_processing_impute(self):
         """
-        Process data for deconvolution with transcript count filtering.
+        Process data with transcript count filtering.
         """
         if "cell_id" in self.st_adata.obs.columns:
             self.st_adata.obs_names = self.st_adata.obs["cell_id"]

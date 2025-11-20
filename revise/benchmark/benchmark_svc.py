@@ -1,10 +1,10 @@
 import numpy as np
 from scipy.sparse import issparse
 
-from revise.base_svc_anno import BaseSvcAnno
+from revise.base_svc_anchor import BaseSVCAnchor
 
 
-class BenchmarkSvc(BaseSvcAnno):
+class BenchmarkSVC(BaseSVCAnchor):
     """
     Base class for SVC methods in benchmark scenarios.
     

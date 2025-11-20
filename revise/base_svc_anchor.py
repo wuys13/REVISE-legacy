@@ -1,8 +1,8 @@
 from revise.base_svc import BaseSVC
-from revise.methods.annotate import Annotate
+from revise.methods.global_anchoring import Annotate
 
 
-class BaseSvcAnno(BaseSVC):
+class BaseSVCAnchor(BaseSVC):
     """Base class for SVC methods that include annotation functionality.
     
     This class provides a default implementation of the annotate method
@@ -10,7 +10,7 @@ class BaseSvcAnno(BaseSVC):
     reconstruct method.
     """
     def __init__(self, st_adata, sc_ref_adata, config, real_st_adata, logger):
-        """Initialize BaseSvcAnno.
+        """Initialize BaseSVCAnchor.
         
         Args:
             st_adata: Spatial transcriptomics AnnData object

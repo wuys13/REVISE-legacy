@@ -11,7 +11,8 @@ from revise.tools.distance import bhattacharyya_distance
 
 
 class Annotate(BaseMethod):
-    """Cell type annotation method for spatial transcriptomics data.
+    """
+    Cell type annotation method for spatial transcriptomics data.
     
     This class provides annotation functionality using either tacco
     or optimal transport (POT) based methods.
@@ -30,7 +31,8 @@ class Annotate(BaseMethod):
         self.unknown_key = self.config.unknown_key
 
     def run(self, st_adata: AnnData, sc_ref_adata: AnnData, **kwargs):
-        """Annotate spatial transcriptomics data using single-cell reference.
+        """
+        Annotate spatial transcriptomics data using single-cell reference.
         
         This method assigns cell type probabilities to each spot in the
         spatial data based on the single-cell reference. Supports two modes:
@@ -136,7 +138,8 @@ class Annotate(BaseMethod):
         return st_adata
 
     def _assign_result(self, cell_type_probability: pd.DataFrame, st_adata: AnnData):
-        """Assign cell type labels and confidence scores to AnnData.
+        """
+        Assign cell type labels and confidence scores to AnnData.
         
         Args:
             cell_type_probability: DataFrame with cell type probabilities

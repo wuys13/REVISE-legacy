@@ -1,20 +1,20 @@
 import numpy as np
 import scanpy as sc
 
-from revise.benchmark.benchmark_svc import BenchmarkSvc
-from revise.methods.spot_dec import SpotDec
+from revise.benchmark.benchmark_svc import BenchmarkSVC
+from revise.methods.spot_sr import SpotSr
 from revise.tools.meta import construct_sc_ref
 from revise.tools.meta import get_sc_obs
 from revise.tools.meta import get_true_cell_type
 
 
-class ScSvcDec(BenchmarkSvc):
+class ScSVCSr(BenchmarkSVC):
     """
-    Single-cell SVC deconvolution for benchmark scenarios.
+    Single-cell SVC super-resolution for benchmark scenarios.
     
     This class reconstructs single-cell resolution expression profiles
-    from spatial transcriptomics data by deconvolving spot-level
-    expressions using cell type contributions.
+    from spatial transcriptomics data by redistributing spot-level
+    expressions to virtual cells using cell type contributions.
     """
     def __init__(self, st_adata, sc_ref_adata, config, real_st_adata, logger):
         super().__init__(st_adata, sc_ref_adata, config, real_st_adata, logger)
@@ -22,7 +22,7 @@ class ScSvcDec(BenchmarkSvc):
         self._adata_validate_dec()
         self._adata_processing()
         self.svc_obs = self._get_svc_obs()
-        self.spot_dec = SpotDec(self.config, self.logger)
+        self.spot_dec = SpotSr(self.config, self.logger)
         self.svc = {}
 
     def _adata_validate_dec(self):
@@ -36,10 +36,10 @@ class ScSvcDec(BenchmarkSvc):
         return svc_obs
 
     def reconstruct(self, *args, **kwargs):
-        """Reconstruct single-cell expression profiles by deconvolving spots.
+        """Reconstruct single-cell expression profiles from spot-level data.
         
         This method:
-        1. Assigns cell types to each virtual cell using SpotDec
+        1. Assigns cell types to each virtual cell using SpotSr
         2. Constructs cell type reference profiles
         3. Calculates gene expression for each cell based on spot contributions
         4. Normalizes expressions to 10,000 counts per cell

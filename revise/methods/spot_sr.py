@@ -1,3 +1,5 @@
+import os
+
 import numpy as np
 import pandas as pd
 from tqdm import tqdm
@@ -5,23 +7,26 @@ from tqdm import tqdm
 from revise.methods.base_method import BaseMethod
 
 
-class SpotDec(BaseMethod):
+class SpotSr(BaseMethod):
     """
-    Spot deconvolution method for assigning cell types to virtual cells.
+    Spot-level cell type allocation method for virtual cells.
     
     This class assigns cell types to each virtual cell within spots based on
     cell type probability matrices and spot-level cell type distributions.
     """
     def __init__(self, config, logger):
         super().__init__(config, logger)
-        self.pm_on_cell = pd.read_csv(self.config.pm_on_cell_file, index_col=0)
+        if os.path.exists(self.config.pm_on_cell_file):
+            self.pm_on_cell = pd.read_csv(self.config.pm_on_cell_file, index_col=0)
+        else:
+            self.pm_on_cell = None
 
     def run(self, sc_svc):
         """
-        Run spot deconvolution to assign cell types to virtual cells.
+        Assign cell types to virtual cells based on spot-level profiles.
         
         Args:
-            sc_svc: ScSvcDec instance containing:
+            sc_svc: ScSVCSr instance containing:
                 - st_adata: Spatial data with cell type contributions in obsm
                 - svc_obs: DataFrame with spot_name and cell_id columns
                 
@@ -30,10 +35,21 @@ class SpotDec(BaseMethod):
         2. Assigns cell types to cells based on probabilities and distributions
         3. Logs matching statistics between assigned and true cell types
         """
+        sc_svc.svc_obs = self.assign_cell_types_easy(sc_svc.svc_obs, sc_svc.st_adata.obsm["Level1"], "max")
+        sc_svc.svc_obs['match'] = sc_svc.svc_obs['cell_type'] == sc_svc.svc_obs['true_cell_type']
+        max_match = sum(sc_svc.svc_obs['match'] == True) / len(sc_svc.svc_obs)
+        self.logger.info(f"{sc_svc.svc_obs['match'].value_counts()} \n {max_match}")
+
         spot_cell_distribution = self.get_spot_cell_distribution(
-            cell_contributions=sc_svc.st_adata.obsm["Level1"], SVC_obs=sc_svc.svc_obs)
-        sc_svc.svc_obs = self.assign_cell_types(
-            SVC_obs=sc_svc.svc_obs, spot_cell_distribution=spot_cell_distribution)
+            cell_contributions=sc_svc.st_adata.obsm["Level1"], SVC_obs=sc_svc.svc_obs
+        )
+        if self.pm_on_cell is not None:
+            sc_svc.svc_obs = self.assign_cell_types(
+                SVC_obs=sc_svc.svc_obs, spot_cell_distribution=spot_cell_distribution)
+        else:
+            sc_svc.svc_obs = self.assign_cell_types_easy(
+                SVC_obs=sc_svc.svc_obs, cell_contributions=sc_svc.st_adata.obsm["Level1"], mode="random"
+            )
         sc_svc.svc_obs['match'] = sc_svc.svc_obs['cell_type'] == sc_svc.svc_obs['true_cell_type']
         enhance_match = sum(sc_svc.svc_obs['match'] == True) / len(sc_svc.svc_obs)
         self.logger.info(f"{sc_svc.svc_obs['match'].value_counts()} \n {enhance_match}")
@@ -176,4 +192,51 @@ class SpotDec(BaseMethod):
 
         return spot_cell_distribution
 
+    def assign_cell_types_easy(self, SVC_obs, cell_contributions, mode):
+        """
+        Args:
+            SVC_obs: DataFrame，包含'spot_name'和'cell_id'列
+            cell_contributions: DataFrame，每个spot中存在的cell类型贡献
 
+        Returns:
+            SVC_obs: 更新后的SVC_obs，包含'cell_type'列
+        """
+        SVC_obs = SVC_obs.copy()
+        cell_contributions = cell_contributions.copy()
+
+        assert set(cell_contributions.index) == set(
+            SVC_obs['spot_name'].unique()), "cell_contributions的index与SVC_obs中的spot_name不匹配"
+
+        if 'cell_type' not in SVC_obs.columns:
+            SVC_obs['cell_type'] = "Unknown"
+
+        spot_groups = SVC_obs.groupby('spot_name')
+
+        for spot_name in tqdm(cell_contributions.index, desc="Assigning cell types"):
+            spot_cells_df = spot_groups.get_group(spot_name)
+            spot_cells = spot_cells_df['cell_id'].values
+
+            spot_contributions = cell_contributions.loc[spot_name]
+
+            if mode == "max":
+                max_type = spot_contributions.idxmax()
+                SVC_obs.loc[spot_cells_df.index, 'cell_type'] = max_type
+            elif mode == "random":
+                if len(spot_cells) == 1:
+                    max_type = spot_contributions.idxmax()
+                    SVC_obs.loc[spot_cells_df.index, 'cell_type'] = max_type
+                else:
+                    sorted_types = spot_contributions.sort_values(ascending=False).index
+                    if len(sorted_types) >= 2:
+                        max_type = sorted_types[0]
+                        second_type = sorted_types[1]
+                        SVC_obs.loc[spot_cells_df.index, 'cell_type'] = max_type
+                        random_index = np.random.choice(spot_cells_df.index)
+                        SVC_obs.loc[random_index, 'cell_type'] = second_type
+                    else:
+                        max_type = sorted_types[0]
+                        SVC_obs.loc[spot_cells_df.index, 'cell_type'] = max_type
+            else:
+                raise ValueError("mode has to be 'random' or 'max'.")
+
+        return SVC_obs

@@ -141,7 +141,3 @@ cython_debug/
 # IDE settings
 .idea/
 .vscode/
-
-# Logs
-*.log
-

@@ -1,4 +1,4 @@
-from revise.application.sc_svc import ScSvc
-from revise.application.sp_svc import SpSvc
+from revise.application.sc_svc import ScSVC
+from revise.application.sp_svc import SpSVC
 
-__all__ = ['SpSvc', 'ScSvc']
+__all__ = ['SpSVC', 'ScSVC']
