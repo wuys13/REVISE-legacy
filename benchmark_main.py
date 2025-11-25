@@ -21,7 +21,7 @@ def main():
     parser.add_argument("--sc_ref_file", type=str, help="single cell reference file name")
     args = parser.parse_args()
 
-    if args.svc == "sp":
+    if args.cfs == "image_segmentation":
         for seg_method in ["spot_1", "spot_2", "spot_3", "spot_4"]:
             config = BenchmarkSegConf(
                 sub_file_path=args.sub_file_path,
@@ -44,7 +44,7 @@ def main():
 
             sp_svc = benchmark.SpSVC(adata_st, adata_sc_ref, config, adata_real_st, logger)
             benchmark.main(sp_svc)
-    elif args.svc == "sc_sr":
+    elif args.cfs == "batch_effect":
         for batch_num in [1, 2, 3, 4]:
             if batch_num == 1:
                 real_st_file = "simulated_xenium.h5ad"
@@ -60,31 +60,60 @@ def main():
                 sc_ref_file = "real_sc_ref_others.h5ad"
             else:
                 raise NotImplementedError(f"batch_num {batch_num} not implemented")
-            for spot_size in [20, 50, 100 ,200]:
-                config = BenchmarkSrConf(
-                    sub_file_path=args.sub_file_path,
-                    annotate_mode="pot",
-                    data_root_path=str(os.path.join(args.data_root_path, args.task)),
-                    result_root_path=str(os.path.join("results", args.task)),
-                    cell_type_col="Level1",
-                    confidence_col="Confidence",
-                    unknown_key="Unknown",
-                    st_file="xenium_spot.h5ad",
-                    real_st_file=real_st_file,
-                    sc_ref_file=sc_ref_file,
-                    spot_size=spot_size
-                )
-                logger = Logger(name=os.path.join(config.result_dir, f'REVISE_benchmark_sc_dec'), log_file='run.log').get_logger()
-                logger.info(f"begin run REVISE batch: {batch_num}, spot size: {spot_size}")
-                logger.info(
-                    f"read st_file: {config.st_file_path}, real_st_file: {config.real_st_file_path}, sc_ref_file: {config.sc_ref_file_path}"
-                )
-                adata_st = sc.read_h5ad(config.st_file_path)
-                adata_real_st = sc.read_h5ad(config.real_st_file_path)
-                adata_sc_ref = sc.read_h5ad(config.sc_ref_file_path)
-                sc_svc = benchmark.ScSVCSr(adata_st, adata_sc_ref, config, adata_real_st, logger)
-                benchmark.main(sc_svc)
-    elif args.svc == "sc_impute":
+            config = BenchmarkSrConf(
+                sub_file_path=args.sub_file_path,
+                annotate_mode="pot",
+                data_root_path=str(os.path.join(args.data_root_path, args.task)),
+                result_root_path=str(os.path.join("results", args.task)),
+                cell_type_col="Level1",
+                confidence_col="Confidence",
+                unknown_key="Unknown",
+                st_file="xenium_spot.h5ad",
+                real_st_file=real_st_file,
+                sc_ref_file=sc_ref_file,
+                spot_size=50
+            )
+            logger = Logger(name=os.path.join(config.result_dir, f'REVISE_benchmark_sc_dec'),
+                            log_file='run.log').get_logger()
+            logger.info(f"begin run REVISE batch: {batch_num}, spot size: 50")
+            logger.info(
+                f"read st_file: {config.st_file_path}, real_st_file: {config.real_st_file_path}, sc_ref_file: {config.sc_ref_file_path}"
+            )
+            adata_st = sc.read_h5ad(config.st_file_path)
+            adata_real_st = sc.read_h5ad(config.real_st_file_path)
+            adata_sc_ref = sc.read_h5ad(config.sc_ref_file_path)
+            sc_svc = benchmark.ScSVCSr(adata_st, adata_sc_ref, config, adata_real_st, logger)
+            benchmark.main(sc_svc)
+    elif args.cfs == "spot_size":
+        # batch_num == 3
+        real_st_file = "selected_xenium.h5ad"
+        sc_ref_file = "real_sc_ref_part.h5ad"
+        for spot_size in [20, 50, 100, 200]:
+            config = BenchmarkSrConf(
+                sub_file_path=args.sub_file_path,
+                annotate_mode="pot",
+                data_root_path=str(os.path.join(args.data_root_path, args.task)),
+                result_root_path=str(os.path.join("results", args.task)),
+                cell_type_col="Level1",
+                confidence_col="Confidence",
+                unknown_key="Unknown",
+                st_file="xenium_spot.h5ad",
+                real_st_file=real_st_file,
+                sc_ref_file=sc_ref_file,
+                spot_size=spot_size
+            )
+            logger = Logger(name=os.path.join(config.result_dir, f'REVISE_benchmark_sc_dec'),
+                            log_file='run.log').get_logger()
+            logger.info(f"begin run REVISE batch: 3, spot size: {spot_size}")
+            logger.info(
+                f"read st_file: {config.st_file_path}, real_st_file: {config.real_st_file_path}, sc_ref_file: {config.sc_ref_file_path}"
+            )
+            adata_st = sc.read_h5ad(config.st_file_path)
+            adata_real_st = sc.read_h5ad(config.real_st_file_path)
+            adata_sc_ref = sc.read_h5ad(config.sc_ref_file_path)
+            sc_svc = benchmark.ScSVCSr(adata_st, adata_sc_ref, config, adata_real_st, logger)
+            benchmark.main(sc_svc)
+    elif args.cfs == "gene_panel":
         config = BenchmarkImputeConf(
             sub_file_path=args.sub_file_path,
             annotate_mode="pot",
