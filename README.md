@@ -81,20 +81,7 @@ from revise.benchmark import ScSVCImpute
 
 ## Example
 
-```python
-import anndata as ad
-from revise.application import SpSVC
-
-st = ad.read_h5ad("data/spatial.h5ad")
-sc = ad.read_h5ad("data/single_cell_reference.h5ad")
-config = ...
-
-svc = SpSVC(st, sc, config=config, logger=None)
-svc.annotate()
-svc.reconstruct()
-```
-
-## Run benchmark settings
+### Run benchmark settings
 
 ```python
 import anndata as ad
@@ -109,7 +96,7 @@ svc.annotate()
 svc.reconstruct()
 ```
 
-## Run application settings
+### Run application settings
 
 ```python
 import anndata as ad
@@ -122,6 +109,24 @@ config = ...
 svc = SpSVC(st, sc, config=config, logger=None)
 svc.annotate()
 svc.reconstruct()
+```
+
+## Reproducibility
+If you want to reproduce our results based on the Sim2Real-ST benchmark setting, you can run single [bash] script as following:
+
+```bash
+# for bin2cell
+bash benchmark_bin2cell.sh
+
+# for batch effect 
+bash benchmark_batch_effect.sh
+...
+```
+
+Or you can use our merged [bash] script as following:
+
+```bash
+bash benchmark_main.sh
 ```
 
 ## Repository Layout
