@@ -2,7 +2,7 @@
 
 REVISE (REconstruction via Vision-integrated Spatial Estimation) is a unified framework for reconstructing **Spatially-inferred Virtual Cells (SVCs)** by integrating spatial transcriptomics (ST) data, histological imaging, and matched single-cell RNA-seq references.
 
-Visit our [documentation](https://revise-svc.readthedocs.io/en/latest/) for installation, tutorials, examples and more.
+Visit our [documentation](https://revise-svc.readthedocs.io/en/latest/) for installation, tutorials, examples and more. Download Sim2Real benchmark and generated results in  [Zenodo](https://zenodo.org/records/17705737).
 
 ## Motivation
 
@@ -11,8 +11,6 @@ Current ST technologies are limited by six key **confounding factors (CFs)** tha
 ![ST limations](png/ST_limitations.png)
 
 <p align="center">Current ST limitations</p>
-
-
 
 - **Spatially heterogeneous CFs**: image segmentation artifacts, bin-to-cell assignment errors
 - **Spatially homogeneous CFs**: spot size, batch effects, gene panel limitations, gene dropout
@@ -25,9 +23,6 @@ REVISE addresses these limitations through a **topology-aware hierarchical optim
 ![REVISE Overview](png/REVISE_overview.png)
 
 <p align="center">Overview of the REVISE framework</p>
-
-
-
 
 ## Highlights
 
@@ -54,18 +49,67 @@ REVISE addresses these limitations through a **topology-aware hierarchical optim
 
 <p align="center">Biological insights enabled by SVC reconstruction</p>
 
-
-
-
 ## Quick Start
 
-If you just need the published Python package:
+Install the Python package via pip:
 
 ```bash
 pip install revise-svc
 ```
 
+If you want to use REVISE for a real ST application, please import these class:
+
+```bash
+# sp-SVC, usually for hST platforms (e.g., Visium HD)
+from revise.application import SpSVC
+# sc-SVC, usually for iST platforms (e.g., Xenium) and sST platforms (e.g., Visium)
+from revise.application import ScSVC
+```
+
+If you want to use REVISE for benchmark (such as in our Sim2Real-ST benchmark setting), please import these class:
+
+```bash
+# For two spa-hetero CFs: segmentation error and bin2cell
+from revise.benchmark import SpSVC
+
+# For two spa-homo CFs: spot size and batch effect
+from revise.benchmark import ScSVCSr
+
+# For two spa-homo CFs: gene panel limitation and dropout
+from revise.benchmark import ScSVCImpute
+```
+
 ## Example
+
+```python
+import anndata as ad
+from revise.application import SpSVC
+
+st = ad.read_h5ad("data/spatial.h5ad")
+sc = ad.read_h5ad("data/single_cell_reference.h5ad")
+config = ...
+
+svc = SpSVC(st, sc, config=config, logger=None)
+svc.annotate()
+svc.reconstruct()
+```
+
+## Run benchmark settings
+
+```python
+import anndata as ad
+from revise.benchmark import SpSVC
+
+st = ad.read_h5ad("data/spatial.h5ad")
+sc = ad.read_h5ad("data/single_cell_reference.h5ad")
+config = ...
+
+svc = SpSVC(st, sc, config=config, logger=None)
+svc.annotate()
+svc.reconstruct()
+```
+
+## Run application settings
 
 ```python
 import anndata as ad

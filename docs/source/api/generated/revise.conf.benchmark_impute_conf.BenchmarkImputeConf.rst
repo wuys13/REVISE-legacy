@@ -28,7 +28,7 @@
       ~BenchmarkImputeConf.annotate_pot_reg_type
       ~BenchmarkImputeConf.prep_min_cells
       ~BenchmarkImputeConf.prep_min_counts
-      ~BenchmarkImputeConf.real_st_file_path
+      ~BenchmarkImputeConf.gt_svc_file_path
       ~BenchmarkImputeConf.rec_graph_n_neighbors
       ~BenchmarkImputeConf.rec_graph_n_pcs
       ~BenchmarkImputeConf.rec_graph_preprocess
@@ -44,11 +44,11 @@
       ~BenchmarkImputeConf.sc_ref_file_path
       ~BenchmarkImputeConf.st_file_path
       ~BenchmarkImputeConf.st_file
-      ~BenchmarkImputeConf.real_st_file
+      ~BenchmarkImputeConf.gt_svc_file
       ~BenchmarkImputeConf.sc_ref_file
-      ~BenchmarkImputeConf.sub_file_path
+      ~BenchmarkImputeConf.sample_name
       ~BenchmarkImputeConf.annotate_mode
-      ~BenchmarkImputeConf.data_root_path
+      ~BenchmarkImputeConf.raw_data_path
       ~BenchmarkImputeConf.result_root_path
       ~BenchmarkImputeConf.cell_type_col
       ~BenchmarkImputeConf.confidence_col

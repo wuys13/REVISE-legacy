@@ -49,9 +49,9 @@
       ~ApplicationSpConf.st_file
       ~ApplicationSpConf.sc_ref_file
       ~ApplicationSpConf.plot_cluster_resolution
-      ~ApplicationSpConf.sub_file_path
+      ~ApplicationSpConf.sample_name
       ~ApplicationSpConf.annotate_mode
-      ~ApplicationSpConf.data_root_path
+      ~ApplicationSpConf.raw_data_path
       ~ApplicationSpConf.result_root_path
       ~ApplicationSpConf.cell_type_col
       ~ApplicationSpConf.confidence_col

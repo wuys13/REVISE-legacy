@@ -3,9 +3,9 @@ from dataclasses import dataclass
 @dataclass
 class BaseConf:
     # runtime parameters
-    sub_file_path: str
+    sample_name: str
     annotate_mode: str
-    data_root_path: str
+    raw_data_path: str
     result_root_path: str
 
     # annotate column keys

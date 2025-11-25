@@ -38,9 +38,9 @@
 <text xml:space="preserve" text-anchor="start" x="603.34" y="-1289.88" font-family="Inter,Helvetica" font-size="10.00">annotate_mode</text>
 <text xml:space="preserve" text-anchor="start" x="603.34" y="-1278.62" font-family="Inter,Helvetica" font-size="10.00">cell_type_col</text>
 <text xml:space="preserve" text-anchor="start" x="603.34" y="-1267.38" font-family="Inter,Helvetica" font-size="10.00">confidence_col</text>
-<text xml:space="preserve" text-anchor="start" x="603.34" y="-1256.12" font-family="Inter,Helvetica" font-size="10.00">data_root_path</text>
+<text xml:space="preserve" text-anchor="start" x="603.34" y="-1256.12" font-family="Inter,Helvetica" font-size="10.00">raw_data_path</text>
 <text xml:space="preserve" text-anchor="start" x="603.34" y="-1244.88" font-family="Inter,Helvetica" font-size="10.00">result_root_path</text>
-<text xml:space="preserve" text-anchor="start" x="603.34" y="-1233.62" font-family="Inter,Helvetica" font-size="10.00">sub_file_path</text>
+<text xml:space="preserve" text-anchor="start" x="603.34" y="-1233.62" font-family="Inter,Helvetica" font-size="10.00">sample_name</text>
 <text xml:space="preserve" text-anchor="start" x="603.34" y="-1222.38" font-family="Inter,Helvetica" font-size="10.00">unknown_key</text>
 <polyline fill="none" stroke="black" points="678.85,-1214.87 678.85,-1305.13"/>
 <text xml:space="preserve" text-anchor="start" x="684.61" y="-1256.12" font-family="Inter,Helvetica" font-size="10.00"> </text>

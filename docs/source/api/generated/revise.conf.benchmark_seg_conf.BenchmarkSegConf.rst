@@ -28,7 +28,7 @@
       ~BenchmarkSegConf.annotate_pot_reg_type
       ~BenchmarkSegConf.dropout_total_counts
       ~BenchmarkSegConf.lower_ts
-      ~BenchmarkSegConf.real_st_file_path
+      ~BenchmarkSegConf.gt_svc_file_path
       ~BenchmarkSegConf.rec_alpha
       ~BenchmarkSegConf.rec_graph_alpha
       ~BenchmarkSegConf.rec_graph_exp_neighbor_num
@@ -44,12 +44,12 @@
       ~BenchmarkSegConf.swapping_total_counts
       ~BenchmarkSegConf.upper_ts
       ~BenchmarkSegConf.st_file
-      ~BenchmarkSegConf.real_st_file
+      ~BenchmarkSegConf.gt_svc_file
       ~BenchmarkSegConf.sc_ref_file
       ~BenchmarkSegConf.seg_method
-      ~BenchmarkSegConf.sub_file_path
+      ~BenchmarkSegConf.sample_name
       ~BenchmarkSegConf.annotate_mode
-      ~BenchmarkSegConf.data_root_path
+      ~BenchmarkSegConf.raw_data_path
       ~BenchmarkSegConf.result_root_path
       ~BenchmarkSegConf.cell_type_col
       ~BenchmarkSegConf.confidence_col
