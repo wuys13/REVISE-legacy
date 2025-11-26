@@ -7,7 +7,7 @@ from revise.conf.base_conf import BaseConf
 @dataclass
 class BenchmarkSegConf(BaseConf):
     st_file: str
-    real_st_file: str
+    gt_svc_file: str
     sc_ref_file: str
     seg_method: str
 
@@ -37,16 +37,16 @@ class BenchmarkSegConf(BaseConf):
 
     @property
     def result_dir(self):
-        return os.path.join(self.result_root_path, self.sub_file_path, self.seg_method)
+        return os.path.join(self.result_root_path, self.sample_name, self.seg_method)
 
     @property
     def st_file_path(self):
-        return os.path.join(self.data_root_path, self.sub_file_path, self.seg_method, self.st_file)
+        return os.path.join(self.raw_data_path, self.sample_name, self.seg_method, self.st_file)
 
     @property
-    def real_st_file_path(self):
-        return os.path.join(self.data_root_path, self.sub_file_path, self.real_st_file)
+    def gt_svc_file_path(self):
+        return os.path.join(self.raw_data_path, self.sample_name, self.gt_svc_file)
 
     @property
     def sc_ref_file_path(self):
-        return os.path.join(self.data_root_path, self.sub_file_path, self.sc_ref_file)
+        return os.path.join(self.raw_data_path, self.sample_name, self.sc_ref_file)

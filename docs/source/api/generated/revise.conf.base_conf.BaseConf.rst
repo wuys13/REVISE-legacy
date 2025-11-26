@@ -23,9 +23,9 @@
 
    .. autosummary::
    
-      ~BaseConf.sub_file_path
+      ~BaseConf.sample_name
       ~BaseConf.annotate_mode
-      ~BaseConf.data_root_path
+      ~BaseConf.raw_data_path
       ~BaseConf.result_root_path
       ~BaseConf.cell_type_col
       ~BaseConf.confidence_col

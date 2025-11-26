@@ -44,9 +44,9 @@
       ~ApplicationScConf.st_file_path
       ~ApplicationScConf.st_file
       ~ApplicationScConf.sc_ref_file
-      ~ApplicationScConf.sub_file_path
+      ~ApplicationScConf.sample_name
       ~ApplicationScConf.annotate_mode
-      ~ApplicationScConf.data_root_path
+      ~ApplicationScConf.raw_data_path
       ~ApplicationScConf.result_root_path
       ~ApplicationScConf.cell_type_col
       ~ApplicationScConf.confidence_col
