@@ -89,6 +89,7 @@ from revise.benchmark import SpSVC
 
 st = ad.read_h5ad("data/spatial.h5ad")
 sc = ad.read_h5ad("data/single_cell_reference.h5ad")
+# Put your config file, check the files we upload in the ./revise/conf as a reference
 config = ...
 
 svc = SpSVC(st, sc, config=config, logger=None)
@@ -104,6 +105,7 @@ from revise.application import SpSVC
 
 st = ad.read_h5ad("data/spatial.h5ad")
 sc = ad.read_h5ad("data/single_cell_reference.h5ad")
+# Put your config file, check the files we upload in the ./revise/conf as a reference
 config = ...
 
 svc = SpSVC(st, sc, config=config, logger=None)
