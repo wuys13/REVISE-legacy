@@ -32,7 +32,7 @@ def get_args():
     args = parser.parse_args()
 
 
-def run_benchmark(args, log_file):
+def run_benchmark(args, config, log_file):
     logger = Logger(name = log_file, log_file = log_file).get_logger()
     logger.info(f"read st_file: {config.st_file_path}, gt_svc_file: {config.gt_svc_file_path}, sc_ref_file: {config.sc_ref_file_path}")
 
@@ -55,7 +55,7 @@ def run_benchmark(args, log_file):
 
 
 
-def main(arsgs):
+def main(args):
     if args.cf == "segmentation":
         for seg_method in seg_methods:
             config = BenchmarkSegConf(
@@ -74,7 +74,7 @@ def main(arsgs):
             log_dir = os.path.join(args.log_path, args.task, args.sample_name)
             os.makedirs(log_dir, exist_ok=True)
             log_file = os.path.join(log_dir, f'{seg_method}.log')
-            run_benchmark(args, log_file)
+            run_benchmark(args, config, log_file)
 
     if args.cf == "bin2cell":
         for seg_method in bin2cell_methods:
