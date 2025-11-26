@@ -185,6 +185,29 @@ def main(args):
         os.makedirs(log_dir, exist_ok=True)
         log_file = os.path.join(log_dir, f'{args.cf}.log')
         run_benchmark(args, log_file)
+    
+    elif args.cf == "gene_dropout":
+
+        st_file = "selected_xenium.h5ad"
+        gt_svc_file = "selected_xenium.h5ad"
+        sc_ref_file = "real_sc_ref_all.h5ad"
+
+        config = BenchmarkImputeConf(
+            sample_name=args.sample_name,
+            annotate_mode="pot",
+            raw_data_path=str(os.path.join(args.raw_data_path, args.task)),
+            result_root_path=str(os.path.join(args.save_path, args.task)),
+            cell_type_col="Level1",
+            confidence_col="Confidence",
+            unknown_key="Unknown",
+            st_file=st_file,
+            gt_svc_file=gt_svc_file,
+            sc_ref_file=sc_ref_file,
+        )
+        log_dir = os.path.join(args.log_path, args.task, args.sample_name)
+        os.makedirs(log_dir, exist_ok=True)
+        log_file = os.path.join(log_dir, f'{args.cf}.log')
+        run_benchmark(args, log_file)
 
     else:
         raise NotImplementedError(f"config confounding factor {args.cf} not implemented ...")
