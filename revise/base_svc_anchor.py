@@ -1,5 +1,5 @@
 from revise.base_svc import BaseSVC
-from revise.methods.global_anchoring import Annotate
+from revise.methods.global_anchoring import GlobalAnchoring
 
 
 class BaseSVCAnchor(BaseSVC):
@@ -20,7 +20,7 @@ class BaseSVCAnchor(BaseSVC):
             logger: Logger instance for logging
         """
         super().__init__(st_adata, sc_ref_adata, config, real_st_adata, logger)
-        self.annotate_method = Annotate(config=config, logger=logger)
+        self.annotate_method = GlobalAnchoring(config=config, logger=logger)
 
     def annotate(self, *args, **kwargs):
         """Annotate spatial spots using the configured annotation method.
