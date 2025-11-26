@@ -11,6 +11,9 @@ for sample_part in "${sample_parts[@]}"; do
     nohup python -u benchmark_main.py --cf ${cf} \
                              --raw_data_path ${raw_data_path} \
                              --task ${cf} \
+                             --st_file xenium_spot.h5ad \
+                             --gt_svc_file selected_xenium.h5ad \
+                             --sc_ref_file real_sc_ref.h5ad \
                              --sample_name ${sample_patient}/cut_${sample_part} \
                              > 0_records/${sample_patient}_${sample_part}/${cf}.log 2>&1 &
 done

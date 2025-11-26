@@ -8,7 +8,7 @@ Visit our [documentation](https://revise-svc.readthedocs.io/en/latest/) for inst
 
 Current ST technologies are limited by six key **confounding factors (CFs)** that hinder the reconstruction of biologically coherent single-cell units:
 
-![ST limations](png/ST_limitations.png)
+![ST limitations](png/ST_limitations.png)
 
 <p align="center">Current ST limitations</p>
 
@@ -81,18 +81,23 @@ from revise.benchmark import ScSVCImpute
 
 ## Example
 
-### Run benchmark settings
-
+### Run benchmark settings (sp-SVC)
+Please make sure that you have downloaded Sim2Real-ST benchmark datasets from [Zenodo](https://zenodo.org/records/17705737).
 ```python
 import anndata as ad
 from revise.benchmark import SpSVC
+from revise.conf.benchmark_seg_conf import BenchmarkSegConf
 
 st = ad.read_h5ad("data/spatial.h5ad")
 sc = ad.read_h5ad("data/single_cell_reference.h5ad")
-# Put your config file, check the files we upload in the ./revise/conf as a reference
-config = ...
+gt_st = ad.read_h5ad("data/ground_truth_spatial.h5ad")
 
-svc = SpSVC(st, sc, config=config, logger=None)
+# Initialize the config class for sp-SVC, check the detailed API at https://revise-svc.readthedocs.io/en/latest/source/api/generated/revise.conf.application_sp_conf.ApplicationSpConf.html
+config = BenchmarkSegConf(
+    
+)
+
+svc = SpSVC(st, sc, config, gt_st, None)
 svc.annotate()
 svc.reconstruct()
 ```

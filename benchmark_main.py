@@ -18,10 +18,10 @@ spot_sizes = [20, 50, 100, 200]
 
 
 def get_args():
-    parser = argparse.ArgumentParser("REVISE")
+    parser = argparse.ArgumentParser("REVISE benchmark")
     parser.add_argument("--cf", type=str, help="confounding factors, segmentation/bin2cell/batch_effect/spot_size/gene_panel/gene_dropout")
     parser.add_argument("--raw_data_path", type=str, help="data root path")
-    parser.add_argument("--sample_name", type=str, help="sub file path")
+    parser.add_argument("--sample_name", type=str, help="sample name of datasets")
     parser.add_argument("--task", type=str, help="task of benchmark")
 
     parser.add_argument("--st_file", type=str, help="st file name")
@@ -29,8 +29,8 @@ def get_args():
     parser.add_argument("--sc_ref_file", type=str, help="single cell reference file name")
     parser.add_argument("--save_path", default="results", type=str, help="save path")
     parser.add_argument("--log_path", default="logs", type=str, help="save path")
-    args = parser.parse_args()
-    return args
+    args_cls = parser.parse_args()
+    return args_cls
 
 
 def run_benchmark(cf, config, logger):
@@ -59,7 +59,7 @@ def get_logger(args_cls, log_prefix):
     log_dir = os.path.join(args_cls.log_path, args_cls.task, args_cls.sample_name)
     os.makedirs(log_dir, exist_ok=True)
     log_file = os.path.join(str(log_dir), f'{log_prefix}.log')
-    logger = Logger(name=log_file, log_file=log_file).get_logger()
+    logger = Logger(name=args_cls.task, log_file=log_file).get_logger()
     return logger
 
 
