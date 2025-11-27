@@ -149,6 +149,10 @@ bash benchmark_main.sh
 - `revise/tools`: Distance metrics, logging helpers, and general utilities.
 - `conf`: Example configurations and experiment parameters.
 
+revise-svc exposes SVC interfaces with matching conf files: every SVC derives from `BaseSVC`, which defines initialization plus the abstract `global_anchoring` and `local_refinement` methods. `BaseSVCAnchor` extends `BaseSVC` and provides the shared `global_anchoring` used by all SVCs. SVCs are grouped into application and benchmark: application implements `SpSVC` and `ScSVC`; benchmark implements `SpSVC`, `ScSVCImpute`, and `ScSVCSr`. `SpSVC` targets segmentation and bin2cell confounding factors; `ScSVCImpute` targets gene panel and gene dropout; `ScSVCSr` targets batch effect and spot size. Conf implementations mirror the SVCs one-to-one, with parameters available on the website.
+
+![REVISE Workflow](png/revise-svc.svg)
+
 ## License
 
 REVISE is released under the MIT License (see `LICENSE`).
