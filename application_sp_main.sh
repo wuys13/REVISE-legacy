@@ -1,5 +1,5 @@
-raw_data_path="./raw_data/Sim2Real-ST"
-sample_patient=P2CRC
+raw_data_path="./raw_data"
+sample_patient=P1CRC
 
 mkdir -p 0_records/${sample_patient}
     echo "Start patient_id: ${sample_patient} ....."
