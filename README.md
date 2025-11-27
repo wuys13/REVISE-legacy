@@ -62,6 +62,7 @@ If you want to use REVISE for a real ST application, please import these class:
 ```python
 # sp-SVC, usually for hST platforms (e.g., Visium HD)
 from revise.application import SpSVC
+
 # sc-SVC, usually for iST platforms (e.g., Xenium) and sST platforms (e.g., Visium)
 from revise.application import ScSVC
 ```
@@ -132,6 +133,9 @@ svc.reconstruct()
 If you want to reproduce our results based on the Sim2Real-ST benchmark setting, you can run [bash](./benchmark_bin2cell.sh) script separately as following:
 
 ```bash
+
+cd ./reproduce/benchmark/
+
 # for bin2cell
 bash benchmark_bin2cell.sh
 

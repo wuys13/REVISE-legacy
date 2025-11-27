@@ -1,10 +1,9 @@
-raw_data_path="./raw_data/Sim2Real-ST"
+raw_data_path="../../raw_data/Sim2Real-ST"
 # segmentation/bin2cell/batch_effect/spot_size/gene_panel/gene_dropout"
 sample_patient=P2CRC
 sample_parts=(part1 part2 part3)
 
-
-cf="gene_panel"
+cf="gene_dropout"
 for sample_part in "${sample_parts[@]}"; do
     mkdir -p 0_records/${sample_patient}_${sample_part}
     echo "Start patient_id: ${sample_patient}; part ${sample_part}; task ${cf} ....."
