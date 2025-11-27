@@ -62,6 +62,7 @@ If you want to use REVISE for a real ST application, please import these class:
 ```bash
 # sp-SVC, usually for hST platforms (e.g., Visium HD)
 from revise.application import SpSVC
+
 # sc-SVC, usually for iST platforms (e.g., Xenium) and sST platforms (e.g., Visium)
 from revise.application import ScSVC
 ```
