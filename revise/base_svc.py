@@ -41,7 +41,7 @@ class BaseSVC(ABC):
     @abstractmethod
     def annotate(self, *args, **kwargs):
         """
-        Annotate spatial spots with cell type labels.
+        Annotate spatial spots with cell type labels via global anchoring.
         
         This method assigns cell type probabilities or labels to each spot
         in the spatial transcriptomics data based on the single-cell reference.

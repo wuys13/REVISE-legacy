@@ -10,7 +10,7 @@ from revise.methods.base_method import BaseMethod
 from revise.tools.distance import bhattacharyya_distance
 
 
-class Annotate(BaseMethod):
+class GlobalAnchoring(BaseMethod):
     """
     Cell type annotation method for spatial transcriptomics data.
     

@@ -42,7 +42,7 @@ class BenchmarkImputeConf(BaseConf):
 
     @property
     def st_file_path(self):
-        return os.path.join(self.raw_data_path, f"{self.sample_name}_{self.st_file}")
+        return os.path.join(self.raw_data_path, self.sample_name, self.st_file)
 
     @property
     def sc_ref_file_path(self):
@@ -50,4 +50,4 @@ class BenchmarkImputeConf(BaseConf):
 
     @property
     def gt_svc_file_path(self):
-        return os.path.join(self.raw_data_path, f"{self.sample_name}_{self.st_file}")
+        return os.path.join(self.raw_data_path, self.sample_name, self.st_file)

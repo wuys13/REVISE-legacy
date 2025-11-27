@@ -1,0 +1,53 @@
+from revise.conf.application_sp_conf import ApplicationSpConf
+import revise.application as application
+from revise.tools.log import Logger
+import os
+import scanpy as sc
+import argparse
+
+
+def get_args():
+    parser = argparse.ArgumentParser("REVISE application sp-SVC")
+    parser.add_argument("--raw_data_path", type=str, help="data root path")
+    parser.add_argument("--sample_name", type=str, help="sample name of datasets")
+    parser.add_argument("--st_file", type=str, help="st file name")
+    parser.add_argument("--sc_ref_file", type=str, help="single cell reference file name")
+    parser.add_argument("--save_path", default="results", type=str, help="save path")
+    parser.add_argument("--log_path", default="logs", type=str, help="save path")
+    parser.add_argument("--subsample", action="store_true", help="subsample to prevent OOM")
+    args_cls = parser.parse_args()
+    return args_cls
+
+
+def main(args_cls):
+    config = ApplicationSpConf(
+        sample_name=args_cls.sample_name,
+        annotate_mode="pot",
+        raw_data_path=args_cls.raw_data_path,
+        result_root_path=args_cls.save_path,
+        cell_type_col="Level1",
+        confidence_col="Confidence",
+        unknown_key="Unknown",
+        st_file=args_cls.st_file,
+        sc_ref_file=args_cls.sc_ref_file
+    )
+    os.makedirs(config.result_dir, exist_ok=True)
+    logger = Logger(name="application_sp", log_file=os.path.join(config.result_dir, "application_sp", "run.log")).get_logger()
+    logger.info(f"begin run REVISE application sp")
+    logger.info(f"read st_file: {config.st_file_path}, sc_ref_file: {config.sc_ref_file_path}")
+    adata_st = sc.read_h5ad(config.st_file_path)
+    # prevent OOM
+    if args_cls.subsample:
+        sc.pp.subsample(adata_st, n_obs=50000)
+    adata_sc_ref = sc.read_h5ad(config.sc_ref_file_path)
+    adata_sc_ref = adata_sc_ref[adata_sc_ref.obs['Patient'] == args_cls.sample_name, :]
+    sp_svc = application.SpSvc(adata_st, adata_sc_ref, config, logger)
+    sp_svc.annotate()
+    sp_svc.reconstruct()
+    for key, svc_adata in sp_svc.svc.items():
+        svc_adata.write_h5ad(os.path.join(config.result_dir, f"{key}.h5ad"))
+
+
+if __name__ == "__main__":
+    args = get_args()
+    main(args)

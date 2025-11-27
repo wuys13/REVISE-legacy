@@ -7,4 +7,4 @@ for cf in "${cfs[@]}"; do
     bash benchmark_${cf}.sh
 done
 
-echo "All tasks done!"
+echo "All tasks are running! Check results in the 'logs' folder until all tasks are done."
