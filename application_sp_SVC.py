@@ -14,9 +14,11 @@ def get_args():
     parser.add_argument("--st_file", type=str, help="st file name")
     parser.add_argument("--sc_ref_file", type=str, help="single cell reference file name")
     parser.add_argument("--patient_key", default="Patient", type=str, help="patient key in sc_ref_file")
+    parser.add_argument("--sample_size", default=None, type=int, help="subsample for test")
+
     parser.add_argument("--save_path", default="results", type=str, help="save path")
     parser.add_argument("--log_path", default="logs", type=str, help="save path")
-    parser.add_argument("--sample_size", default=50000, type=int, help="subsample to prevent OOM")
+
     args_cls = parser.parse_args()
     return args_cls
 
@@ -40,7 +42,7 @@ def main(args_cls):
     adata_st = sc.read_h5ad(config.st_file_path)
     
     # prevent OOM
-    if args_cls.subsample:
+    if args_cls.sample_size is not None:
         sc.pp.subsample(adata_st, n_obs=args_cls.sample_size)
 
     adata_sc_ref = sc.read_h5ad(config.sc_ref_file_path)

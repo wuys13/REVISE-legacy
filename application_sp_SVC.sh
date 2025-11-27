@@ -8,5 +8,6 @@ for sample_patient in "${sample_patients[@]}"; do
                          --sample_name ${sample_patient} \
                          --st_file HD.h5ad \
                          --sc_ref_file adata_sc_all_reanno.h5ad \
-                         > 0_records/${sample_patient}_${sample_part}/sp_SVC.log 2>&1 &
+                         > 0_records/${sample_patient}/sp_SVC.log 2>&1 &
 done
+echo "All tasks are running! Check results in the 'logs' folder until all tasks are done."
