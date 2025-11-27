@@ -1,4 +1,4 @@
-raw_data_path="../../raw_data/Sim2Real-ST"
+raw_data_path="./raw_data/Sim2Real-ST"
 # segmentation/bin2cell/batch_effect/spot_size/gene_panel/gene_dropout"
 sample_patient=P2CRC
 sample_parts=(part1 part2 part3)
@@ -17,3 +17,4 @@ for sample_part in "${sample_parts[@]}"; do
                              --sample_name ${sample_patient}/cut_${sample_part} \
                              > 0_records/${sample_patient}_${sample_part}/${cf}.log 2>&1 &
 done
+wait

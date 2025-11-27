@@ -1,4 +1,4 @@
-raw_data_path="../../raw_data/Sim2Real-ST"
+raw_data_path="./raw_data/Sim2Real-ST"
 sample_patient=P2CRC
 
 mkdir -p 0_records/${sample_patient}

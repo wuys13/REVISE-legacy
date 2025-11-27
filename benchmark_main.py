@@ -174,7 +174,7 @@ def main(args_cls):
 
         st_file = "selected_xenium.h5ad"
         gt_svc_file = "selected_xenium.h5ad"
-        sc_ref_file = "real_sc_ref_all.h5ad"
+        sc_ref_file = "real_sc_ref.h5ad"
 
         config = BenchmarkImputeConf(
             sample_name=args_cls.sample_name,
@@ -198,7 +198,7 @@ def main(args_cls):
 
         st_file = "selected_xenium.h5ad"
         gt_svc_file = "selected_xenium.h5ad"
-        sc_ref_file = "real_sc_ref_all.h5ad"
+        sc_ref_file = "real_sc_ref.h5ad"
 
         config = BenchmarkImputeConf(
             sample_name=args_cls.sample_name,

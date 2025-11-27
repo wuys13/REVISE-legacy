@@ -17,7 +17,7 @@ def main(svc):
     if svc.st_adata.shape[0] == svc.real_st_adata.shape[0]:
         metric_df = compute_metric(
             svc.st_adata, svc.real_st_adata, svc.logger, adata_process=False, gene_list=None, normalize=True)
-        metric_df.to_csv(os.path.join(svc.config.result_dir, "raw_metrics.csv"))
+        metric_df.to_csv(os.path.join(svc.config.result_dir, "metrics_raw.csv"))
     svc.annotate()
     svc.reconstruct()
     for key, svc_adata in svc.svc.items():
@@ -26,7 +26,7 @@ def main(svc):
         real_st_adata = svc.real_st_adata[common_index, :].copy()
         metrics_df = compute_metric(
             svc_adata, real_st_adata, svc.logger, adata_process=False, gene_list=None, normalize=True)
-        metrics_df.to_csv(os.path.join(svc.config.result_dir, f"{key}_metrics.csv"))
+        metrics_df.to_csv(os.path.join(svc.config.result_dir, f"metrics_normalized.csv"))
 
 
 def __getattr__(name):
