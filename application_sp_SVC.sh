@@ -1,0 +1,12 @@
+raw_data_path="./raw_data/Real_application"
+sample_patients=(P1CRC)
+
+for sample_patient in "${sample_patients[@]}"; do
+    mkdir -p 0_records/${sample_patient}
+    echo "Start patient_id: ${sample_patient} ....."
+    python -u application_sp_SVC.py --raw_data_path ${raw_data_path} \
+                         --sample_name ${sample_patient} \
+                         --st_file HD.h5ad \
+                         --sc_ref_file adata_sc_all_reanno.h5ad \
+                         > 0_records/${sample_patient}_${sample_part}/sp_SVC.log 2>&1 &
+done

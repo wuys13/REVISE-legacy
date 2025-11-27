@@ -1,10 +1,11 @@
-from revise.conf.application_sp_conf import ApplicationSpConf
-import revise.application as application
-from revise.tools.log import Logger
 import os
 import scanpy as sc
 import argparse
 
+import revise.application as application
+from revise.tools.log import Logger
+
+from revise.conf.application_sp_conf import ApplicationSpConf
 
 def get_args():
     parser = argparse.ArgumentParser("REVISE application sp-SVC")
@@ -12,9 +13,10 @@ def get_args():
     parser.add_argument("--sample_name", type=str, help="sample name of datasets")
     parser.add_argument("--st_file", type=str, help="st file name")
     parser.add_argument("--sc_ref_file", type=str, help="single cell reference file name")
+    parser.add_argument("--patient_key", default="Patient", type=str, help="patient key in sc_ref_file")
     parser.add_argument("--save_path", default="results", type=str, help="save path")
     parser.add_argument("--log_path", default="logs", type=str, help="save path")
-    parser.add_argument("--subsample", action="store_true", help="subsample to prevent OOM")
+    parser.add_argument("--sample_size", default=50000, type=int, help="subsample to prevent OOM")
     args_cls = parser.parse_args()
     return args_cls
 
@@ -36,11 +38,15 @@ def main(args_cls):
     logger.info(f"begin run REVISE application sp")
     logger.info(f"read st_file: {config.st_file_path}, sc_ref_file: {config.sc_ref_file_path}")
     adata_st = sc.read_h5ad(config.st_file_path)
+    
     # prevent OOM
     if args_cls.subsample:
-        sc.pp.subsample(adata_st, n_obs=50000)
+        sc.pp.subsample(adata_st, n_obs=args_cls.sample_size)
+
     adata_sc_ref = sc.read_h5ad(config.sc_ref_file_path)
-    adata_sc_ref = adata_sc_ref[adata_sc_ref.obs['Patient'] == args_cls.sample_name, :]
+    if args_cls.patient_key is not None:
+        adata_sc_ref = adata_sc_ref[adata_sc_ref.obs[args_cls.patient_key] == args_cls.sample_name, :]
+    
     sp_svc = application.SpSVC(adata_st, adata_sc_ref, config, logger)
     sp_svc.global_anchoring()
     sp_svc.local_refinement()
@@ -51,3 +57,4 @@ def main(args_cls):
 if __name__ == "__main__":
     args = get_args()
     main(args)
+    print(f"Finish patient_id: {args.sample_name} .....")
