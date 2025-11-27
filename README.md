@@ -59,7 +59,7 @@ pip install revise-svc
 
 If you want to use REVISE for a real ST application, please import these class:
 
-```bash
+```python
 # sp-SVC, usually for hST platforms (e.g., Visium HD)
 from revise.application import SpSVC
 # sc-SVC, usually for iST platforms (e.g., Xenium) and sST platforms (e.g., Visium)
@@ -68,7 +68,7 @@ from revise.application import ScSVC
 
 If you want to use REVISE for benchmark (such as in our Sim2Real-ST benchmark setting), please import these class:
 
-```bash
+```python
 # For two spa-hetero CFs: segmentation error and bin2cell
 from revise.benchmark import SpSVC
 
@@ -94,7 +94,17 @@ gt_st = ad.read_h5ad("data/ground_truth_spatial.h5ad")
 
 # Initialize the config class for sp-SVC, check the detailed API at https://revise-svc.readthedocs.io/en/latest/source/api/generated/revise.conf.application_sp_conf.ApplicationSpConf.html
 config = BenchmarkSegConf(
-    
+    sample_name="sample_name",
+    annotate_mode="pot",
+    raw_data_path="data",
+    result_root_path="results",
+    cell_type_col="Level1",
+    confidence_col="Confidence",
+    unknown_key="Unknown",
+    st_file="spatial.h5ad",
+    gt_svc_file="ground_truth_spatial.h5ad",
+    sc_ref_file="single_cell_reference.h5ad",
+    seg_method="seg_1",
 )
 
 svc = SpSVC(st, sc, config, gt_st, None)
@@ -119,7 +129,7 @@ svc.reconstruct()
 ```
 
 ## Reproducibility
-If you want to reproduce our results based on the Sim2Real-ST benchmark setting, you can run single [bash](./benchmark_bin2cell.sh) script as following:
+If you want to reproduce our results based on the Sim2Real-ST benchmark setting, you can run [bash](./benchmark_bin2cell.sh) script separately as following:
 
 ```bash
 # for bin2cell
@@ -144,6 +154,8 @@ bash benchmark_main.sh
 - `revise/methods`: Algorithm implementations and model components.
 - `revise/tools`: Distance metrics, logging helpers, and general utilities.
 - `conf`: Example configurations and experiment parameters.
+
+![REVISE Workflow](png/revise-svc.svg)
 
 ## License
 
