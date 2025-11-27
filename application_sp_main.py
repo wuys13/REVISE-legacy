@@ -32,7 +32,7 @@ def main(args_cls):
         sc_ref_file=args_cls.sc_ref_file
     )
     os.makedirs(config.result_dir, exist_ok=True)
-    logger = Logger(name="application_sp", log_file=os.path.join(config.result_dir, "application_sp", "run.log")).get_logger()
+    logger = Logger(name="application_sp", log_file=os.path.join(config.result_dir, "application_sp.log")).get_logger()
     logger.info(f"begin run REVISE application sp")
     logger.info(f"read st_file: {config.st_file_path}, sc_ref_file: {config.sc_ref_file_path}")
     adata_st = sc.read_h5ad(config.st_file_path)
@@ -41,9 +41,9 @@ def main(args_cls):
         sc.pp.subsample(adata_st, n_obs=50000)
     adata_sc_ref = sc.read_h5ad(config.sc_ref_file_path)
     adata_sc_ref = adata_sc_ref[adata_sc_ref.obs['Patient'] == args_cls.sample_name, :]
-    sp_svc = application.SpSvc(adata_st, adata_sc_ref, config, logger)
-    sp_svc.annotate()
-    sp_svc.reconstruct()
+    sp_svc = application.SpSVC(adata_st, adata_sc_ref, config, logger)
+    sp_svc.global_anchoring()
+    sp_svc.local_refinement()
     for key, svc_adata in sp_svc.svc.items():
         svc_adata.write_h5ad(os.path.join(config.result_dir, f"{key}.h5ad"))
 

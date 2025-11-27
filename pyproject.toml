@@ -36,7 +36,10 @@ dependencies = [
   "scipy>=1.9",
   "seaborn>=0.12",
   "squidpy>=1.2",
-  "tqdm>=4.64"
+  "tqdm>=4.64",
+  "igraph",
+  "leidenalg",
+  "scikit-misc"
 ]
 
 [project.optional-dependencies]
