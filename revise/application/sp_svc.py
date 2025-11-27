@@ -28,7 +28,7 @@ class SpSVC(ApplicationSVC):
         self.svc = {}
         self.graph_aggregate = GraphAggregate(config, logger)
 
-    def reconstruct(self):
+    def local_refinement(self):
         """
         Reconstruct single-cell resolution expression profiles.
         

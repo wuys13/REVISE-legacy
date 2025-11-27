@@ -8,7 +8,6 @@ from revise.conf.base_conf import BaseConf
 class BenchmarkSrConf(BaseConf):
     mode = "benchmark"
 
-
     st_file: str
     gt_svc_file: str
     sc_ref_file: str

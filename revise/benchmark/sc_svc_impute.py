@@ -44,7 +44,7 @@ class ScSVCImpute(BenchmarkSVC):
         sc.pp.filter_genes(self.sc_ref_adata, min_cells=self.config.prep_min_cells)
         self.sc_ref_adata.obs[self.config.cell_type_col].replace({"Mono/Macro": "Mono_Macro"}, inplace=True)
 
-    def reconstruct(self, *args, **kwargs):
+    def local_refinement(self, *args, **kwargs):
         """
         Reconstruct expression profiles using gene imputation.
         

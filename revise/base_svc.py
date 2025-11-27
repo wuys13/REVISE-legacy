@@ -39,7 +39,7 @@ class BaseSVC(ABC):
         pass
 
     @abstractmethod
-    def annotate(self, *args, **kwargs):
+    def global_anchoring(self, *args, **kwargs):
         """
         Annotate spatial spots with cell type labels via global anchoring.
         
@@ -56,7 +56,7 @@ class BaseSVC(ABC):
         raise NotImplementedError("Annotate method not implemented.")
 
     @abstractmethod
-    def reconstruct(self, *args, **kwargs):
+    def local_refinement(self, *args, **kwargs):
         """
         Reconstruct single-cell resolution expression profiles.
         

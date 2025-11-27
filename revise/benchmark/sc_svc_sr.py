@@ -22,7 +22,7 @@ class ScSVCSr(BenchmarkSVC):
         self._adata_validate_dec()
         self._adata_processing()
         self.svc_obs = self._get_svc_obs()
-        self.spot_dec = SpotSr(self.config, self.logger)
+        self.spot_sr = SpotSr(self.config, self.logger)
         self.svc = {}
 
     def _adata_validate_dec(self):
@@ -35,7 +35,7 @@ class ScSVCSr(BenchmarkSVC):
         svc_obs = get_true_cell_type(svc_obs, self.real_st_adata)
         return svc_obs
 
-    def reconstruct(self, *args, **kwargs):
+    def local_refinement(self, *args, **kwargs):
         """Reconstruct single-cell expression profiles from spot-level data.
         
         This method:
@@ -46,20 +46,21 @@ class ScSVCSr(BenchmarkSVC):
         
         The reconstructed data is stored in self.svc["sc_svc_dec"].
         """
-        self.spot_dec.run(self)
+        overlap_genes = list(self.st_adata.var_names.intersection(self.sc_ref_adata.var_names))
+        st_adata_common = self.st_adata[:, overlap_genes]
+        sc.pp.normalize_total(st_adata_common, target_sum=1e4)
+        cell_contributions = st_adata_common.obsm["Level1"].values if hasattr(st_adata_common.obsm["Level1"], 'values') else st_adata_common.obsm["Level1"]
+
+        sc.pp.normalize_total(self.st_adata, target_sum=1e4)
+        sc.pp.normalize_total(self.sc_ref_adata, target_sum=1e4)
+        self.spot_sr.run(self)
         key_type = "clusters"
         if key_type not in self.sc_ref_adata.obs.columns:
             self.sc_ref_adata.obs[key_type] = self.sc_ref_adata.obs["Level1"].astype(str)
         type_list = sorted(list(self.sc_ref_adata.obs[key_type].unique().astype(str)))
         self.logger.info(f'There are {len(type_list)} cell types: {type_list}')
         sc_ref_all = construct_sc_ref(self.sc_ref_adata, key_type=key_type, type_list=type_list)
-
-        overlap_genes = list(self.st_adata.var_names.intersection(self.sc_ref_adata.var_names))
         sc_ref_all = sc_ref_all.loc[:, overlap_genes]
-        st_adata_common = self.st_adata[:, overlap_genes]
-
-        sc.pp.normalize_total(st_adata_common, target_sum=1e4)
-        cell_contributions = st_adata_common.obsm["Level1"].values if hasattr(st_adata_common.obsm["Level1"], 'values') else st_adata_common.obsm["Level1"]
         type_list = sorted(list(sc_ref_all.index))
         spots = self.svc_obs['spot_name'].unique()
 
