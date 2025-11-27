@@ -9,6 +9,8 @@ from revise.conf.benchmark_seg_conf import BenchmarkSegConf
 from revise.conf.benchmark_sr_conf import BenchmarkSrConf
 from revise.tools.log import Logger
 
+from tqdm import tqdm
+
 
 # base settings based on Sim2Real-ST benchmark: can be modified according to your needs
 seg_methods = ["seg_1", "seg_2", "seg_3", "seg_4"]
@@ -67,7 +69,7 @@ def main(args_cls):
     if args_cls.cf == "segmentation":
         if args_cls.st_file is None or args_cls.gt_svc_file is None or args_cls.sc_ref_file is None:
             raise ValueError(f"cf '{args_cls.cf}' must specify st_file and gt_svc_file or sc_ref_file")
-        for seg_method in seg_methods:
+        for seg_method in tqdm(seg_methods, desc="Segmentation Methods"):
             config = BenchmarkSegConf(
                 sample_name=args_cls.sample_name,
                 annotate_mode="pot",
@@ -84,10 +86,10 @@ def main(args_cls):
             logger = get_logger(args_cls, seg_method)
             run_benchmark(args_cls.cf, config, logger)
 
-    if args_cls.cf == "bin2cell":
+    elif args_cls.cf == "bin2cell":
         if args_cls.st_file is None or args_cls.gt_svc_file is None or args_cls.sc_ref_file is None:
             raise ValueError(f"cf '{args_cls.cf}' must specify st_file and gt_svc_file or sc_ref_file")
-        for seg_method in bin2cell_methods:
+        for seg_method in tqdm(bin2cell_methods, desc="Bin2Cell Methods"):
             config = BenchmarkSegConf(
                 sample_name=args_cls.sample_name,
                 annotate_mode="pot",
@@ -106,7 +108,7 @@ def main(args_cls):
             
     elif args_cls.cf == "batch_effect":
         spot_size = 50 # can be set to any parameter in global spot_size_list
-        for batch_num in batch_nums:
+        for batch_num in tqdm(batch_nums, desc="Batch Effect Settings"):
             logger = get_logger(args_cls, f"{spot_size}_{batch_num}")
             if batch_num == 0: # simulation
                 logger.info("simulation")
@@ -150,7 +152,7 @@ def main(args_cls):
         gt_svc_file = "selected_xenium.h5ad"
         sc_ref_file = "real_sc_ref_all.h5ad"
 
-        for spot_size in spot_sizes:
+        for spot_size in tqdm(spot_sizes, desc="Spot Sizes"):
             config = BenchmarkSrConf(
                 sample_name=args_cls.sample_name,
                 annotate_mode="pot",

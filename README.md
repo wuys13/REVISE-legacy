@@ -2,7 +2,7 @@
 
 REVISE (REconstruction via Vision-integrated Spatial Estimation) is a unified framework for reconstructing **Spatially-inferred Virtual Cells (SVCs)** by integrating spatial transcriptomics (ST) data, histological imaging, and matched single-cell RNA-seq references.
 
-Visit our [documentation](https://revise-svc.readthedocs.io/en/latest/) for installation, tutorials, examples and more. Download Sim2Real benchmark and generated results in  [Zenodo](https://zenodo.org/records/17705737).
+Visit our [documentation](https://revise-svc.readthedocs.io/en/latest/) for installation, tutorials, examples and more. Download Sim2Real benchmark, generated results and Real application data in  [Zenodo](https://zenodo.org/records/17705737). Put them into [raw_data](./raw_data) dir if you want to reproduce our results.
 
 ## Motivation
 
@@ -59,7 +59,7 @@ pip install revise-svc
 
 If you want to use REVISE for a real ST application, please import these class:
 
-```python
+```bash
 # sp-SVC, usually for hST platforms (e.g., Visium HD)
 from revise.application import SpSVC
 
@@ -69,7 +69,7 @@ from revise.application import ScSVC
 
 If you want to use REVISE for benchmark (such as in our Sim2Real-ST benchmark setting), please import these class:
 
-```python
+```bash
 # For two spa-hetero CFs: segmentation error and bin2cell
 from revise.benchmark import SpSVC
 
@@ -84,7 +84,6 @@ from revise.benchmark import ScSVCImpute
 
 ### Run benchmark settings (sp-SVC)
 Please make sure that you have downloaded Sim2Real-ST benchmark datasets from [Zenodo](https://zenodo.org/records/17705737).
-
 ```python
 import anndata as ad
 from revise.benchmark import SpSVC
@@ -96,22 +95,12 @@ gt_st = ad.read_h5ad("data/ground_truth_spatial.h5ad")
 
 # Initialize the config class for sp-SVC, check the detailed API at https://revise-svc.readthedocs.io/en/latest/source/api/generated/revise.conf.application_sp_conf.ApplicationSpConf.html
 config = BenchmarkSegConf(
-    sample_name="sample_name",
-    annotate_mode="pot",
-    raw_data_path="data",
-    result_root_path="results",
-    cell_type_col="Level1",
-    confidence_col="Confidence",
-    unknown_key="Unknown",
-    st_file="spatial.h5ad",
-    gt_svc_file="ground_truth_spatial.h5ad",
-    sc_ref_file="single_cell_reference.h5ad",
-    seg_method="seg_1",
+    
 )
 
 svc = SpSVC(st, sc, config, gt_st, None)
-svc.global_anchoring()
-svc.local_refinement()
+svc.annotate()
+svc.reconstruct()
 ```
 
 ### Run application settings
@@ -126,12 +115,12 @@ sc = ad.read_h5ad("data/single_cell_reference.h5ad")
 config = ...
 
 svc = SpSVC(st, sc, config=config, logger=None)
-svc.global_anchoring()
-svc.local_refinement()
+svc.annotate()
+svc.reconstruct()
 ```
 
 ## Reproducibility
-If you want to reproduce our results based on the Sim2Real-ST benchmark setting, you can run [bash](./benchmark_bin2cell.sh) script separately as following:
+If you want to reproduce our results based on the Sim2Real-ST benchmark setting, you can run single [bash](./benchmark_bin2cell.sh) script as following:
 
 ```bash
 
@@ -158,12 +147,8 @@ bash benchmark_main.sh
 - `revise/benchmark`: SVC variants for benchmarking studies.
 - `revise/methods`: Algorithm implementations and model components.
 - `revise/tools`: Distance metrics, logging helpers, and general utilities.
-- `revise/conf`: Example configurations and experiment parameters.
-
-revise-svc exposes SVC interfaces and matching conf files: every SVC derives from `BaseSVC`, which defines initialization plus the abstract `global_anchoring` and `local_refinement` methods. `BaseSVCAnchor` extends `BaseSVC` and provides the shared `global_anchoring` used by all SVCs. SVCs are grouped into application and benchmark: application implements `SpSVC` and `ScSVC`; benchmark implements `SpSVC`, `ScSVCImpute`, and `ScSVCSr`. `SpSVC` targets segmentation and bin2cell confounding factors; `ScSVCImpute` targets gene panel and gene dropout; `ScSVCSr` targets batch effect and spot size. Conf implementations mirror the SVCs one-to-one, with parameters available on the website.
-
-![REVISE Workflow](png/revise-svc.svg)
+- `conf`: Example configurations and experiment parameters.
 
 ## License
 
-REVISE is released under the MIT License.
+REVISE is released under the MIT License (see `LICENSE`).
