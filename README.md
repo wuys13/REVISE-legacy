@@ -84,6 +84,7 @@ from revise.benchmark import ScSVCImpute
 
 ### Run benchmark settings (sp-SVC)
 Please make sure that you have downloaded Sim2Real-ST benchmark datasets from [Zenodo](https://zenodo.org/records/17705737).
+
 ```python
 import anndata as ad
 from revise.benchmark import SpSVC
@@ -109,8 +110,8 @@ config = BenchmarkSegConf(
 )
 
 svc = SpSVC(st, sc, config, gt_st, None)
-svc.annotate()
-svc.reconstruct()
+svc.global_anchoring()
+svc.local_refinement()
 ```
 
 ### Run application settings
@@ -125,8 +126,8 @@ sc = ad.read_h5ad("data/single_cell_reference.h5ad")
 config = ...
 
 svc = SpSVC(st, sc, config=config, logger=None)
-svc.annotate()
-svc.reconstruct()
+svc.global_anchoring()
+svc.local_refinement()
 ```
 
 ## Reproducibility
@@ -157,10 +158,12 @@ bash benchmark_main.sh
 - `revise/benchmark`: SVC variants for benchmarking studies.
 - `revise/methods`: Algorithm implementations and model components.
 - `revise/tools`: Distance metrics, logging helpers, and general utilities.
-- `conf`: Example configurations and experiment parameters.
+- `revise/conf`: Example configurations and experiment parameters.
+
+revise-svc exposes SVC interfaces and matching conf files: every SVC derives from `BaseSVC`, which defines initialization plus the abstract `global_anchoring` and `local_refinement` methods. `BaseSVCAnchor` extends `BaseSVC` and provides the shared `global_anchoring` used by all SVCs. SVCs are grouped into application and benchmark: application implements `SpSVC` and `ScSVC`; benchmark implements `SpSVC`, `ScSVCImpute`, and `ScSVCSr`. `SpSVC` targets segmentation and bin2cell confounding factors; `ScSVCImpute` targets gene panel and gene dropout; `ScSVCSr` targets batch effect and spot size. Conf implementations mirror the SVCs one-to-one, with parameters available on the website.
 
 ![REVISE Workflow](png/revise-svc.svg)
 
 ## License
 
-REVISE is released under the MIT License (see `LICENSE`).
+REVISE is released under the MIT License.
