@@ -1,4 +1,4 @@
-raw_data_path="./raw_data/Sim2Real-ST"
+raw_data_path="../../raw_data/Sim2Real-ST"
 # segmentation/bin2cell/batch_effect/spot_size/gene_panel/gene_dropout"
 sample_patient=P2CRC
 sample_parts=(part1 part2 part3)

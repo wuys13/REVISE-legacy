@@ -123,6 +123,9 @@ svc.reconstruct()
 If you want to reproduce our results based on the Sim2Real-ST benchmark setting, you can run single [bash](./benchmark_bin2cell.sh) script as following:
 
 ```bash
+
+cd ./reproduce/benchmark/
+
 # for bin2cell
 bash benchmark_bin2cell.sh
 
