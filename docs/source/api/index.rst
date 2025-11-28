@@ -19,6 +19,7 @@ Application
 .. autosummary::
     :toctree: generated
     :nosignatures:
+
     revise.application.SpSVC
     revise.application.ScSVC
 
@@ -28,6 +29,7 @@ Benchmark
 .. autosummary::
     :toctree: generated
     :nosignatures:
+
     revise.benchmark.SpSVC
     revise.benchmark.ScSVCSr
     revise.benchmark.ScSVCImpute
@@ -38,6 +40,7 @@ Conf
 .. autosummary::
     :toctree: generated
     :nosignatures:
+
     revise.conf.ApplicationSpConf
     revise.conf.ApplicationScConf
     revise.conf.BenchmarkSrConf
