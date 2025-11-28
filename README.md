@@ -85,38 +85,56 @@ from revise.benchmark import ScSVCImpute
 ### Run benchmark settings (sp-SVC)
 Please make sure that you have downloaded Sim2Real-ST benchmark datasets from [Zenodo](https://zenodo.org/records/17705737).
 ```python
-import anndata as ad
+import scanpy as sc
+import revise.benchmark as benchmark
 from revise.benchmark import SpSVC
-from revise.conf.benchmark_seg_conf import BenchmarkSegConf
-
-st = ad.read_h5ad("data/spatial.h5ad")
-sc = ad.read_h5ad("data/single_cell_reference.h5ad")
-gt_st = ad.read_h5ad("data/ground_truth_spatial.h5ad")
+from revise.conf import BenchmarkSegConf
 
 # Initialize the config class for sp-SVC, check the detailed API at https://revise-svc.readthedocs.io/en/latest/source/api/generated/revise.conf.application_sp_conf.ApplicationSpConf.html
 config = BenchmarkSegConf(
-    
+    sample_name=YOUR_OWN_SAMPLE_NAME,
+    annotate_mode="pot",
+    raw_data_path=YOUR_OWN_DATA_PATH,
+    result_root_path=YOUR_OWN_RESULT_PATH,
+    cell_type_col="Level1",
+    confidence_col="Confidence",
+    unknown_key="Unknown",
+    st_file=YOUR_OWN_ST_FILE,
+    gt_svc_file=YOUR_OWN_GT_SVC_FILE,
+    sc_ref_file=YOUR_OWN_SC_REF_FILE,
+    seg_method="seg_1",
 )
-
-svc = SpSVC(st, sc, config, gt_st, None)
-svc.annotate()
-svc.reconstruct()
+adata_st = sc.read_h5ad(config.st_file_path)
+adata_gt_svc = sc.read_h5ad(config.gt_svc_file_path)
+adata_sc_ref = sc.read_h5ad(config.sc_ref_file_path)
+svc = SpSVC(adata_st, adata_sc_ref, config, adata_gt_svc, None)
+benchmark.main(svc)
 ```
 
 ### Run application settings
 
 ```python
-import anndata as ad
+import scanpy as sc
 from revise.application import SpSVC
+from revise.conf import ApplicationSpConf
 
-st = ad.read_h5ad("data/spatial.h5ad")
-sc = ad.read_h5ad("data/single_cell_reference.h5ad")
-# Put your config file, check the files we upload in the ./revise/conf as a reference
-config = ...
+config = ApplicationSpConf(
+    sample_name=YOUR_OWN_SAMPLE_NAME,
+    annotate_mode="pot",
+    raw_data_path=YOUR_OWN_DATA_PATH,
+    result_root_path=YOUR_OWN_RESULT_PATH,
+    cell_type_col="Level1",
+    confidence_col="Confidence",
+    unknown_key="Unknown",
+    st_file=YOUR_OWN_ST_FILE,
+    sc_ref_file=YOUR_OWN_SC_REF_FILE,
+)
 
-svc = SpSVC(st, sc, config=config, logger=None)
-svc.annotate()
-svc.reconstruct()
+adata_st = sc.read_h5ad(config.st_file_path)
+adata_sc_ref = sc.read_h5ad(config.sc_ref_file_path)
+svc = SpSVC(adata_st, adata_sc_ref, config=config, logger=None)
+svc.global_anchoring()
+svc.local_refinement()
 ```
 
 ## Reproducibility
