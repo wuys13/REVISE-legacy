@@ -6,7 +6,7 @@ This section presents example notebooks of annotation, reconstruction, and downs
 .. toctree::
    :maxdepth: 1
 
-   sp-SVC <../case/sp_SVC_case>
-   sc-SVC T <../case/sc_SVC_case_T>
-   sc-SVC Monocyte <../case/sc_SVC_case_Monocyte>
-   sc-SVC Fibroblast <../case/sc_SVC_case_Fibroblast>
+   sp-SVC <../reproduce/case/sp_SVC_case>
+   sc-SVC T <../reproduce/case/sc_SVC_case_T>
+   sc-SVC Monocyte <../reproduce/case/sc_SVC_case_Monocyte>
+   sc-SVC Fibroblast <../reproduce/case/sc_SVC_case_Fibroblast>
