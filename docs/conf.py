@@ -83,8 +83,8 @@ html_theme_options = {
     "navigation_depth": 4,
     # Keep prev/next at bottom to reduce header movement
     "prev_next_buttons_location": "bottom",
-    # Show full section hierarchy in the sidebar (not just page titles)
-    "titles_only": False,
+    # Show only document titles in the sidebar (hides per-page headings like "Methods")
+    "titles_only": True,
 }
 
 
