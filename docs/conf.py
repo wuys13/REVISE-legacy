@@ -67,7 +67,15 @@ for module_name in autodoc_mock_imports:
 
 autosummary_generate = True
 # Avoid dumping full Methods/Attributes tables for classes
-autodoc_default_options = {"members": True, "undoc-members": False}
+autodoc_default_options = {
+    'members': True,
+    'undoc-members': False,
+    'show-inheritance': False,
+    'member-order': 'bysource',
+}
+
+napoleon_include_special_with_doc = True
+napoleon_include_private_with_doc = True
 
 # -- Options for HTML output -------------------------------------------------
 
