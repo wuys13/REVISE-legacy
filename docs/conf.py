@@ -67,7 +67,7 @@ for module_name in autodoc_mock_imports:
 
 autosummary_generate = True
 # Avoid dumping full Methods/Attributes tables for classes
-autodoc_default_options = {"members": False, "undoc-members": False}
+autodoc_default_options = {"members": True, "undoc-members": False}
 
 # -- Options for HTML output -------------------------------------------------
 
