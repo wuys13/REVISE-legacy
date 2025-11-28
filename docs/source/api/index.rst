@@ -44,13 +44,6 @@ Conf
     revise.conf.BenchmarkSegConf
     revise.conf.BenchmarkImputeConf
 
-
-.. autosummary::
-    :toctree: generated
-    :nosignatures:
-
-
-
 .. toctree::
    :caption: API
    :maxdepth: 2
