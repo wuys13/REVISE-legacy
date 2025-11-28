@@ -47,8 +47,7 @@ class ScSVCImpute(BenchmarkSVC):
     def local_refinement(self, *args, **kwargs):
         """
         Reconstruct expression profiles using gene imputation.
-        
-        This method:
+
         1. Evaluates gene uncertainty comparing in-panel vs all-panel strategies
         2. Generates subclustered single-cell data for both strategies
         3. Performs local imputation for each cell type using optimal transport
@@ -115,8 +114,7 @@ class ScSVCImpute(BenchmarkSVC):
             
         Returns:
             AnnData: Imputed spatial data with reconstructed expressions
-            
-        This method:
+
         1. Processes each cell type separately
         2. Computes subcluster profiles and distances
         3. Uses optimal transport to find spot-subcluster mappings

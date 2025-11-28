@@ -27,8 +27,6 @@ class SpSVC(BenchmarkSVC):
     def local_refinement(self):
         """Reconstruct expression profiles with segmentation-aware smoothing.
 
-        Workflow
-        --------
         1. Evaluate segmentation errors and flag cells that need correction.
         2. Split each cell type into ``replace`` and ``candidate`` groups.
         3. Use optimal transport between the two groups to obtain smoothed

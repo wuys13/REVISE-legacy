@@ -37,8 +37,7 @@ class ScSVCSr(BenchmarkSVC):
 
     def local_refinement(self, *args, **kwargs):
         """Reconstruct single-cell expression profiles from spot-level data.
-        
-        This method:
+
         1. Assigns cell types to each virtual cell using SpotSr
         2. Constructs cell type reference profiles
         3. Calculates gene expression for each cell based on spot contributions
