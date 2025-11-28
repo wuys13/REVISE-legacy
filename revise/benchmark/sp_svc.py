@@ -24,7 +24,7 @@ class SpSVC(BenchmarkSVC):
         self.seg_evaluate = SegEvaluate(self.config, self.logger)
         self.svc = {}
 
-    def reconstruct(self):
+    def local_refinement(self):
         """Reconstruct expression profiles with segmentation-aware smoothing.
 
         Workflow

@@ -41,7 +41,7 @@ def main(args_cls):
     logger.info(f"read st_file: {config.st_file_path}, sc_ref_file: {config.sc_ref_file_path}")
     adata_st = sc.read_h5ad(config.st_file_path)
     
-    # prevent OOM
+    # prevent OOM or accelerate the running process
     if args_cls.sample_size is not None:
         sc.pp.subsample(adata_st, n_obs=args_cls.sample_size)
 

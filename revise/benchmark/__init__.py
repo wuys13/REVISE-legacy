@@ -18,8 +18,8 @@ def main(svc):
         metric_df = compute_metric(
             svc.st_adata, svc.real_st_adata, svc.logger, adata_process=False, gene_list=None, normalize=True)
         metric_df.to_csv(os.path.join(svc.config.result_dir, "metrics_raw.csv"))
-    svc.annotate()
-    svc.reconstruct()
+    svc.global_anchoring()
+    svc.local_refinement()
     for key, svc_adata in svc.svc.items():
         common_index = svc_adata.obs.index.intersection(svc.real_st_adata.obs.index)
         svc_adata = svc_adata[common_index, :].copy()

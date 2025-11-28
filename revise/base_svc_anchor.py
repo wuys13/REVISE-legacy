@@ -22,7 +22,7 @@ class BaseSVCAnchor(BaseSVC):
         super().__init__(st_adata, sc_ref_adata, config, real_st_adata, logger)
         self.annotate_method = GlobalAnchoring(config=config, logger=logger)
 
-    def annotate(self, *args, **kwargs):
+    def global_anchoring(self, *args, **kwargs):
         """Annotate spatial spots using the configured annotation method.
         
         This method uses the Annotate class to assign cell type labels
@@ -34,7 +34,7 @@ class BaseSVCAnchor(BaseSVC):
             **self.config.__dict__
         )
 
-    def reconstruct(self, *args, **kwargs):
+    def local_refinement(self, *args, **kwargs):
         """Reconstruct single-cell resolution expression profiles.
         
         This method must be implemented by subclasses.
