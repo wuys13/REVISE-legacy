@@ -120,17 +120,14 @@ svc.reconstruct()
 ```
 
 ## Reproducibility
-If you want to reproduce our results based on the Sim2Real-ST benchmark setting, you can run single [bash](./benchmark_bin2cell.sh) script as following:
+If you want to reproduce our results based on the Sim2Real-ST benchmark setting, you can run single [bash](./reproduce/benchmark/benchmark_bin2cell.sh) script as following:
 
 ```bash
-
-cd ./reproduce/benchmark/
-
 # for bin2cell
-bash benchmark_bin2cell.sh
+bash ./reproduce/benchmark/benchmark_bin2cell.sh
 
 # for batch effect 
-bash benchmark_batch_effect.sh
+bash ./reproduce/benchmark/benchmark_batch_effect.sh
 
 ...
 ```
