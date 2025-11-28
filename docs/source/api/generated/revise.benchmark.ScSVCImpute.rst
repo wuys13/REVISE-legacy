@@ -5,5 +5,4 @@ revise.benchmark.ScSVCImpute
 
 .. autoclass:: revise.benchmark.ScSVCImpute
    :members:
-   :undoc-members:
    :show-inheritance:

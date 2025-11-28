@@ -5,5 +5,4 @@ revise.application.SpSVC
 
 .. autoclass:: revise.application.SpSVC
    :members:
-   :undoc-members:
    :show-inheritance:

@@ -5,5 +5,4 @@ revise.benchmark.SpSVC
 
 .. autoclass:: revise.benchmark.SpSVC
    :members:
-   :undoc-members:
    :show-inheritance:
