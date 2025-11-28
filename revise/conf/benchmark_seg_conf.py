@@ -6,6 +6,10 @@ from revise.conf.base_conf import BaseConf
 
 @dataclass
 class BenchmarkSegConf(BaseConf):
+    """
+    sp-SVC configuration class of  for segmentation/bin2cell benchmark.
+
+    """
     st_file: str
     gt_svc_file: str
     sc_ref_file: str

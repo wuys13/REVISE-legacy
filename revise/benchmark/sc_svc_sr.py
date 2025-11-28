@@ -10,7 +10,7 @@ from revise.tools.meta import get_true_cell_type
 
 class ScSVCSr(BenchmarkSVC):
     """
-    Single-cell SVC super-resolution for benchmark scenarios.
+    sc-SVC super-resolution for benchmark CFs: spot size/ batch effect.
     
     This class reconstructs single-cell resolution expression profiles
     from spatial transcriptomics data by redistributing spot-level

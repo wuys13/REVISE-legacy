@@ -24,6 +24,7 @@ def main(svc):
         common_index = svc_adata.obs.index.intersection(svc.real_st_adata.obs.index)
         svc_adata = svc_adata[common_index, :].copy()
         real_st_adata = svc.real_st_adata[common_index, :].copy()
+        svc.logger.info(f"compute metric for {key}, imputed data shape {svc_adata.shape}, ground truth data shape {real_st_adata.shape}")
         metrics_df = compute_metric(
             svc_adata, real_st_adata, svc.logger, adata_process=False, gene_list=None, normalize=True)
         metrics_df.to_csv(os.path.join(svc.config.result_dir, f"metrics_normalized.csv"))

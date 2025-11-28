@@ -11,7 +11,7 @@ from revise.tools.topology import get_adjacency_graph
 
 class SpSVC(BenchmarkSVC):
     """
-    sp-SVC class for benchmark scenarios with segmentation evaluation.
+    sp-SVC class for benchmark CFs: segmentation/bin2cell.
     
     This class reconstructs single-cell resolution expression profiles
     from spatial transcriptomics data, with special handling for segmentation

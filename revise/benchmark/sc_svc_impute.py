@@ -17,7 +17,7 @@ from revise.tools.shaver import get_prune_adata
 
 class ScSVCImpute(BenchmarkSVC):
     """
-    Single-cell SVC imputation for benchmark scenarios.
+    Single-cell SVC imputation for benchmark CFs: gene panel/gene dropout.
     
     This class performs gene imputation by comparing in-panel vs all-panel
     HVG selection strategies and using optimal transport for imputation.
@@ -37,8 +37,8 @@ class ScSVCImpute(BenchmarkSVC):
         """
         if "cell_id" in self.st_adata.obs.columns:
             self.st_adata.obs_names = self.st_adata.obs["cell_id"]
-        adata_sp = self.st_adata[self.st_adata.obs['transcript_counts'] >= self.config.prep_min_counts, :]
-        sc.pp.filter_genes(adata_sp, min_cells=self.config.prep_min_cells)
+        self.st_adata = self.st_adata[self.st_adata.obs['transcript_counts'] >= self.config.prep_min_counts, :]
+        sc.pp.filter_genes(self.st_adata, min_cells=self.config.prep_min_cells)
 
         self.sc_ref_adata.obs = self.sc_ref_adata.obs[[self.config.cell_type_col]]
         sc.pp.filter_genes(self.sc_ref_adata, min_cells=self.config.prep_min_cells)
@@ -80,7 +80,7 @@ class ScSVCImpute(BenchmarkSVC):
                 self.sc_ref_adata,
                 compare_df,
                 celltype_col=self.config.cell_type_col)
-            adata_sc_in_panel.write(os.path.join(self.config.result_dir, "adata_sc_in_panel.h5ad"))
+            adata_sc_in_panel.write(in_panel_file)
             adata_sc_all_panel.write(all_panel_file)
 
         self.svc["sc_svc_impute_all_panel"] = self.local_impute(

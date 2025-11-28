@@ -7,6 +7,10 @@ from revise.conf.base_conf import BaseConf
 
 @dataclass
 class ApplicationSpConf(BaseConf):
+    """
+    sp-SVC configuration class of  for application usage.
+
+    """
     st_file: str
     sc_ref_file: str
 
