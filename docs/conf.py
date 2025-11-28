@@ -84,7 +84,7 @@ html_theme_options = {
     # Keep prev/next at bottom to reduce header movement
     "prev_next_buttons_location": "bottom",
     # Show only document titles in the sidebar (hides per-page headings)
-    "titles_only": True,
+    "titles_only": False,
     # Hide object-level entries (class/method/member headings) from the nav tree
     "toc_object_entries": False,
 }
