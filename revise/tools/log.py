@@ -4,20 +4,27 @@ from typing import Optional
 
 
 class Logger:
-    _instance = None
+    _instances = {}
     _lock = threading.Lock()  # Ensure thread safety
 
-    def __new__(cls, *args, **kwargs):
-        # Double-checked locking
-        if not cls._instance:
-            with cls._lock:
-                if not cls._instance:
-                    cls._instance = super(Logger, cls).__new__(cls)
-                    cls._instance._init_logger(*args, **kwargs)
-        return cls._instance
+    def __new__(cls, log_name: str = 'GlobalLogger', log_file='app.log', level=logging.INFO, **kwargs):
+        """
+        Create or return a logger instance keyed by log_name.
 
-    def _init_logger(self, name='GlobalLogger', log_file='app.log', level=logging.INFO):
-        self.logger = logging.getLogger(name)
+        Calls with the same log_name share an instance; different names get independent loggers.
+        """
+        name = log_name or 'GlobalLogger'
+
+        if name not in cls._instances:
+            with cls._lock:
+                if name not in cls._instances:
+                    instance = super(Logger, cls).__new__(cls)
+                    instance._init_logger(log_name=name, log_file=log_file, level=level)
+                    cls._instances[name] = instance
+        return cls._instances[name]
+
+    def _init_logger(self, log_name='GlobalLogger', log_file='app.log', level=logging.INFO):
+        self.logger = logging.getLogger(log_name)
         self.logger.setLevel(level)
 
         # If handler already exists, don't add duplicate

@@ -115,19 +115,19 @@ def main(args_cls):
                 gt_svc_file = "simulated_xenium.h5ad"
                 sc_ref_file = "simulated_xenium.h5ad"
             elif batch_num == 1: # real data, same ref
-                logger.info("real data, same ref")
+                logger.info(f"batch num {batch_num}, real data, same ref")
                 gt_svc_file = "selected_xenium.h5ad"
                 sc_ref_file = "selected_xenium.h5ad"
             elif batch_num == 2: # real data, pair ref
-                logger.info("real data, pair patient with part cell types")
+                logger.info(f"batch num {batch_num}, real data, pair patient with part cell types")
                 gt_svc_file = "selected_xenium.h5ad"
                 sc_ref_file = "real_sc_ref_part.h5ad"
             elif batch_num == 3: # real data, other patient ref
-                logger.info("real data, pair ref with all sc")
+                logger.info(f"batch num {batch_num}, real data, pair ref with all sc")
                 gt_svc_file = "selected_xenium.h5ad"
                 sc_ref_file = "real_sc_ref_all.h5ad"
             elif batch_num == 4: # real data, other patient ref
-                logger.info("real data, other patient ref")
+                logger.info(f"batch num {batch_num}, real data, other patient ref")
                 gt_svc_file = "selected_xenium.h5ad"
                 sc_ref_file = "real_sc_ref_others.h5ad"
             else:

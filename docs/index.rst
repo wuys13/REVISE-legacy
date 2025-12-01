@@ -6,8 +6,11 @@ framework for reconstructing **Spatially-inferred Virtual Cells (SVCs)** by
 integrating spatial transcriptomics (ST) data, histological imaging, and
 matched single-cell RNA-seq references.
 
-Visit our `online documentation <https://revise-svc.readthedocs.io/en/latest/>`_
-for installation, tutorials, examples and more.
+Visit our `documentation <https://revise-svc.readthedocs.io/en/latest/>`_ for
+installation, tutorials, examples and more. Download Sim2Real benchmark,
+generated results and real application data from
+`Zenodo <https://zenodo.org/records/17705737>`_ and place them in
+``raw_data`` to reproduce our results.
 
 
 Motivation
@@ -85,28 +88,118 @@ sc-SVC Applications
 Quick Start
 -----------
 
-If you just need the published Python package:
+Install the Python package via pip:
 
 .. code-block:: bash
 
    pip install revise-svc
 
+Use the application interfaces for real ST data:
+
+.. code-block:: python
+
+   # sp-SVC, usually for hST platforms (e.g., Visium HD)
+   from revise.application import SpSVC
+
+   # sc-SVC, usually for iST platforms (e.g., Xenium) and sST platforms
+   # (e.g., Visium)
+   from revise.application import ScSVC
+
+Use the benchmark interfaces (Sim2Real-ST settings):
+
+.. code-block:: python
+
+   # For two spa-hetero CFs: segmentation error and bin2cell
+   from revise.benchmark import SpSVC
+
+   # For two spa-homo CFs: spot size and batch effect
+   from revise.benchmark import ScSVCSr
+
+   # For two spa-homo CFs: gene panel limitation and dropout
+   from revise.benchmark import ScSVCImpute
+
 
 Example
 -------
 
+Run benchmark settings (sp-SVC). Make sure you have downloaded the Sim2Real-ST
+benchmark datasets from Zenodo:
+
 .. code-block:: python
 
-   import anndata as ad
+   import scanpy as sc
+   import revise.benchmark as benchmark
+   from revise.benchmark import SpSVC
+   from revise.conf import BenchmarkSegConf
+
+   # Initialize the config class for sp-SVC, check the detailed API at
+   # https://revise-svc.readthedocs.io/en/latest/source/api/generated/revise.conf.application_sp_conf.ApplicationSpConf.html
+   config = BenchmarkSegConf(
+       sample_name=YOUR_OWN_SAMPLE_NAME,
+       annotate_mode="pot",
+       raw_data_path=YOUR_OWN_DATA_PATH,
+       result_root_path=YOUR_OWN_RESULT_PATH,
+       cell_type_col="Level1",
+       confidence_col="Confidence",
+       unknown_key="Unknown",
+       st_file=YOUR_OWN_ST_FILE,
+       gt_svc_file=YOUR_OWN_GT_SVC_FILE,
+       sc_ref_file=YOUR_OWN_SC_REF_FILE,
+       seg_method="seg_1",
+   )
+   adata_st = sc.read_h5ad(config.st_file_path)
+   adata_gt_svc = sc.read_h5ad(config.gt_svc_file_path)
+   adata_sc_ref = sc.read_h5ad(config.sc_ref_file_path)
+   svc = SpSVC(adata_st, adata_sc_ref, config, adata_gt_svc, None)
+   benchmark.main(svc)
+
+Run application settings:
+
+.. code-block:: python
+
+   import scanpy as sc
    from revise.application import SpSVC
+   from revise.conf import ApplicationSpConf
 
-   st = ad.read_h5ad("data/spatial.h5ad")
-   sc = ad.read_h5ad("data/single_cell_reference.h5ad")
-   config = ...
+   config = ApplicationSpConf(
+       sample_name=YOUR_OWN_SAMPLE_NAME,
+       annotate_mode="pot",
+       raw_data_path=YOUR_OWN_DATA_PATH,
+       result_root_path=YOUR_OWN_RESULT_PATH,
+       cell_type_col="Level1",
+       confidence_col="Confidence",
+       unknown_key="Unknown",
+       st_file=YOUR_OWN_ST_FILE,
+       sc_ref_file=YOUR_OWN_SC_REF_FILE,
+   )
 
-   svc = SpSVC(st, sc, config=config, logger=None)
-   svc.annotate()
-   svc.reconstruct()
+   adata_st = sc.read_h5ad(config.st_file_path)
+   adata_sc_ref = sc.read_h5ad(config.sc_ref_file_path)
+   svc = SpSVC(adata_st, adata_sc_ref, config=config, logger=None)
+   svc.global_anchoring()
+   svc.local_refinement()
+
+
+Reproducibility
+---------------
+
+Reproduce Sim2Real-ST benchmark results with the provided scripts:
+
+.. code-block:: bash
+
+   # for bin2cell
+   bash ./reproduce/benchmark/benchmark_bin2cell.sh
+
+   # for batch effect
+   bash ./reproduce/benchmark/benchmark_batch_effect.sh
+
+   ...
+
+Or use the merged script:
+
+.. code-block:: bash
+
+   bash benchmark_main.sh
 
 
 Repository Layout
@@ -117,6 +210,21 @@ Repository Layout
 - ``revise/methods``: Algorithm implementations and model components.
 - ``revise/tools``: Distance metrics, logging helpers, and general utilities.
 - ``conf``: Example configurations and experiment parameters.
+
+revise-svc exposes SVC interfaces with matching conf files: every SVC derives
+from ``BaseSVC``, which defines initialization plus the abstract
+``global_anchoring`` and ``local_refinement`` methods. ``BaseSVCAnchor``
+extends ``BaseSVC`` and provides the shared ``global_anchoring`` used by all
+SVCs. SVCs are grouped into application and benchmark: application implements
+``SpSVC`` and ``ScSVC``; benchmark implements ``SpSVC``, ``ScSVCImpute``, and
+``ScSVCSr``. Conf implementations mirror the SVCs one-to-one, with parameters
+available on the website.
+
+.. figure:: ../png/revise-svc.png
+   :alt: REVISE Workflow
+   :align: center
+
+   REVISE Workflow
 
 
 License

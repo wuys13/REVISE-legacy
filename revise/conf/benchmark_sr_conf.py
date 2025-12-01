@@ -6,8 +6,10 @@ from revise.conf.base_conf import BaseConf
 
 @dataclass
 class BenchmarkSrConf(BaseConf):
-    mode = "benchmark"
+    """
+    sc-SVC configuration class of  for spot_size/batch_effect benchmark.
 
+    """
     st_file: str
     gt_svc_file: str
     sc_ref_file: str

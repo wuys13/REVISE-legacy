@@ -6,6 +6,10 @@ from revise.conf.base_conf import BaseConf
 
 @dataclass
 class BenchmarkImputeConf(BaseConf):
+    """
+    sc-SVC configuration class of  for gene_dropout/gene_panel benchmark.
+
+    """
     st_file: str
     gt_svc_file: str
     sc_ref_file: str
@@ -50,4 +54,4 @@ class BenchmarkImputeConf(BaseConf):
 
     @property
     def gt_svc_file_path(self):
-        return os.path.join(self.raw_data_path, self.sample_name, self.st_file)
+        return os.path.join(self.raw_data_path, self.sample_name, self.gt_svc_file)

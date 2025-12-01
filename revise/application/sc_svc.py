@@ -5,7 +5,7 @@ from revise.application.application_svc import ApplicationSVC
 
 class ScSVC(ApplicationSVC):
     """
-    sc-SVC class for application scenarios.
+    sc-SVC class for application usage.
     
     This class handles single-cell resolution spatial transcriptomics data,
     filtering cells and genes based on transcript counts and preparing

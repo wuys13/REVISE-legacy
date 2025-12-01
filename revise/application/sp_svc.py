@@ -16,7 +16,7 @@ from revise.tools.topology import get_adjacency_graph
 
 class SpSVC(ApplicationSVC):
     """
-    sp-SVC class for application scenarios.
+    sp-SVC class for application usage.
     
     This class reconstructs single-cell resolution expression profiles
     from spatial transcriptomics data using optimal transport-based

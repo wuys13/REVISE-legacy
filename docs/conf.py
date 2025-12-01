@@ -66,7 +66,16 @@ for module_name in autodoc_mock_imports:
 
 
 autosummary_generate = True
-autodoc_default_options = {"members": True, "undoc-members": False}
+# Avoid dumping full Methods/Attributes tables for classes
+autodoc_default_options = {
+    'members': True,
+    'undoc-members': False,
+    'show-inheritance': False,
+    'member-order': 'bysource',
+}
+
+napoleon_include_special_with_doc = True
+napoleon_include_private_with_doc = True
 
 # -- Options for HTML output -------------------------------------------------
 
@@ -83,8 +92,10 @@ html_theme_options = {
     "navigation_depth": 4,
     # Keep prev/next at bottom to reduce header movement
     "prev_next_buttons_location": "bottom",
-    # Only show document titles (keeps nav steadier)
-    "titles_only": True
+    # Show only document titles in the sidebar (hides per-page headings)
+    "titles_only": False,
+    # Hide object-level entries (class/method/member headings) from the nav tree
+    "toc_object_entries": False,
 }
 
 

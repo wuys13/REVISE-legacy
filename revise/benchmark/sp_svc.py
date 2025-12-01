@@ -11,7 +11,7 @@ from revise.tools.topology import get_adjacency_graph
 
 class SpSVC(BenchmarkSVC):
     """
-    sp-SVC class for benchmark scenarios with segmentation evaluation.
+    sp-SVC class for benchmark CFs: segmentation/bin2cell.
     
     This class reconstructs single-cell resolution expression profiles
     from spatial transcriptomics data, with special handling for segmentation
@@ -27,8 +27,6 @@ class SpSVC(BenchmarkSVC):
     def local_refinement(self):
         """Reconstruct expression profiles with segmentation-aware smoothing.
 
-        Workflow
-        --------
         1. Evaluate segmentation errors and flag cells that need correction.
         2. Split each cell type into ``replace`` and ``candidate`` groups.
         3. Use optimal transport between the two groups to obtain smoothed
