@@ -62,7 +62,7 @@ class GlobalAnchoring(BaseMethod):
         if self.mode == 'tacco':
             import tacco as tc
             st_adata_raw = st_adata.copy()
-            tc.tl.global_anchoring(st_adata_raw, sc_ref_adata,
+            tc.tl.annotate(st_adata_raw, sc_ref_adata,
                                    self.cell_type_col, result_key=self.cell_type_col,
                                    multi_center=1, lamb=1e-3)
 
