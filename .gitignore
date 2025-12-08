@@ -3,6 +3,10 @@ raw_data/*
 plot/
 results/
 output/
+reproduce/case/output/
+reproduce/case/original/
+reproduce/case/__pycache__/
+
 0_records
 logs
 # Byte-compiled / optimized / DLL files

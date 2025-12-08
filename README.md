@@ -166,7 +166,16 @@ bash benchmark_main.sh
 - `revise/tools`: Distance metrics, logging helpers, and general utilities.
 - `conf`: Example configurations and experiment parameters.
 
-revise-svc exposes SVC interfaces with matching conf files: every SVC derives from `BaseSVC`, which defines initialization plus the abstract `global_anchoring` and `local_refinement` methods. `BaseSVCAnchor` extends `BaseSVC` and provides the shared `global_anchoring` used by all SVCs. SVCs are grouped into application and benchmark: application implements `SpSVC` and `ScSVC`; benchmark implements `SpSVC`, `ScSVCImpute`, and `ScSVCSr`. `SpSVC` targets segmentation and bin2cell confounding factors; `ScSVCImpute` targets gene panel and gene dropout; `ScSVCSr` targets batch effect and spot size. Conf implementations mirror the SVCs one-to-one, with parameters available on the website.
+Python package `revise-svc` provides SVC interfaces through configuration files. All SVC classes inherit from `BaseSVC`, which defines the initialization process and two abstract methods: `global_anchoring` and `local_refinement` methods. 
+`BaseSVCAnchor` extends `BaseSVC` and implements the shared `global_anchoring` method used by all SVCs. 
+SVCs are organized into two categories:
+- **Benchmark**: Includes `SpSVC`, `ScSVCImpute`, and `ScSVCSr`.
+- **Application**: Includes `SpSVC` and `ScSVC`.
+Each SVC targets specific tasks:
+- `SpSVC`: Handles spatial segmentation and bin2cell confounding factors.
+- `ScSVC`: Handles gene panel limitation and dropout.
+- `ScSVCSr`: Handles batch effect and spot size variation.
+Each SVC has a corresponding configuration file (Conf). All configurable parameters are documented on the project website.
 
 ![REVISE Workflow](png/revise-svc.png)
 
