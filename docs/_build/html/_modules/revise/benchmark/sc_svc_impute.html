@@ -1,0 +1,411 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>revise.benchmark.sc_svc_impute &mdash; revise-svc  documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html" class="icon icon-home">
+            revise-svc
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">General</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../source/installation.html">Installation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../source/installation.html#stable-release">Stable release</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../source/installation.html#development-install">Development install</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../source/api/index.html">API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../source/api/index.html#application">Application</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../source/api/generated/revise.application.SpSVC.html">revise.application.SpSVC</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../source/api/generated/revise.application.SpSVC.html#revise.application.SpSVC"><code class="docutils literal notranslate"><span class="pre">SpSVC</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../../source/api/generated/revise.application.ScSVC.html">revise.application.ScSVC</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../source/api/generated/revise.application.ScSVC.html#revise.application.ScSVC"><code class="docutils literal notranslate"><span class="pre">ScSVC</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../source/api/index.html#benchmark">Benchmark</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../source/api/generated/revise.benchmark.SpSVC.html">revise.benchmark.SpSVC</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../source/api/generated/revise.benchmark.SpSVC.html#revise.benchmark.SpSVC"><code class="docutils literal notranslate"><span class="pre">SpSVC</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../../source/api/generated/revise.benchmark.ScSVCSr.html">revise.benchmark.ScSVCSr</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../source/api/generated/revise.benchmark.ScSVCSr.html#revise.benchmark.ScSVCSr"><code class="docutils literal notranslate"><span class="pre">ScSVCSr</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../../source/api/generated/revise.benchmark.ScSVCImpute.html">revise.benchmark.ScSVCImpute</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../source/api/generated/revise.benchmark.ScSVCImpute.html#revise.benchmark.ScSVCImpute"><code class="docutils literal notranslate"><span class="pre">ScSVCImpute</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../source/api/index.html#conf">Conf</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../source/api/generated/revise.conf.ApplicationSpConf.html">revise.conf.ApplicationSpConf</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../source/api/generated/revise.conf.ApplicationSpConf.html#revise.conf.ApplicationSpConf"><code class="docutils literal notranslate"><span class="pre">ApplicationSpConf</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../../source/api/generated/revise.conf.ApplicationScConf.html">revise.conf.ApplicationScConf</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../source/api/generated/revise.conf.ApplicationScConf.html#revise.conf.ApplicationScConf"><code class="docutils literal notranslate"><span class="pre">ApplicationScConf</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../../source/api/generated/revise.conf.BenchmarkSrConf.html">revise.conf.BenchmarkSrConf</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../source/api/generated/revise.conf.BenchmarkSrConf.html#revise.conf.BenchmarkSrConf"><code class="docutils literal notranslate"><span class="pre">BenchmarkSrConf</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../../source/api/generated/revise.conf.BenchmarkSegConf.html">revise.conf.BenchmarkSegConf</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../source/api/generated/revise.conf.BenchmarkSegConf.html#revise.conf.BenchmarkSegConf"><code class="docutils literal notranslate"><span class="pre">BenchmarkSegConf</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../../source/api/generated/revise.conf.BenchmarkImputeConf.html">revise.conf.BenchmarkImputeConf</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../source/api/generated/revise.conf.BenchmarkImputeConf.html#revise.conf.BenchmarkImputeConf"><code class="docutils literal notranslate"><span class="pre">BenchmarkImputeConf</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../source/benchmark.html">Benchmark</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../benchmark/seg_benchmark.html">segmentation benchmark</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../benchmark/seg_benchmark.html#Plot-seg-benchmark">Plot seg benchmark</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../benchmark/seg_benchmark.html#bin2cell">bin2cell</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../benchmark/spot_benchmark.html">spot size benchmark</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../benchmark/batch_benchmark.html">batch effect benchmark</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../benchmark/batch_benchmark.html#HVG">HVG</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../benchmark/batch_benchmark.html#All-genes">All genes</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../source/case.html">Case</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../case/sp_SVC_case.html">sp-SVC</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../case/sp_SVC_case.html#Plot-spatial-correlation">Plot spatial correlation</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../case/sp_SVC_case.html#Heatmap">Heatmap</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../case/sp_SVC_case.html#boxplot">boxplot</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../../case/sp_SVC_case.html#analysis-CAF-surrounded-tumor-in-P1CRC">analysis CAF surrounded tumor in P1CRC</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../case/sp_SVC_case.html#Plot-summary">Plot summary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../case/sp_SVC_case.html#dotplot">dotplot</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../case/sc_SVC_case_T.html">sc-SVC T</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../case/sc_SVC_case_T.html#bioinfo-analysis">bioinfo analysis</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../case/sc_SVC_case_T.html#sc_SVC">sc_SVC</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../case/sc_SVC_case_T.html#raw">raw</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../case/sc_SVC_case_Monocyte.html">sc-SVC Monocyte</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../case/sc_SVC_case_Monocyte.html#bioinfo-analysis">bioinfo analysis</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../case/sc_SVC_case_Monocyte.html#sc_SVC">sc_SVC</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../case/sc_SVC_case_Monocyte.html#raw">raw</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../../case/sc_SVC_case_Monocyte.html#CCI">CCI</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../case/sc_SVC_case_Fibroblast.html">sc-SVC Fibroblast</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../case/sc_SVC_case_Fibroblast.html#bioinfo-analysis">bioinfo analysis</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../case/sc_SVC_case_Fibroblast.html#sc_SVC">sc_SVC</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../case/sc_SVC_case_Fibroblast.html#CAF_8">CAF_8</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../case/sc_SVC_case_Fibroblast.html#CAF_4">CAF_4</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../case/sc_SVC_case_Fibroblast.html#CAF_5">CAF_5</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../case/sc_SVC_case_Fibroblast.html#Pseudotime-analysis">Pseudotime analysis</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">revise-svc</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">revise.benchmark.sc_svc_impute</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for revise.benchmark.sc_svc_impute</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os.path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">ot</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">scanpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">sc</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">tqdm</span><span class="w"> </span><span class="kn">import</span> <span class="n">tqdm</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">revise.benchmark.benchmark_svc</span><span class="w"> </span><span class="kn">import</span> <span class="n">BenchmarkSVC</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">revise.methods.gene_impute</span><span class="w"> </span><span class="kn">import</span> <span class="n">GeneImpute</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">revise.methods.gene_uncertainty</span><span class="w"> </span><span class="kn">import</span> <span class="n">GeneUncertainty</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">revise.tools.distance</span><span class="w"> </span><span class="kn">import</span> <span class="n">bhattacharyya_distance</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">revise.tools.meta</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_subcluster</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">revise.tools.meta</span><span class="w"> </span><span class="kn">import</span> <span class="n">merge_subcluster</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">revise.tools.shaver</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_prune_adata</span>
+
+
+<div class="viewcode-block" id="ScSVCImpute">
+<a class="viewcode-back" href="../../../source/api/generated/revise.benchmark.ScSVCImpute.html#revise.benchmark.ScSVCImpute">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">ScSVCImpute</span><span class="p">(</span><span class="n">BenchmarkSVC</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Single-cell SVC imputation for benchmark CFs: gene panel/gene dropout.</span>
+<span class="sd">    </span>
+<span class="sd">    This class performs gene imputation by comparing in-panel vs all-panel</span>
+<span class="sd">    HVG selection strategies and using optimal transport for imputation.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+<div class="viewcode-block" id="ScSVCImpute.__init__">
+<a class="viewcode-back" href="../../../source/api/generated/revise.benchmark.ScSVCImpute.html#revise.benchmark.ScSVCImpute.__init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">st_adata</span><span class="p">,</span> <span class="n">sc_ref_adata</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">real_st_adata</span><span class="p">,</span> <span class="n">logger</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">st_adata</span><span class="p">,</span> <span class="n">sc_ref_adata</span><span class="p">,</span> <span class="n">config</span><span class="p">,</span> <span class="n">real_st_adata</span><span class="p">,</span> <span class="n">logger</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_adata_validate</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_adata_processing</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_adata_processing_impute</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">gene_uncertainty</span> <span class="o">=</span> <span class="n">GeneUncertainty</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">gene_impute</span> <span class="o">=</span> <span class="n">GeneImpute</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">svc</span> <span class="o">=</span> <span class="p">{}</span></div>
+
+
+<div class="viewcode-block" id="ScSVCImpute._adata_processing_impute">
+<a class="viewcode-back" href="../../../source/api/generated/revise.benchmark.ScSVCImpute.html#revise.benchmark.ScSVCImpute._adata_processing_impute">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_adata_processing_impute</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Process data with transcript count filtering.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="s2">&quot;cell_id&quot;</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">st_adata</span><span class="o">.</span><span class="n">obs</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">st_adata</span><span class="o">.</span><span class="n">obs_names</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">st_adata</span><span class="o">.</span><span class="n">obs</span><span class="p">[</span><span class="s2">&quot;cell_id&quot;</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">st_adata</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">st_adata</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">st_adata</span><span class="o">.</span><span class="n">obs</span><span class="p">[</span><span class="s1">&#39;transcript_counts&#39;</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">prep_min_counts</span><span class="p">,</span> <span class="p">:]</span>
+        <span class="n">sc</span><span class="o">.</span><span class="n">pp</span><span class="o">.</span><span class="n">filter_genes</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">st_adata</span><span class="p">,</span> <span class="n">min_cells</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">prep_min_cells</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">sc_ref_adata</span><span class="o">.</span><span class="n">obs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sc_ref_adata</span><span class="o">.</span><span class="n">obs</span><span class="p">[[</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">cell_type_col</span><span class="p">]]</span>
+        <span class="n">sc</span><span class="o">.</span><span class="n">pp</span><span class="o">.</span><span class="n">filter_genes</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sc_ref_adata</span><span class="p">,</span> <span class="n">min_cells</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">prep_min_cells</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sc_ref_adata</span><span class="o">.</span><span class="n">obs</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">cell_type_col</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">({</span><span class="s2">&quot;Mono/Macro&quot;</span><span class="p">:</span> <span class="s2">&quot;Mono_Macro&quot;</span><span class="p">},</span> <span class="n">inplace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="ScSVCImpute.local_refinement">
+<a class="viewcode-back" href="../../../source/api/generated/revise.benchmark.ScSVCImpute.html#revise.benchmark.ScSVCImpute.local_refinement">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">local_refinement</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Reconstruct expression profiles using gene imputation.</span>
+
+<span class="sd">        1. Evaluates gene uncertainty comparing in-panel vs all-panel strategies</span>
+<span class="sd">        2. Generates subclustered single-cell data for both strategies</span>
+<span class="sd">        3. Performs local imputation for each cell type using optimal transport</span>
+<span class="sd">        4. Optionally prunes imputed data</span>
+<span class="sd">        </span>
+<span class="sd">        Results are stored in:</span>
+<span class="sd">        - self.svc[&quot;sc_svc_impute_all_panel&quot;]: Imputation using all-panel strategy</span>
+<span class="sd">        - self.svc[&quot;sc_svc_impute_in_panel&quot;]: Imputation using in-panel strategy</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">overlap_genes</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">st_adata</span><span class="o">.</span><span class="n">var_names</span><span class="o">.</span><span class="n">intersection</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sc_ref_adata</span><span class="o">.</span><span class="n">var_names</span><span class="p">))</span>
+        <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">overlap_genes</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">&quot;overlap genes not found&quot;</span>
+        <span class="n">gene_compare_file</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">result_dir</span><span class="p">,</span> <span class="s2">&quot;compare_in_vs_all_panel_moranI.csv&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">gene_compare_file</span><span class="p">):</span>
+            <span class="n">compare_df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">gene_uncertainty</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sc_ref_adata</span><span class="p">,</span> <span class="n">overlap_genes</span><span class="p">)</span>
+            <span class="n">compare_df</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">gene_compare_file</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">compare_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">gene_compare_file</span><span class="p">,</span> <span class="n">index_col</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">compare_df</span> <span class="o">=</span> <span class="n">compare_df</span><span class="p">[</span><span class="o">~</span><span class="n">compare_df</span><span class="p">[</span><span class="s1">&#39;test&#39;</span><span class="p">]]</span>
+
+        <span class="n">in_panel_file</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">result_dir</span><span class="p">,</span> <span class="s2">&quot;adata_sc_in_panel.h5ad&quot;</span><span class="p">)</span>
+        <span class="n">all_panel_file</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">result_dir</span><span class="p">,</span> <span class="s2">&quot;adata_sc_all_panel.h5ad&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">in_panel_file</span><span class="p">)</span> <span class="ow">and</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">all_panel_file</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Load </span><span class="si">{</span><span class="n">in_panel_file</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="n">all_panel_file</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">adata_sc_in_panel</span> <span class="o">=</span> <span class="n">sc</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">in_panel_file</span><span class="p">)</span>
+            <span class="n">adata_sc_all_panel</span> <span class="o">=</span> <span class="n">sc</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">all_panel_file</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Build </span><span class="si">{</span><span class="n">in_panel_file</span><span class="si">}</span><span class="s2"> amd </span><span class="si">{</span><span class="n">all_panel_file</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">adata_sc_all_panel</span><span class="p">,</span> <span class="n">adata_sc_in_panel</span> <span class="o">=</span> <span class="n">get_subcluster</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">sc_ref_adata</span><span class="p">,</span>
+                <span class="n">compare_df</span><span class="p">,</span>
+                <span class="n">celltype_col</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">cell_type_col</span><span class="p">)</span>
+            <span class="n">adata_sc_in_panel</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">in_panel_file</span><span class="p">)</span>
+            <span class="n">adata_sc_all_panel</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">all_panel_file</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">svc</span><span class="p">[</span><span class="s2">&quot;sc_svc_impute_all_panel&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">local_impute</span><span class="p">(</span>
+            <span class="n">adata_sc_all_panel</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;leiden_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">rec_subcluster_resolution</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="p">)</span>
+
+        <span class="c1"># impute in panel</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">svc</span><span class="p">[</span><span class="s2">&quot;sc_svc_impute_in_panel&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">local_impute</span><span class="p">(</span>
+            <span class="n">adata_sc_in_panel</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;leiden_</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">rec_subcluster_resolution</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="p">)</span></div>
+
+        <span class="c1"># self.st_adata = self.st_adata[self.svc[&quot;sc_svc_impute_in_panel&quot;].obs_name, :]</span>
+
+        <span class="c1"># metrics_in_panel = compute_metric(</span>
+        <span class="c1">#     adata_to_metric, adata_sp_impute_in_panel, self.logger,</span>
+        <span class="c1">#     adata_process=False,</span>
+        <span class="c1">#     gene_list=gene_list,</span>
+        <span class="c1">#     normalize=True</span>
+        <span class="c1"># )</span>
+        <span class="c1"># metrics_in_panel.to_csv(os.path.join(self.config.metric_dir, f&quot;metrics_in_panel.csv&quot;))</span>
+
+<div class="viewcode-block" id="ScSVCImpute.local_impute">
+<a class="viewcode-back" href="../../../source/api/generated/revise.benchmark.ScSVCImpute.html#revise.benchmark.ScSVCImpute.local_impute">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">local_impute</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="n">adata_sc</span><span class="p">,</span>
+            <span class="n">sc_subcluster</span>
+    <span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Perform local imputation for each cell type using subclustered reference.</span>
+<span class="sd">        </span>
+<span class="sd">        Args:</span>
+<span class="sd">            adata_sc: Subclustered single-cell reference AnnData</span>
+<span class="sd">            sc_subcluster: Column name in adata_sc.obs containing subcluster labels</span>
+<span class="sd">            </span>
+<span class="sd">        Returns:</span>
+<span class="sd">            AnnData: Imputed spatial data with reconstructed expressions</span>
+
+<span class="sd">        1. Processes each cell type separately</span>
+<span class="sd">        2. Computes subcluster profiles and distances</span>
+<span class="sd">        3. Uses optimal transport to find spot-subcluster mappings</span>
+<span class="sd">        4. Imputes gene expressions using OT coupling weights</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">adata_sp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">st_adata</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">adata_sc</span> <span class="o">=</span> <span class="n">adata_sc</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">cts</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">adata_sc</span><span class="o">.</span><span class="n">obs</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">cell_type_col</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">())</span>
+        <span class="n">adata_sp_cts</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">select_ct</span> <span class="ow">in</span> <span class="n">tqdm</span><span class="p">(</span><span class="n">cts</span><span class="p">,</span> <span class="s2">&quot;Imputation by cell type&quot;</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Conducting cell type: </span><span class="si">{</span><span class="n">select_ct</span><span class="si">}</span><span class="s2"> ........&quot;</span><span class="p">)</span>
+            <span class="n">ct_adata_sc</span> <span class="o">=</span> <span class="n">adata_sc</span><span class="p">[</span><span class="n">adata_sc</span><span class="o">.</span><span class="n">obs</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">cell_type_col</span><span class="p">]</span> <span class="o">==</span> <span class="n">select_ct</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="n">ct_adata_sp</span> <span class="o">=</span> <span class="n">adata_sp</span><span class="p">[</span><span class="n">adata_sp</span><span class="o">.</span><span class="n">obs</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">cell_type_col</span><span class="p">]</span> <span class="o">==</span> <span class="n">select_ct</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+
+            <span class="n">overlap_genes</span> <span class="o">=</span> <span class="n">ct_adata_sc</span><span class="o">.</span><span class="n">var_names</span><span class="o">.</span><span class="n">intersection</span><span class="p">(</span><span class="n">ct_adata_sp</span><span class="o">.</span><span class="n">var_names</span><span class="p">)</span>
+            <span class="n">ct_adata_sc_overlap</span> <span class="o">=</span> <span class="n">ct_adata_sc</span><span class="p">[:,</span> <span class="n">overlap_genes</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="n">ct_adata_sp_overlap</span> <span class="o">=</span> <span class="n">ct_adata_sp</span><span class="p">[:,</span> <span class="n">overlap_genes</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="n">dums</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">get_dummies</span><span class="p">(</span><span class="n">ct_adata_sc_overlap</span><span class="o">.</span><span class="n">obs</span><span class="p">[</span><span class="n">sc_subcluster</span><span class="p">],</span>
+                                  <span class="n">dtype</span><span class="o">=</span><span class="n">ct_adata_sc_overlap</span><span class="o">.</span><span class="n">X</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+            <span class="n">ncats</span> <span class="o">=</span> <span class="n">dums</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+            <span class="n">dums</span> <span class="o">/=</span> <span class="n">ncats</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+            <span class="n">profiles</span> <span class="o">=</span> <span class="n">ct_adata_sc_overlap</span><span class="o">.</span><span class="n">X</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">dums</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+            <span class="n">profiles</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">profiles</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">ct_adata_sc_overlap</span><span class="o">.</span><span class="n">var</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">dums</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
+            <span class="n">ct_adata_sc_overlap</span><span class="o">.</span><span class="n">varm</span><span class="p">[</span><span class="n">sc_subcluster</span><span class="p">]</span> <span class="o">=</span> <span class="n">profiles</span>
+
+            <span class="n">dist</span> <span class="o">=</span> <span class="n">bhattacharyya_distance</span><span class="p">(</span><span class="n">profiles</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">ct_adata_sp_overlap</span><span class="o">.</span><span class="n">X</span><span class="o">.</span><span class="n">toarray</span><span class="p">())</span>
+
+            <span class="n">cell_profile_mapping</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">get_dummies</span><span class="p">(</span><span class="n">ct_adata_sc_overlap</span><span class="o">.</span><span class="n">obs</span><span class="p">[</span><span class="n">sc_subcluster</span><span class="p">])</span>
+            <span class="n">cell_profile_mapping</span> <span class="o">/=</span> <span class="n">cell_profile_mapping</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()[:,</span> <span class="kc">None</span><span class="p">]</span>
+            <span class="n">type_prior</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">ct_adata_sc_overlap</span><span class="o">.</span><span class="n">X</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span><span class="o">.</span><span class="n">flatten</span><span class="p">()</span> <span class="o">@</span> <span class="n">cell_profile_mapping</span>
+            <span class="n">spot_prior</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">ct_adata_sp_overlap</span><span class="o">.</span><span class="n">X</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span>
+                                   <span class="n">index</span><span class="o">=</span><span class="n">ct_adata_sp_overlap</span><span class="o">.</span><span class="n">obs</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+
+            <span class="n">spot_prior</span> <span class="o">/=</span> <span class="n">spot_prior</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+            <span class="n">type_prior</span> <span class="o">/=</span> <span class="n">type_prior</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+
+            <span class="n">T_matrix</span> <span class="o">=</span> <span class="n">ot</span><span class="o">.</span><span class="n">unbalanced</span><span class="o">.</span><span class="n">sinkhorn_unbalanced</span><span class="p">(</span>
+                <span class="n">spot_prior</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
+                <span class="n">type_prior</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
+                <span class="n">dist</span><span class="o">.</span><span class="n">T</span> <span class="o">/</span> <span class="n">dist</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span>
+                <span class="n">reg</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">rec_impute_pot_reg</span><span class="p">,</span>
+                <span class="n">reg_m</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">rec_impute_pot_reg_m</span><span class="p">,</span>
+                <span class="n">reg_type</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">rec_impute_pot_reg_type</span><span class="p">,</span>
+                <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                <span class="n">numItermax</span><span class="o">=</span><span class="mi">5000</span>
+            <span class="p">)</span>
+            <span class="n">T_matrix</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">T_matrix</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="n">spot_prior</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">type_prior</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+
+            <span class="n">ct_adata_sc</span> <span class="o">=</span> <span class="n">merge_subcluster</span><span class="p">(</span>
+                <span class="n">ct_adata_sc</span><span class="p">,</span>
+                <span class="n">subcluster</span><span class="o">=</span><span class="n">sc_subcluster</span><span class="p">,</span>
+                <span class="n">mode</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">rec_merge_subcluster_method</span>
+            <span class="p">)</span>
+
+            <span class="n">overlap_genes</span> <span class="o">=</span> <span class="n">ct_adata_sp</span><span class="o">.</span><span class="n">var_names</span><span class="o">.</span><span class="n">intersection</span><span class="p">(</span><span class="n">ct_adata_sc</span><span class="o">.</span><span class="n">var_names</span><span class="p">)</span>
+            <span class="n">adata_sp_impute</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">gene_impute</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
+                <span class="n">ct_adata_sp</span><span class="p">,</span> <span class="n">ct_adata_sc</span><span class="p">,</span>
+                <span class="n">genes_to_predict</span><span class="o">=</span><span class="n">overlap_genes</span><span class="p">,</span>
+                <span class="n">neighbor_weights</span><span class="o">=</span><span class="n">T_matrix</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="n">adata_sp_cts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">adata_sp_impute</span><span class="p">)</span>
+
+        <span class="n">adata_sp_impute</span> <span class="o">=</span> <span class="n">sc</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span><span class="n">adata_sp_cts</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">rec_impute_prune_flag</span><span class="p">:</span>
+            <span class="n">adata_sp_impute</span> <span class="o">=</span> <span class="n">get_prune_adata</span><span class="p">(</span><span class="n">adata_sp_impute</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">adata_sp_impute</span></div>
+</div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Yushuai Wu and Yifeng Jiao.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
