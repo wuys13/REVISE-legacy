@@ -171,6 +171,7 @@ Python package `revise-svc` provides SVC interfaces through configuration files.
 SVCs are organized into two categories:
 - **Benchmark**: Includes `SpSVC`, `ScSVCImpute`, and `ScSVCSr`.
 - **Application**: Includes `SpSVC` and `ScSVC`.
+
 Each SVC targets specific tasks:
 - `SpSVC`: Handles spatial segmentation and bin2cell confounding factors.
 - `ScSVC`: Handles gene panel limitation and dropout.
