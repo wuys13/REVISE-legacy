@@ -2,6 +2,7 @@
 raw_data/*
 plot/
 results/
+output/
 0_records
 logs
 # Byte-compiled / optimized / DLL files

@@ -16,7 +16,7 @@ def get_args():
     parser.add_argument("--patient_key", default="Patient", type=str, help="patient key in sc_ref_file")
     parser.add_argument("--sample_size", default=None, type=int, help="subsample for test")
 
-    parser.add_argument("--save_path", default="results", type=str, help="save path")
+    parser.add_argument("--save_path", default="output/sp_SVC_case", type=str, help="save path")
     parser.add_argument("--log_path", default="logs", type=str, help="save path")
 
     args_cls = parser.parse_args()
