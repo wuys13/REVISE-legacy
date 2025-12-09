@@ -1,7 +1,24 @@
-revise.application.SpSVC
+﻿revise.application.SpSVC
 ========================
 
 .. currentmodule:: revise.application
 
-.. autoclass:: revise.application.SpSVC
-   :show-inheritance:
+.. autoclass:: SpSVC
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~SpSVC.__init__
+      ~SpSVC.global_anchoring
+      ~SpSVC.local_refinement
+   
+   
+
+   
+   
+   

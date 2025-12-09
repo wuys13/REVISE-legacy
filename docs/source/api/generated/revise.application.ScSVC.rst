@@ -1,7 +1,24 @@
-revise.application.ScSVC
+﻿revise.application.ScSVC
 ========================
 
 .. currentmodule:: revise.application
 
-.. autoclass:: revise.application.ScSVC
-   :show-inheritance:
+.. autoclass:: ScSVC
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~ScSVC.__init__
+      ~ScSVC.global_anchoring
+      ~ScSVC.local_refinement
+   
+   
+
+   
+   
+   

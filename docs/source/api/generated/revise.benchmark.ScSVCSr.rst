@@ -1,7 +1,24 @@
-revise.benchmark.ScSVCSr
+﻿revise.benchmark.ScSVCSr
 ========================
 
 .. currentmodule:: revise.benchmark
 
-.. autoclass:: revise.benchmark.ScSVCSr
-   :show-inheritance:
+.. autoclass:: ScSVCSr
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~ScSVCSr.__init__
+      ~ScSVCSr.global_anchoring
+      ~ScSVCSr.local_refinement
+   
+   
+
+   
+   
+   

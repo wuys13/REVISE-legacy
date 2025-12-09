@@ -1,0 +1,550 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Batch Effect Benchmark &mdash; revise-svc  documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+      <link rel="stylesheet" type="text/css" href="../_static/nbsphinx-code-cells.css?v=2aa19091" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+      <script>window.MathJax = {"tex": {"inlineMath": [["$", "$"], ["\\(", "\\)"]], "processEscapes": true}, "options": {"ignoreHtmlClass": "tex2jax_ignore|mathjax_ignore|document", "processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Case" href="../source/case.html" />
+    <link rel="prev" title="super-resolution reconstruction" href="spot_benchmark.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            revise-svc
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">General</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../source/installation.html">Installation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../source/installation.html#stable-release">Stable release</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../source/installation.html#development-install">Development install</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../source/api/index.html">API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../source/api/index.html#application">Application</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../source/api/generated/revise.application.SpSVC.html">revise.application.SpSVC</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../source/api/generated/revise.application.SpSVC.html#revise.application.SpSVC"><code class="docutils literal notranslate"><span class="pre">SpSVC</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../source/api/generated/revise.application.ScSVC.html">revise.application.ScSVC</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../source/api/generated/revise.application.ScSVC.html#revise.application.ScSVC"><code class="docutils literal notranslate"><span class="pre">ScSVC</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../source/api/index.html#benchmark">Benchmark</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../source/api/generated/revise.benchmark.SpSVC.html">revise.benchmark.SpSVC</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../source/api/generated/revise.benchmark.SpSVC.html#revise.benchmark.SpSVC"><code class="docutils literal notranslate"><span class="pre">SpSVC</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../source/api/generated/revise.benchmark.ScSVCSr.html">revise.benchmark.ScSVCSr</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../source/api/generated/revise.benchmark.ScSVCSr.html#revise.benchmark.ScSVCSr"><code class="docutils literal notranslate"><span class="pre">ScSVCSr</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../source/api/generated/revise.benchmark.ScSVCImpute.html">revise.benchmark.ScSVCImpute</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../source/api/generated/revise.benchmark.ScSVCImpute.html#revise.benchmark.ScSVCImpute"><code class="docutils literal notranslate"><span class="pre">ScSVCImpute</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../source/api/index.html#conf">Conf</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../source/api/generated/revise.conf.ApplicationSpConf.html">revise.conf.ApplicationSpConf</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../source/api/generated/revise.conf.ApplicationSpConf.html#revise.conf.ApplicationSpConf"><code class="docutils literal notranslate"><span class="pre">ApplicationSpConf</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../source/api/generated/revise.conf.ApplicationScConf.html">revise.conf.ApplicationScConf</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../source/api/generated/revise.conf.ApplicationScConf.html#revise.conf.ApplicationScConf"><code class="docutils literal notranslate"><span class="pre">ApplicationScConf</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../source/api/generated/revise.conf.BenchmarkSrConf.html">revise.conf.BenchmarkSrConf</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../source/api/generated/revise.conf.BenchmarkSrConf.html#revise.conf.BenchmarkSrConf"><code class="docutils literal notranslate"><span class="pre">BenchmarkSrConf</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../source/api/generated/revise.conf.BenchmarkSegConf.html">revise.conf.BenchmarkSegConf</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../source/api/generated/revise.conf.BenchmarkSegConf.html#revise.conf.BenchmarkSegConf"><code class="docutils literal notranslate"><span class="pre">BenchmarkSegConf</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../source/api/generated/revise.conf.BenchmarkImputeConf.html">revise.conf.BenchmarkImputeConf</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../source/api/generated/revise.conf.BenchmarkImputeConf.html#revise.conf.BenchmarkImputeConf"><code class="docutils literal notranslate"><span class="pre">BenchmarkImputeConf</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="../source/benchmark.html">Benchmark</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="seg_benchmark.html">segmentation benchmark</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="seg_benchmark.html#Plot-seg-benchmark">Plot seg benchmark</a></li>
+<li class="toctree-l3"><a class="reference internal" href="seg_benchmark.html#bin2cell">bin2cell</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="spot_benchmark.html">spot size benchmark</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">batch effect benchmark</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#HVG">HVG</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#All-genes">All genes</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../source/case.html">Case</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../case/sp_SVC_case.html">sp-SVC</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../case/sp_SVC_case.html#Plot-spatial-correlation">Plot spatial correlation</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../case/sp_SVC_case.html#Heatmap">Heatmap</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../case/sp_SVC_case.html#boxplot">boxplot</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../case/sp_SVC_case.html#analysis-CAF-surrounded-tumor-in-P1CRC">analysis CAF surrounded tumor in P1CRC</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../case/sp_SVC_case.html#Plot-summary">Plot summary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../case/sp_SVC_case.html#dotplot">dotplot</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../case/sc_SVC_case_T.html">sc-SVC T</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../case/sc_SVC_case_T.html#bioinfo-analysis">bioinfo analysis</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../case/sc_SVC_case_T.html#sc_SVC">sc_SVC</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../case/sc_SVC_case_T.html#raw">raw</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../case/sc_SVC_case_Monocyte.html">sc-SVC Monocyte</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../case/sc_SVC_case_Monocyte.html#bioinfo-analysis">bioinfo analysis</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../case/sc_SVC_case_Monocyte.html#sc_SVC">sc_SVC</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../case/sc_SVC_case_Monocyte.html#raw">raw</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../case/sc_SVC_case_Monocyte.html#CCI">CCI</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../case/sc_SVC_case_Fibroblast.html">sc-SVC Fibroblast</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../case/sc_SVC_case_Fibroblast.html#bioinfo-analysis">bioinfo analysis</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../case/sc_SVC_case_Fibroblast.html#sc_SVC">sc_SVC</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../case/sc_SVC_case_Fibroblast.html#CAF_8">CAF_8</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../case/sc_SVC_case_Fibroblast.html#CAF_4">CAF_4</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../case/sc_SVC_case_Fibroblast.html#CAF_5">CAF_5</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../case/sc_SVC_case_Fibroblast.html#Pseudotime-analysis">Pseudotime analysis</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">revise-svc</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../source/benchmark.html">Benchmark</a></li>
+      <li class="breadcrumb-item active">Batch Effect Benchmark</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/benchmark/batch_benchmark.ipynb.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[1]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>import os
+output_dir = &quot;output/batch_benchmark&quot;
+os.makedirs(output_dir, exist_ok=True)
+<br/></pre></div>
+</div>
+</div>
+<section id="Batch-Effect-Benchmark">
+<h1>Batch Effect Benchmark<a class="headerlink" href="#Batch-Effect-Benchmark" title="Link to this heading"></a></h1>
+<section id="HVG">
+<h2>HVG<a class="headerlink" href="#HVG" title="Link to this heading"></a></h2>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[2]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span># Initialize
+source_path = &quot;../REVISE/results&quot;
+task = &quot;spot&quot;
+patient_id = &quot;P2CRC&quot;
+
+result_path = f&quot;{source_path}/{task}/{patient_id}&quot;
+data_path = f&quot;../REVISE/data/{task}/{patient_id}&quot;
+
+parts = [&quot;part3&quot;, &quot;part1&quot;, &quot;part2&quot;]
+batch_nums = [1, 2, 3, 4]
+metrics = [&quot;PCC&quot;, &quot;SSIM&quot;, &quot;MSE&quot;]
+spot_sizes = [50, 100, 150, 200]
+
+gene_type = &quot;HVG&quot;
+gene_num = 50
+</pre></div>
+</div>
+</div>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[ ]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>import pandas as pd
+import scanpy as sc
+from tqdm import tqdm
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+def get_genes(result_path, data_path, part, spot_size, batch_num, gene_type = &quot;HVG&quot;, gene_num = 50, test_genes = None):
+    ## Get HVG or HEG or ALL
+    spot_path = os.path.join(data_path, f&quot;cut_{part}&quot;, f&quot;spot_{spot_size}&quot;)
+    save_path = os.path.join(result_path, part, f&quot;{spot_size}_{batch_num}&quot;, &quot;select_gene&quot;)
+    os.makedirs(save_path, exist_ok=True)
+
+    gene_file = f&quot;{save_path}/{gene_type}_{batch_num}_genes_{gene_num}.txt&quot;
+    if os.path.exists(gene_file):
+        # print(f&quot;Find {gene_type} genes in {gene_file}&quot;)
+        with open(gene_file, &quot;r&quot;) as f:
+            genes = f.read().splitlines()
+        return genes
+
+    st_path = f&quot;{spot_path}/xenium_spot.h5ad&quot;
+    adata = sc.read(st_path)
+    if test_genes is not None:
+        overlap_genes = [gene for gene in test_genes if gene in adata.var_names]
+        adata = adata[:, overlap_genes]
+
+    if gene_type == &quot;HVG&quot;:
+        sc.pp.filter_genes(adata, min_cells=1)
+        sc.pp.normalize_total(adata, target_sum=1e4)
+        sc.pp.highly_variable_genes(adata, flavor=&#39;seurat_v3&#39;, n_top_genes=gene_num)
+        genes = adata.var[adata.var[&#39;highly_variable&#39;]].index.tolist()
+    elif gene_type == &quot;HEG&quot;:
+        adata.var[&#39;sum&#39;] = adata.X.toarray().sum(axis=0)
+        adata.var.sort_values(&#39;sum&#39;, ascending=True, inplace=True)
+        genes = adata.var.head(gene_num).index.tolist()
+    else:
+        genes = adata.var_names
+
+    with open(gene_file, &quot;w&quot;) as f:
+        f.write(&quot;\n&quot;.join(genes))
+    # print(f&quot;Save {gene_type} genes to {gene_file}&quot;)
+
+    return genes
+
+def get_merge_df(result_path, data_path, part, metric, spot_sizes, batch_nums):
+
+    merge_df = pd.DataFrame()
+    for spot_size in tqdm(spot_sizes, desc=&quot;spot_sizes&quot;):
+        for batch_num in batch_nums:
+            metric_file = f&quot;{result_path}/{part}/{spot_size}_{batch_num}/metrics_normalized.csv&quot;
+            df = pd.read_csv(metric_file, index_col=0)
+            genes = get_genes(result_path, data_path, part, spot_size, batch_num, gene_type = gene_type, gene_num = gene_num, test_genes = df.index)
+            df = df.loc[genes]
+
+            df = pd.DataFrame({
+                &#39;Method&#39;: batch_num,
+                &#39;Value&#39;: df[metric].values,
+                &#39;Spot_size&#39;: spot_size,
+                &#39;Part&#39;: part,
+                &#39;Metric&#39;: metric,
+            })
+
+            merge_df = pd.concat([merge_df, df])
+    merge_df.reset_index(drop=True, inplace=True)
+    return merge_df
+
+def plot_comp_seg(merge_df, metric, part, ax):
+
+    spot_size_order = [50, 100, 150, 200]
+    method_order = [1,2,3,4]
+    custom_palette = {
+        1: &#39;#80a9c8&#39;,
+        2: &#39;#e89786&#39;,
+        3: &#39;#8ccfd9&#39;,
+        4: &#39;#b39a94&#39;,
+    }
+    # boxplot
+    sns.boxplot(
+        data=merge_df,
+        x=&#39;Spot_size&#39;,
+        y=&#39;Value&#39;,
+        hue=&#39;Method&#39;,
+        order=spot_size_order,
+        hue_order=method_order,
+        palette=[custom_palette[m] for m in method_order],
+        width=0.6,
+        fliersize=2,
+        showfliers=False,
+        ax=ax
+    )
+    # ax.set_title(f&#39;{part}&#39;, fontsize=11, pad=8)
+    # ax.set_xlabel(&#39;Spot Size&#39;, fontsize=10)
+    ax.set_ylabel(metric, fontsize=10)
+    ax.xaxis.set_visible(False)
+
+    if metric == &quot;PCC&quot;:
+        ax.set_ylim(0, 1.02)
+    elif metric == &quot;SSIM&quot;:
+        ax.set_ylim(0.5, 1.02)
+    elif metric == &quot;MSE&quot;:
+        ax.set_ylim(1e-5, 1e-2)
+        ax.set_yscale(&#39;log&#39;)
+
+    if ax.get_legend() is not None:
+        ax.legend_.remove()
+    ax.set_aspect(&#39;auto&#39;)
+</pre></div>
+</div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[ ]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span># compute mean
+parts = [&quot;part3&quot;, &quot;part1&quot;, &quot;part2&quot;]
+metrics = [&quot;PCC&quot;, &quot;SSIM&quot;, &quot;MSE&quot;]
+spot_sizes = [50, 100, 150, 200]
+
+
+save_dir = f&quot;{output_dir}/{gene_type}_mean&quot;
+os.makedirs(save_dir, exist_ok=True)
+for part in tqdm(parts, desc=&quot;parts&quot;):
+    for spot_size in tqdm(spot_sizes, desc=&quot;spot_sizes&quot;):
+        merge_df = pd.DataFrame()
+        for batch_num in batch_nums:
+            metric_file = f&quot;{result_path}/{part}/{spot_size}_{batch_num}/metrics_normalized.csv&quot;
+            df = pd.read_csv(metric_file, index_col=0)
+            genes = get_genes(result_path, data_path, part, spot_size, batch_num, gene_type = gene_type, gene_num = gene_num, test_genes = df.index)
+            df = df.loc[genes]
+
+            df = df[metrics].mean(axis=0)
+
+            merge_df = pd.concat([merge_df, df], axis=1)
+        merge_df.reset_index(drop=True, inplace=True)
+        merge_df.index = metrics
+        merge_df.columns = [&quot;Batch_1&quot;, &quot;Batch_2&quot;, &quot;Batch_3&quot;, &quot;Batch_4&quot;]
+        merge_df.T.to_csv(f&quot;{save_dir}/{part}_{spot_size}_{gene_type}_{gene_num}.csv&quot;)
+<br/></pre></div>
+</div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area stderr docutils container">
+<div class="highlight"><pre>
+spot_sizes: 100%|██████████| 4/4 [00:01&lt;00:00,  3.70it/s]
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 36.14it/s]
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 18.12it/s]
+parts: 100%|██████████| 3/3 [00:01&lt;00:00,  2.11it/s]
+</pre></div></div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[9]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>fig, axes = plt.subplots(3, 3, figsize=(12, 9))
+
+for i, part in enumerate(parts):
+    for j, metric in enumerate(metrics):
+
+        merge_df = get_merge_df(result_path, data_path, part, metric, spot_sizes, batch_nums)
+
+        ax = axes[j, i]
+        plot_comp_seg(merge_df, metric, part, ax)
+
+plt.tight_layout()
+plt.savefig(f&quot;{output_dir}/batch_effect_{gene_type}_{gene_num}.pdf&quot;, dpi=300)
+plt.show()
+</pre></div>
+</div>
+</div>
+<div class="nboutput docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area stderr docutils container">
+<div class="highlight"><pre>
+spot_sizes:   0%|          | 0/4 [00:00&lt;?, ?it/s]spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 160.35it/s]
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 166.75it/s]
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 164.43it/s]
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 147.27it/s]
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 166.60it/s]
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 166.84it/s]
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 164.62it/s]
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 166.86it/s]
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 166.11it/s]
+</pre></div></div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<img alt="../_images/benchmark_batch_benchmark_6_1.png" src="../_images/benchmark_batch_benchmark_6_1.png" />
+</div>
+</div>
+</section>
+<section id="All-genes">
+<h2>All genes<a class="headerlink" href="#All-genes" title="Link to this heading"></a></h2>
+<div class="nbinput nblast docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[33]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>gene_type = &quot;ALL&quot;
+def plot_comp_seg(merge_df, metric, part, ax):
+
+    spot_size_order = [50, 100, 150, 200]
+    method_order = [1,2,3,4]
+    custom_palette = {
+        1: &#39;#80a9c8&#39;,
+        2: &#39;#b39a94&#39;,
+        3: &#39;#8ccfd9&#39;,
+        4: &#39;#e89786&#39;,
+    }
+    # 画boxplot
+    sns.boxplot(
+        data=merge_df,
+        x=&#39;Spot_size&#39;,
+        y=&#39;Value&#39;,
+        hue=&#39;Method&#39;,
+        order=spot_size_order,
+        hue_order=method_order,
+        palette=[custom_palette[m] for m in method_order],
+        width=0.6,
+        fliersize=2,
+        showfliers=False,
+        ax=ax
+    )
+    # ax.set_title(f&#39;{part}&#39;, fontsize=11, pad=8)
+    # ax.set_xlabel(&#39;Spot Size&#39;, fontsize=10)
+    ax.set_ylabel(metric, fontsize=10)
+    ax.xaxis.set_visible(False)
+
+    if metric == &quot;PCC&quot;:
+        ax.set_ylim(-0.02, 1.02)
+    elif metric == &quot;SSIM&quot;:
+        ax.set_ylim(0, 1.02)
+    elif metric == &quot;MSE&quot;:
+        ax.set_ylim(1e-5, 1e-1)
+        ax.set_yscale(&#39;log&#39;)
+
+    if ax.get_legend() is not None:
+        ax.legend_.remove()
+    ax.set_aspect(&#39;auto&#39;)
+</pre></div>
+</div>
+</div>
+<div class="nbinput docutils container">
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[ ]:
+</pre></div>
+</div>
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>fig, axes = plt.subplots(3, 3, figsize=(12, 9))
+
+for i, part in enumerate(parts):
+    for j, metric in enumerate(metrics):
+
+        merge_df = get_merge_df(result_path, data_path, part, metric, spot_sizes, batch_nums)
+
+        ax = axes[j, i]
+        plot_comp_seg(merge_df, metric, part, ax)
+
+plt.tight_layout()
+plt.savefig(f&quot;{output_dir}/batch_effect_{gene_type}_{gene_num}.pdf&quot;, dpi=300)
+plt.show()
+</pre></div>
+</div>
+</div>
+<div class="nboutput docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area stderr docutils container">
+<div class="highlight"><pre>
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 77.87it/s]
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 153.81it/s]
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 145.06it/s]
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 149.87it/s]
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 150.76it/s]
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 149.96it/s]
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 151.82it/s]
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 152.39it/s]
+spot_sizes: 100%|██████████| 4/4 [00:00&lt;00:00, 151.33it/s]
+</pre></div></div>
+</div>
+<div class="nboutput nblast docutils container">
+<div class="prompt empty docutils container">
+</div>
+<div class="output_area docutils container">
+<img alt="../_images/benchmark_batch_benchmark_9_1.png" src="../_images/benchmark_batch_benchmark_9_1.png" />
+</div>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="spot_benchmark.html" class="btn btn-neutral float-left" title="super-resolution reconstruction" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../source/case.html" class="btn btn-neutral float-right" title="Case" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Yushuai Wu and Yifeng Jiao.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
