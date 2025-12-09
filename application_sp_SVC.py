@@ -33,7 +33,8 @@ def main(args_cls):
         confidence_col="Confidence",
         unknown_key="Unknown",
         st_file=args_cls.st_file,
-        sc_ref_file=args_cls.sc_ref_file
+        sc_ref_file=args_cls.sc_ref_file,
+        rec_pot_reg=0.01,
     )
     os.makedirs(config.result_dir, exist_ok=True)
     logger = Logger(name="application_sp", log_file=os.path.join(config.result_dir, "application_sp.log")).get_logger()
