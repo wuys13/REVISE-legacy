@@ -210,6 +210,7 @@ from spatial_metric import spatial_gene_autocorr, plot_compare_spatial_autocorr,
 <div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>import scanpy as sc
 patient_id = &quot;P5NAT&quot;
 # patient_id = &quot;P5CRC&quot;
+patient_id = &quot;P1CRC&quot;
 
 adata = sc.read(f&quot;/home/wys/Sim2Real-ST/REVISE_data_process/raw_data/{patient_id}_HD.h5ad&quot;)
 adata.obs[&#39;Level1&#39;].value_counts()
@@ -711,13 +712,13 @@ merge_df
 </div></div>
 </div>
 <div class="nbinput nblast docutils container">
-<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[120]:
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[ ]:
 </pre></div>
 </div>
 <div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>#
 import scanpy as sc
-raw_data_path = &quot;/home/wys/Sim2Real-ST/REVISE_data_process/raw_data&quot;
-svc_data_path = &quot;../REVISE/results/HD&quot;
+raw_data_path = &quot;../../raw_data/Real_application&quot;
+svc_data_path = &quot;..//../results/HD&quot;
 
 raw_file_name = f&quot;{raw_data_path}/{patient_id}_{data_type}.h5ad&quot;
 sp_SVC_file_name = f&quot;{svc_data_path}/{patient_id}/{patient_id}_{data_type}_pot_REVISE.h5ad&quot;
@@ -1168,14 +1169,12 @@ cell_type_col = &quot;Level1&quot;
 </div>
 </div>
 <div class="nbinput docutils container">
-<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[5]:
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[ ]:
 </pre></div>
 </div>
-<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span># 创建一个空的DataFrame来存储所有数据
-all_metric_dfs = []
+<div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>all_metric_dfs = []
 
 for patient_id in tqdm(patient_ids):
-    # 读取原始数据
     original_metric_df = pd.read_csv(f&quot;output/sp_SVC_case/{patient_id}_{data_type}/original/metric.csv&quot;)
     select_res = original_metric_df.loc[original_metric_df[&#39;ARI&#39;].idxmax(), &quot;resolution&quot;]
     print(patient_id, select_res)
@@ -1183,19 +1182,15 @@ for patient_id in tqdm(patient_ids):
     original_metric_df = original_metric_df[original_metric_df[&#39;resolution&#39;] == select_res]
     original_metric_df[&#39;data_class&#39;] = &quot;Original&quot;
 
-    # 读取sp_SVC数据
     sp_SVC_metric_df = pd.read_csv(f&quot;output/sp_SVC_case/{patient_id}_{data_type}/sp_SVC/metric.csv&quot;)
     sp_SVC_metric_df = sp_SVC_metric_df[sp_SVC_metric_df[&#39;resolution&#39;] == select_res]
     sp_SVC_metric_df[&#39;data_class&#39;] = &quot;sp_SVC&quot;
 
-    # 合并数据并添加patient_id
     metric_df = pd.concat([original_metric_df, sp_SVC_metric_df], axis=0)
     metric_df[&#39;patient_id&#39;] = patient_id
 
-    # 添加到总数据列表
     all_metric_dfs.append(metric_df)
 
-# 合并所有patient的数据
 final_metric_df = pd.concat(all_metric_dfs, axis=0)
 <br/></pre></div>
 </div>
@@ -1229,7 +1224,7 @@ P5NAT 0.3
 </pre></div></div>
 </div>
 <div class="nbinput docutils container">
-<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[6]:
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[ ]:
 </pre></div>
 </div>
 <div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>import matplotlib.pyplot as plt
@@ -1238,14 +1233,11 @@ import seaborn as sns
 fig, axes = plt.subplots(2, 3, figsize=(15, 10))
 fig.suptitle(&#39;Comparison of Original vs sp_SVC Metrics&#39;, fontsize=16, fontweight=&#39;bold&#39;)
 
-# 将axes展平以便于迭代
 axes = axes.flatten()
 
-# 为每个patient_id创建子图
 for i, patient_id in enumerate(patient_ids):
     patient_data = final_metric_df[final_metric_df[&#39;patient_id&#39;] == patient_id]
 
-    # 准备绘图数据
     plot_data = []
     for metric in metrics:
         for data_class in [&quot;Original&quot;, &quot;sp_SVC&quot;]:
@@ -1258,14 +1250,12 @@ for i, patient_id in enumerate(patient_ids):
 
     plot_df = pd.DataFrame(plot_data)
 
-    # 绘制柱状图
     ax = axes[i]
     bars = sns.barplot(data=plot_df, x=&#39;Metric&#39;, y=&#39;Value&#39;, hue=&#39;Data Class&#39;, ax=ax, legend=False)
     ax.set_title(f&#39;Patient: {patient_id}&#39;)
-    ax.set_ylim(0, 1)  # 假设指标范围是0-1
+    ax.set_ylim(0, 1)
     ax.grid(True, alpha=0.3)
 
-    # 在每个柱子上添加数值标签
     for container in bars.containers:
         bars.bar_label(container, fmt=&#39;%.3f&#39;, padding=3)
 
@@ -1345,7 +1335,7 @@ Sampling 30000 cells from 424433 total cells.
 </pre></div></div>
 </div>
 <div class="nbinput docutils container">
-<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[37]:
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[ ]:
 </pre></div>
 </div>
 <div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>def get_degs(adata, groupby, method=&#39;t-test&#39;, marker_gene_num=10):
@@ -1363,7 +1353,7 @@ Sampling 30000 cells from 424433 total cells.
     for group in adata.obs[groupby].cat.categories:
         marker_gene = adata.uns[&#39;rank_genes_groups&#39;][&#39;names&#39;][group][:marker_gene_num]
         all_marker_genes.extend(marker_gene)
-        # 提取每个组的差异基因和统计值
+
         group_df = pd.DataFrame({
             &#39;group&#39;: group,
             &#39;gene&#39;: adata.uns[&#39;rank_genes_groups&#39;][&#39;names&#39;][group],
@@ -1374,7 +1364,6 @@ Sampling 30000 cells from 424433 total cells.
         group_df = group_df[group_df[&#39;logfoldchanges&#39;] &gt; 2]
         rank_genes_groups_df = pd.concat([rank_genes_groups_df, group_df])
 
-    # 重置索引
     rank_genes_groups_df[&#39;log_q&#39;] = -np.log10(rank_genes_groups_df[&#39;pvals_adj&#39;] + 1e-100)
     rank_genes_groups_df.sort_values(by=&quot;log_q&quot;, ascending=False, inplace=True)
     rank_genes_groups_df.reset_index(drop=True, inplace=True)
@@ -1383,12 +1372,9 @@ Sampling 30000 cells from 424433 total cells.
 
     return rank_genes_groups_df, all_marker_genes
 
-# 获取两个adata的差异表达基因
-groupby = &quot;Level1&quot;  # 假设你的细胞类型列名为&quot;Level1&quot;
+groupby = &quot;Level1&quot;
 
-# 获取原始数据的DEGs
 degs_sp, marker_genes_sp = get_degs(adata_sp, groupby, marker_gene_num=20)
-# 获取SVC处理后数据的DEGs
 degs_sp_svc, marker_genes_sp_svc = get_degs(adata_sp_svc, groupby, marker_gene_num=20)
 </pre></div>
 </div>
@@ -1609,11 +1595,10 @@ adata_sp_svc.obs[&#39;Level1&#39;] = adata_sp_svc.obs[&#39;Level1&#39;].cat.reor
 </div>
 </div>
 <div class="nbinput docutils container">
-<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[69]:
+<div class="prompt highlight-none notranslate"><div class="highlight"><pre><span></span>[ ]:
 </pre></div>
 </div>
 <div class="input_area highlight-ipython3 notranslate"><div class="highlight"><pre><span></span>groupby = &quot;Level1&quot;
-# 绘制两个adata的dotplot
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 8))
 
 cmap = &#39;Reds&#39;
@@ -1622,14 +1607,12 @@ cmap = &#39;YlOrRd&#39;
 # cmap = &#39;Spectral&#39;
 # Spectral
 # cmap = &#39;viridis&#39;
-# 绘制原始数据的dotplot
 sc.pl.dotplot(adata_sp, selected_marker_genes, groupby,
               layer=&quot;cutoff&quot;,
               dendrogram=False, ax=ax1, show=False,
               cmap=cmap)
 ax1.set_title(f&#39;Raw Data - {patient_id}_{data_type}&#39;)
 
-# 绘制SVC处理后数据的dotplot
 sc.pl.dotplot(adata_sp_svc, selected_marker_genes, groupby,
               layer=&quot;cutoff&quot;,
               dendrogram=False, ax=ax2, show=False,
