@@ -1,15 +1,17 @@
 {
  "cells": [
   {
-   "metadata": {},
    "cell_type": "markdown",
-   "source": "# spSVC"
+   "metadata": {},
+   "source": [
+    "# spSVC"
+   ]
   },
   {
-   "metadata": {},
    "cell_type": "code",
-   "outputs": [],
    "execution_count": null,
+   "metadata": {},
+   "outputs": [],
    "source": [
     "import os\n",
     "\n",
@@ -30,6 +32,7 @@
     "import scanpy as sc\n",
     "patient_id = \"P5NAT\"\n",
     "# patient_id = \"P5CRC\"\n",
+    "patient_id = \"P1CRC\"\n",
     "\n",
     "adata = sc.read(f\"/home/wys/Sim2Real-ST/REVISE_data_process/raw_data/{patient_id}_HD.h5ad\")\n",
     "adata.obs['Level1'].value_counts()"
@@ -590,14 +593,14 @@
   },
   {
    "cell_type": "code",
-   "execution_count": 120,
+   "execution_count": null,
    "metadata": {},
    "outputs": [],
    "source": [
     "# \n",
     "import scanpy as sc\n",
-    "raw_data_path = \"/home/wys/Sim2Real-ST/REVISE_data_process/raw_data\"\n",
-    "svc_data_path = \"../REVISE/results/HD\"\n",
+    "raw_data_path = \"../../raw_data/Real_application\"\n",
+    "svc_data_path = \"..//../results/HD\"\n",
     "\n",
     "raw_file_name = f\"{raw_data_path}/{patient_id}_{data_type}.h5ad\"\n",
     "sp_SVC_file_name = f\"{svc_data_path}/{patient_id}/{patient_id}_{data_type}_pot_REVISE.h5ad\"\n",
@@ -1113,7 +1116,7 @@
   },
   {
    "cell_type": "code",
-   "execution_count": 5,
+   "execution_count": null,
    "metadata": {},
    "outputs": [
     {
@@ -1143,11 +1146,9 @@
     }
    ],
    "source": [
-    "# 创建一个空的DataFrame来存储所有数据\n",
     "all_metric_dfs = []\n",
     "\n",
     "for patient_id in tqdm(patient_ids):\n",
-    "    # 读取原始数据\n",
     "    original_metric_df = pd.read_csv(f\"output/sp_SVC_case/{patient_id}_{data_type}/original/metric.csv\")\n",
     "    select_res = original_metric_df.loc[original_metric_df['ARI'].idxmax(), \"resolution\"]\n",
     "    print(patient_id, select_res)\n",
@@ -1155,25 +1156,21 @@
     "    original_metric_df = original_metric_df[original_metric_df['resolution'] == select_res]\n",
     "    original_metric_df['data_class'] = \"Original\"\n",
     "\n",
-    "    # 读取sp_SVC数据\n",
     "    sp_SVC_metric_df = pd.read_csv(f\"output/sp_SVC_case/{patient_id}_{data_type}/sp_SVC/metric.csv\")\n",
     "    sp_SVC_metric_df = sp_SVC_metric_df[sp_SVC_metric_df['resolution'] == select_res]\n",
     "    sp_SVC_metric_df['data_class'] = \"sp_SVC\"\n",
     "    \n",
-    "    # 合并数据并添加patient_id\n",
     "    metric_df = pd.concat([original_metric_df, sp_SVC_metric_df], axis=0)\n",
     "    metric_df['patient_id'] = patient_id\n",
     "    \n",
-    "    # 添加到总数据列表\n",
     "    all_metric_dfs.append(metric_df)\n",
     "\n",
-    "# 合并所有patient的数据\n",
     "final_metric_df = pd.concat(all_metric_dfs, axis=0)\n"
    ]
   },
   {
    "cell_type": "code",
-   "execution_count": 6,
+   "execution_count": null,
    "metadata": {},
    "outputs": [
     {
@@ -1194,14 +1191,11 @@
     "fig, axes = plt.subplots(2, 3, figsize=(15, 10))\n",
     "fig.suptitle('Comparison of Original vs sp_SVC Metrics', fontsize=16, fontweight='bold')\n",
     "\n",
-    "# 将axes展平以便于迭代\n",
     "axes = axes.flatten()\n",
     "\n",
-    "# 为每个patient_id创建子图\n",
     "for i, patient_id in enumerate(patient_ids):\n",
     "    patient_data = final_metric_df[final_metric_df['patient_id'] == patient_id]\n",
     "    \n",
-    "    # 准备绘图数据\n",
     "    plot_data = []\n",
     "    for metric in metrics:\n",
     "        for data_class in [\"Original\", \"sp_SVC\"]:\n",
@@ -1214,14 +1208,12 @@
     "    \n",
     "    plot_df = pd.DataFrame(plot_data)\n",
     "    \n",
-    "    # 绘制柱状图\n",
     "    ax = axes[i]\n",
     "    bars = sns.barplot(data=plot_df, x='Metric', y='Value', hue='Data Class', ax=ax, legend=False)\n",
     "    ax.set_title(f'Patient: {patient_id}')\n",
-    "    ax.set_ylim(0, 1)  # 假设指标范围是0-1\n",
+    "    ax.set_ylim(0, 1)  \n",
     "    ax.grid(True, alpha=0.3)\n",
     "    \n",
-    "    # 在每个柱子上添加数值标签\n",
     "    for container in bars.containers:\n",
     "        bars.bar_label(container, fmt='%.3f', padding=3)\n",
     "\n",
@@ -1299,7 +1291,7 @@
   },
   {
    "cell_type": "code",
-   "execution_count": 37,
+   "execution_count": null,
    "metadata": {},
    "outputs": [
     {
@@ -1327,7 +1319,7 @@
     "    for group in adata.obs[groupby].cat.categories:\n",
     "        marker_gene = adata.uns['rank_genes_groups']['names'][group][:marker_gene_num]\n",
     "        all_marker_genes.extend(marker_gene)\n",
-    "        # 提取每个组的差异基因和统计值\n",
+    "\n",
     "        group_df = pd.DataFrame({\n",
     "            'group': group,\n",
     "            'gene': adata.uns['rank_genes_groups']['names'][group],\n",
@@ -1338,7 +1330,6 @@
     "        group_df = group_df[group_df['logfoldchanges'] > 2]\n",
     "        rank_genes_groups_df = pd.concat([rank_genes_groups_df, group_df])\n",
     "\n",
-    "    # 重置索引\n",
     "    rank_genes_groups_df['log_q'] = -np.log10(rank_genes_groups_df['pvals_adj'] + 1e-100)\n",
     "    rank_genes_groups_df.sort_values(by=\"log_q\", ascending=False, inplace=True)\n",
     "    rank_genes_groups_df.reset_index(drop=True, inplace=True)\n",
@@ -1347,12 +1338,9 @@
     "\n",
     "    return rank_genes_groups_df, all_marker_genes\n",
     "\n",
-    "# 获取两个adata的差异表达基因\n",
-    "groupby = \"Level1\"  # 假设你的细胞类型列名为\"Level1\"\n",
+    "groupby = \"Level1\"  \n",
     "\n",
-    "# 获取原始数据的DEGs\n",
     "degs_sp, marker_genes_sp = get_degs(adata_sp, groupby, marker_gene_num=20)\n",
-    "# 获取SVC处理后数据的DEGs\n",
     "degs_sp_svc, marker_genes_sp_svc = get_degs(adata_sp_svc, groupby, marker_gene_num=20)"
    ]
   },
@@ -1573,7 +1561,7 @@
   },
   {
    "cell_type": "code",
-   "execution_count": 69,
+   "execution_count": null,
    "metadata": {},
    "outputs": [
     {
@@ -1589,7 +1577,6 @@
    ],
    "source": [
     "groupby = \"Level1\"\n",
-    "# 绘制两个adata的dotplot\n",
     "fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 8))\n",
     "\n",
     "cmap = 'Reds'\n",
@@ -1598,14 +1585,12 @@
     "# cmap = 'Spectral'\n",
     "# Spectral\n",
     "# cmap = 'viridis'\n",
-    "# 绘制原始数据的dotplot\n",
     "sc.pl.dotplot(adata_sp, selected_marker_genes, groupby, \n",
     "              layer=\"cutoff\",\n",
     "              dendrogram=False, ax=ax1, show=False,\n",
     "              cmap=cmap)\n",
     "ax1.set_title(f'Raw Data - {patient_id}_{data_type}')\n",
     "\n",
-    "# 绘制SVC处理后数据的dotplot\n",
     "sc.pl.dotplot(adata_sp_svc, selected_marker_genes, groupby, \n",
     "              layer=\"cutoff\",\n",
     "              dendrogram=False, ax=ax2, show=False,\n",
