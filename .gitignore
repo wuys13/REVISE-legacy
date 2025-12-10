@@ -1,5 +1,8 @@
 # data/logs files
-raw_data/*
+raw_data/Real_application/*
+raw_data/Sim2Real-ST/*
+raw_data/*.zip
+
 plot/
 results/
 output/
