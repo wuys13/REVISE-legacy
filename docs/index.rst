@@ -15,23 +15,25 @@ generated results and real application data from
 Logo Assets
 -----------
 
-.. figure:: ../logo/REVISE.png
-   :alt: REVISE logo
+.. list-table::
+   :widths: 1 1 1
+   :header-rows: 0
    :align: center
 
-   Primary wordmark; use across README and outreach materials.
+   * - .. image:: ../logo/REVISE.png
+         :alt: REVISE logo
+         :height: 240px
+         :align: center
+     - .. image:: ../logo/Sim2Real-ST.png
+         :alt: Sim2Real-ST logo
+         :height: 240px
+         :align: center
+     - .. image:: ../logo/SVC.png
+         :alt: SVC logo
+         :height: 240px
+         :align: center
 
-.. figure:: ../logo/SVC.png
-   :alt: SVC logo
-   :align: center
-
-   Compact badge for API docs and SVC references.
-
-.. figure:: ../logo/Sim2Real-ST.png
-   :alt: Sim2Real-ST logo
-   :align: center
-
-   Benchmark-specific mark for the Sim2Real-ST suite.
+   * REVISE reconstructs Spatially-inferred Virtual Cell (SVC) via vision-integrated optimal transport. Simulation-to-Real Spatial Transcriptomics (Sim2Real-ST) benchmark provides a comprehensive, unified benchmark spanning six confounding factors across three types of ST platforms.
 
 
 Motivation
