@@ -4,7 +4,7 @@
   <img src="./logo/SVC.png" alt="SVC logo" height="240" style="margin: 0 100px;" />
 </p>
 
-<p align="left">
+<p align="center">
 <strong>A powerful trio</strong>:  <strong><em>REVISE</em></strong> | <strong><em>Sim2Real-ST</em></strong> | <strong><em>SVC</em></strong> <br>
 <strong><em>REVISE</em></strong> reconstructs Spatially-inferred Virtual Cell (<strong><em>SVC</em></strong> ) via vision-integrated optimal transport. Simulation-to-Real Spatial Transcriptomics (<strong><em>Sim2Real-ST</em></strong>) benchmark provides a comprehensive, unified benchmark spanning six confounding factors across three types of ST platforms.
 </p>
