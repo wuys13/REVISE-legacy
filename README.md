@@ -1,3 +1,16 @@
+<p align="center">
+  <img src="./logo/REVISE.png" alt="REVISE logo" height="240" style="margin: 0 100px;" />
+  <img src="./logo/Sim2Real-ST.png" alt="Sim2Real-ST logo" height="240" style="margin: 0 100px;" />
+  <img src="./logo/SVC.png" alt="SVC logo" height="240" style="margin: 0 100px;" />
+</p>
+
+<p align="center">
+<strong>A powerful trio</strong>:  <strong><em>REVISE</em></strong> | <strong><em>Sim2Real-ST</em></strong> | <strong><em>SVC</em></strong> <br>
+<strong><em>REVISE</em></strong> reconstructs Spatially-inferred Virtual Cell (<strong><em>SVC</em></strong> ) via vision-integrated optimal transport. Simulation-to-Real Spatial Transcriptomics (<strong><em>Sim2Real-ST</em></strong>) benchmark provides a comprehensive, unified benchmark spanning six confounding factors across three types of ST platforms.
+</p>
+
+---
+
 # REVISE
 
 REVISE (REconstruction via Vision-integrated Spatial Estimation) is a unified framework for reconstructing **Spatially-inferred Virtual Cells (SVCs)** by integrating spatial transcriptomics (ST) data, histological imaging, and matched single-cell RNA-seq references.

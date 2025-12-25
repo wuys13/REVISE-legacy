@@ -12,6 +12,27 @@ generated results and real application data from
 `Zenodo <https://zenodo.org/records/17705737>`_ and place them in
 ``raw_data`` to reproduce our results.
 
+Logo Assets
+-----------
+
+.. figure:: ../logo/REVISE.png
+   :alt: REVISE logo
+   :align: center
+
+   Primary wordmark; use across README and outreach materials.
+
+.. figure:: ../logo/SVC.png
+   :alt: SVC logo
+   :align: center
+
+   Compact badge for API docs and SVC references.
+
+.. figure:: ../logo/Sim2Real-ST.png
+   :alt: Sim2Real-ST logo
+   :align: center
+
+   Benchmark-specific mark for the Sim2Real-ST suite.
+
 
 Motivation
 ----------
