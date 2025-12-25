@@ -4,6 +4,10 @@
   <img src="./logo/SVC.png" alt="SVC logo" height="240" style="margin: 0 100px;" />
 </p>
 
+<p align="left">
+<strong>A powerful trio</strong>: <strong><em>REVISE</em></strong> reconstructs Spatially-inferred Virtual Cells (<strong><em>SVC</em></strong> ) via vision-integrated optimal transport. <strong><em>Sim2Real-ST</em></strong> provides a comprehensive, unified benchmark spanning six confounding factors across three types of ST platforms, and <strong><em>SVC</em></strong> highlights the virtual-cell focus of the toolkit.</em>
+</p>
+
 ---
 
 # REVISE
