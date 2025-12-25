@@ -5,7 +5,8 @@
 </p>
 
 <p align="left">
-<strong>A powerful trio</strong>: <strong><em>REVISE</em></strong> reconstructs Spatially-inferred Virtual Cells (<strong><em>SVC</em></strong> ) via vision-integrated optimal transport. <strong><em>Sim2Real-ST</em></strong> provides a comprehensive, unified benchmark spanning six confounding factors across three types of ST platforms, and <strong><em>SVC</em></strong> highlights the virtual-cell focus of the toolkit.</em>
+<strong>A powerful trio</strong>:  <strong><em>REVISE</em></strong> | <strong><em>Sim2Real-ST</em></strong> | <strong><em>SVC</em></strong> <br>
+<strong><em>REVISE</em></strong> reconstructs Spatially-inferred Virtual Cell (<strong><em>SVC</em></strong> ) via vision-integrated optimal transport. Simulation-to-Real Spatial Transcriptomics (<strong><em>Sim2Real-ST</em></strong>) benchmark provides a comprehensive, unified benchmark spanning six confounding factors across three types of ST platforms.
 </p>
 
 ---
