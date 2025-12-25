@@ -1,3 +1,11 @@
+<p align="center">
+  <img src="./logo/REVISE.png" alt="REVISE logo" height="150" style="margin: 0 28px;" />
+  <img src="./logo/Sim2Real-ST.png" alt="Sim2Real-ST logo" height="150" style="margin: 0 28px;" />
+  <img src="./logo/SVC.png" alt="SVC logo" height="150" style="margin: 0 28px;" />
+</p>
+
+---
+
 # REVISE
 
 REVISE (REconstruction via Vision-integrated Spatial Estimation) is a unified framework for reconstructing **Spatially-inferred Virtual Cells (SVCs)** by integrating spatial transcriptomics (ST) data, histological imaging, and matched single-cell RNA-seq references.
