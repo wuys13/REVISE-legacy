@@ -1,7 +1,7 @@
 <p align="center">
-  <img src="./logo/REVISE.png" alt="REVISE logo" height="240" style="margin: 0 60px;" />
-  <img src="./logo/Sim2Real-ST.png" alt="Sim2Real-ST logo" height="240" style="margin: 0 60px;" />
-  <img src="./logo/SVC.png" alt="SVC logo" height="240" style="margin: 0 60px;" />
+  <img src="./logo/REVISE.png" alt="REVISE logo" height="240" style="margin: 0 100px;" />
+  <img src="./logo/Sim2Real-ST.png" alt="Sim2Real-ST logo" height="240" style="margin: 0 100px;" />
+  <img src="./logo/SVC.png" alt="SVC logo" height="240" style="margin: 0 100px;" />
 </p>
 
 ---
