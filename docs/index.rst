@@ -7,7 +7,7 @@ integrating spatial transcriptomics (ST) data, histological imaging, and
 matched single-cell RNA-seq references.
 
 Visit our `documentation <https://revise-svc.readthedocs.io/en/latest/>`_ for
-installation, tutorials, examples and more. Download Sim2Real benchmark,
+installation, tutorials, examples and more. Download Sim2Real-ST benchmark,
 generated results and real application data from
 `Zenodo <https://zenodo.org/records/17705737>`_ and place them in
 ``raw_data`` to reproduce our results.
