@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:  # pragma: no cover - only for static analyzers
     from revise.application.sc_svc import ScSVC
+    from revise.application.sc_svc_sr import ScSVCSr
     from revise.application.sp_svc import SpSVC
 
 def __getattr__(name):
@@ -10,6 +11,7 @@ def __getattr__(name):
     mapping = {
         "SpSVC": "revise.application.sp_svc",
         "ScSVC": "revise.application.sc_svc",
+        "ScSVCSr": "revise.application.sc_svc_sr",
     }
     if name in mapping:
         module = import_module(mapping[name])
@@ -17,4 +19,4 @@ def __getattr__(name):
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-__all__ = ['SpSVC', 'ScSVC']
+__all__ = ['SpSVC', 'ScSVC', 'ScSVCSr']
