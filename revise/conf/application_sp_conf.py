@@ -13,6 +13,7 @@ class ApplicationSpConf(BaseConf):
     """
     st_file: str
     sc_ref_file: str
+    annotate_mode: str
 
     # annotate parameters
     annotate_pot_reg: float = 0.1

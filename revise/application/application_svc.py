@@ -1,6 +1,7 @@
 import scanpy as sc
 
 from revise.base_svc_anchor import BaseSVCAnchor
+from revise.tools.format import warn_if_processed
 
 
 class ApplicationSVC(BaseSVCAnchor):
@@ -35,3 +36,5 @@ class ApplicationSVC(BaseSVCAnchor):
                 st_adata and sc_ref_adata.
         """
         assert len(self.st_adata.var_names.intersection(self.sc_ref_adata.var_names)) > 0, "st_adata and sc_ref_adata have no common genes"
+        warn_if_processed(self.st_adata, self.logger, "st_adata")
+        warn_if_processed(self.sc_ref_adata, self.logger, "sc_ref_adata")

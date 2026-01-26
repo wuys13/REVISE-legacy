@@ -74,7 +74,7 @@ class ScSVCImpute(BenchmarkSVC):
             adata_sc_in_panel = sc.read(in_panel_file)
             adata_sc_all_panel = sc.read(all_panel_file)
         else:
-            self.logger.info(f"Build {in_panel_file} amd {all_panel_file}")
+            self.logger.info(f"Build {in_panel_file} and {all_panel_file}")
             adata_sc_all_panel, adata_sc_in_panel = get_subcluster(
                 self.sc_ref_adata,
                 compare_df,

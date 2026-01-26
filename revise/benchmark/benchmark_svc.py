@@ -2,6 +2,7 @@ import numpy as np
 from scipy.sparse import issparse
 
 from revise.base_svc_anchor import BaseSVCAnchor
+from revise.tools.format import warn_if_processed
 
 
 class BenchmarkSVC(BaseSVCAnchor):
@@ -32,3 +33,7 @@ class BenchmarkSVC(BaseSVCAnchor):
     def _adata_validate(self):
         assert self.real_st_adata is not None, "real_st_adata is None"
         assert len(self.st_adata.var_names.intersection(self.sc_ref_adata.var_names)) > 0, "st_adata and sc_ref_adata have no common genes"
+        warn_if_processed(self.st_adata, self.logger, "st_adata")
+        warn_if_processed(self.sc_ref_adata, self.logger, "sc_ref_adata")
+        if self.real_st_adata is not None:
+            warn_if_processed(self.real_st_adata, self.logger, "real_st_adata")

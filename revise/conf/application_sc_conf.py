@@ -1,5 +1,6 @@
 import os
 from dataclasses import dataclass
+from typing import Optional
 
 from revise.conf.base_conf import BaseConf
 
@@ -12,6 +13,7 @@ class ApplicationScConf(BaseConf):
     """
     st_file: str
     sc_ref_file: str
+    annotate_mode: Optional[str] = None
 
     # annotate parameters
     annotate_pot_reg: float = 0.1

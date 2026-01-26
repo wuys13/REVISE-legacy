@@ -59,19 +59,7 @@ class GlobalAnchoring(BaseMethod):
         if "cell_type_col" in kwargs:
             self.cell_type_col = kwargs["cell_type_col"]
         st_adata = st_adata.copy()
-        if self.mode == 'tacco':
-            import tacco as tc
-            st_adata_raw = st_adata.copy()
-            tc.tl.annotate(st_adata_raw, sc_ref_adata,
-                                   self.cell_type_col, result_key=self.cell_type_col,
-                                   multi_center=1, lamb=1e-3)
-
-            # st_adata = tacco_anno(st_adata, sc_ref_adata, self.cell_type_col)
-            st_adata.obsm = st_adata_raw.obsm.copy()
-            cell_type_ot = st_adata_raw.obsm[self.cell_type_col]
-            st_adata = self._assign_result(cell_type_ot, st_adata)
-
-        elif self.mode == "pot":
+        if self.mode == "pot":
             if "annotate_pot_reg" not in kwargs or "annotate_pot_reg_m" not in kwargs or "annotate_pot_reg_type" not in kwargs:
                 raise ValueError(
                     f"mode {self.mode} requires 'annotate_pot_reg', 'annotate_pot_reg_m' and 'annotate_pot_reg_type'")
@@ -133,7 +121,16 @@ class GlobalAnchoring(BaseMethod):
             # Assign result to adata.obs
             st_adata = self._assign_result(cell_type_ot, st_adata)
         else:
-            raise NotImplementedError(f"mode {self.mode} not implemented, only support tacco/pot")
+            import tacco as tc
+            st_adata_raw = st_adata.copy()
+            tc.tl.annotate(st_adata_raw, sc_ref_adata,
+                                   self.cell_type_col, result_key=self.cell_type_col,
+                                   multi_center=1, lamb=1e-3)
+
+            # st_adata = tacco_anno(st_adata, sc_ref_adata, self.cell_type_col)
+            st_adata.obsm = st_adata_raw.obsm.copy()
+            cell_type_ot = st_adata_raw.obsm[self.cell_type_col]
+            st_adata = self._assign_result(cell_type_ot, st_adata)
 
         return st_adata
 
