@@ -3,9 +3,12 @@ raw_data/Real_application/*
 raw_data/Sim2Real-ST/*
 raw_data/*.zip
 
+*.tar.gz
+
 plot/
 results/
 output/
+reproduce/benchmark/original/
 reproduce/case/output/
 reproduce/case/original/
 reproduce/case/__pycache__/
