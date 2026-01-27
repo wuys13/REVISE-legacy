@@ -41,6 +41,9 @@ def get_adjacency_graph(
     elif data_type == "sc":
         n_top_genes = 2000
         n_comps = 50
+    elif data_type == "sc_app":
+        n_top_genes = 100
+        n_comps = 30
     else:
         raise NotImplementedError('data_type must be "sp" or "sc"')
 

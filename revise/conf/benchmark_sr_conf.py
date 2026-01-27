@@ -21,12 +21,6 @@ class BenchmarkSrConf(BaseConf):
     annotate_pot_reg_m: float = 0.0001
     annotate_pot_reg_type: str = "kl"
 
-    # segmentation effect parameters
-    dropout_total_counts: int = 60
-    swapping_total_counts: int = 300
-    lower_ts: float = 0.2
-    upper_ts: float = 0.8
-
     # svc parameters
     svc_completeness: bool = True
 
