@@ -47,6 +47,7 @@ class SpotSr(BaseMethod):
             sc_svc.svc_obs = self.assign_cell_types(
                 SVC_obs=sc_svc.svc_obs, spot_cell_distribution=spot_cell_distribution)
         else:
+            self.logger.warning(f"No pm_on_cell file: {self.pm_on_cell}, random assign!")
             sc_svc.svc_obs = self.assign_cell_types_easy(
                 SVC_obs=sc_svc.svc_obs, cell_contributions=sc_svc.st_adata.obsm["Level1"], mode="random"
             )

@@ -92,7 +92,7 @@ def get_spatial_score(adata, res):
 
     same_label_matrix = (labels[:, None] == labels[None, :]).astype(int)
     same_label_matrix = scipy.sparse.csr_matrix(same_label_matrix)
-    spatial_count = (nn_graph_space.multiply(same_label_matrix)).sum(axis=1).A1
+    spatial_count = (nn_graph_space.multiply(same_label_matrix)).sum(axis=0).A1
 
     adata.obs[f"spatial_score_{res}"] = spatial_count
 

@@ -77,11 +77,41 @@ def get_weighted_align_score(adata, res, label="Level2"):
 def get_best_cluster(adata, neighbors_method = "pca", alpha = 0.2, resolutions = [0.1, 0.3, 0.5, 0.7, 0.9], label = "Level2"):
     adata = adata.copy()
     adata_raw = adata.copy()
+
+    def _log_graph_stats(name, graph):
+        nnz = getattr(graph, "nnz", None)
+        shape = getattr(graph, "shape", None)
+        try:
+            total = float(graph.sum())
+        except Exception:
+            total = None
+        print(f"{name}: shape={shape} nnz={nnz} sum={total}")
+    def _log_graph_diff(name, left, right):
+        try:
+            diff = left - right
+        except Exception:
+            print(f"{name}: diff=unavailable")
+            return
+        if hasattr(diff, "eliminate_zeros"):
+            diff.eliminate_zeros()
+        nnz = getattr(diff, "nnz", None)
+        if nnz:
+            max_abs = float(np.abs(diff.data).max())
+            abs_sum = float(np.abs(diff.data).sum())
+        else:
+            max_abs = 0.0
+            abs_sum = 0.0
+        print(f"{name}: nnz={nnz} abs_sum={abs_sum} max_abs={max_abs}")
+
     sc.pp.normalize_total(adata)
     sc.pp.log1p(adata)
     sc.pp.highly_variable_genes(adata, n_top_genes=100)
     adata = adata[:, adata.var['highly_variable']]
     sc.pp.pca(adata, n_comps=30)
+    print(
+        "Preprocess: n_obs=%s n_vars=%s n_hvg=%s n_pcs=%s"
+        % (adata.n_obs, adata.n_vars, int(adata.var['highly_variable'].sum()), 30)
+    )
 
     sc.pp.neighbors(adata, n_pcs=30)
     nn_graph_genes = adata.obsp["connectivities"]
@@ -98,6 +128,17 @@ def get_best_cluster(adata, neighbors_method = "pca", alpha = 0.2, resolutions =
         adjacency_graph = joint_graph
     else:
         raise ValueError("neighbors_method must be pca or spatial")
+
+    print(
+        "Graph config: method=%s alpha=%s resolutions=%s"
+        % (neighbors_method, alpha, resolutions)
+    )
+    _log_graph_stats("nn_graph_genes", nn_graph_genes)
+    _log_graph_stats("nn_graph_space", nn_graph_space)
+    _log_graph_stats("adjacency_graph", adjacency_graph)
+    _log_graph_diff("diff_genes_space", nn_graph_genes, nn_graph_space)
+    _log_graph_diff("diff_adj_genes", adjacency_graph, nn_graph_genes)
+    _log_graph_diff("diff_adj_space", adjacency_graph, nn_graph_space)
     
     merge_df = pd.DataFrame()
     # count = 0

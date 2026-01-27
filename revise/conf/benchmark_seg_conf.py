@@ -14,6 +14,7 @@ class BenchmarkSegConf(BaseConf):
     gt_svc_file: str
     sc_ref_file: str
     seg_method: str
+    annotate_mode: str
 
     # annotate parameters
     annotate_pot_reg: float = 0.1

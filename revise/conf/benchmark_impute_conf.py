@@ -13,6 +13,7 @@ class BenchmarkImputeConf(BaseConf):
     st_file: str
     gt_svc_file: str
     sc_ref_file: str
+    annotate_mode: str
 
     # preprocess parameters
     prep_min_cells: int = 30

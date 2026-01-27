@@ -14,6 +14,7 @@ class BenchmarkSrConf(BaseConf):
     gt_svc_file: str
     sc_ref_file: str
     spot_size: int
+    annotate_mode: str
 
     # annotate parameters
     annotate_pot_reg: float = 0.01
