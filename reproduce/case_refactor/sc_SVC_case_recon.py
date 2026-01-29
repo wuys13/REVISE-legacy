@@ -1,19 +1,15 @@
-from __future__ import annotations
-
 import argparse
 import os
-from typing import Optional, Sequence
 
 import numpy as np
 import scanpy as sc
-import scipy.sparse as sp
 
 from revise.application import ScSVC
 from revise.conf.application_sc_conf import ApplicationScConf
 from revise.tools.log import Logger
 
 
-def _parse_resolutions(value: str) -> Sequence[float]:
+def _parse_resolutions(value):
     chunks = [chunk.strip() for chunk in value.replace(";", ",").split(",") if chunk.strip()]
     if not chunks:
         raise argparse.ArgumentTypeError("resolutions must contain at least one float value")
@@ -23,11 +19,11 @@ def _parse_resolutions(value: str) -> Sequence[float]:
         raise argparse.ArgumentTypeError(f"invalid resolution list: {value}") from exc
 
 
-def _build_output_dir(output_root: str, patient_id: str, data_type: str, select_ct: str) -> str:
+def _build_output_dir(output_root, patient_id, data_type, select_ct):
     return os.path.join(output_root, f"{patient_id}_{data_type}", select_ct)
 
 
-def run_pipeline(args: argparse.Namespace) -> None:
+def run_pipeline(args):
     output_dir = _build_output_dir(args.output_root, args.patient_id, args.data_type, args.select_ct)
     os.makedirs(output_dir, exist_ok=True)
 
@@ -50,10 +46,7 @@ def run_pipeline(args: argparse.Namespace) -> None:
     adata_sp = sc.read(config.st_file_path)
     if "transcript_counts" not in adata_sp.obs:
         x_mat = adata_sp.X
-        if sp.issparse(x_mat):
-            transcript_counts = np.asarray(x_mat.sum(axis=1)).ravel()
-        else:
-            transcript_counts = np.asarray(x_mat.sum(axis=1)).ravel()
+        transcript_counts = np.asarray(x_mat.sum(axis=1)).ravel()
         adata_sp.obs["transcript_counts"] = transcript_counts
     adata_sp = adata_sp[adata_sp.obs["transcript_counts"] >= args.st_min_transcripts, :]
     if adata_sp.n_obs == 0:
@@ -107,7 +100,7 @@ def run_pipeline(args: argparse.Namespace) -> None:
     logger.info(f"Done. Outputs written to {output_dir}")
 
 
-def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Run sc-SVC reconstruction pipeline.")
     parser.add_argument("--patient-id", help="Patient/sample ID used to subset sc reference data.")
     parser.add_argument("--data-type", help="Spatial data type used in file naming (e.g., Xenium/Visium).")
@@ -136,7 +129,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def main(argv: Optional[Sequence[str]] = None) -> None:
+def main(argv=None):
     args = parse_args(argv)
     run_pipeline(args)
 

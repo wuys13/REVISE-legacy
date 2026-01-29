@@ -26,6 +26,20 @@ class ApplicationScSrConf(BaseConf):
     prep_sc_min_counts: int = 0
     prep_sc_min_cells: int = 100
 
+    # graph parameters
+    rec_graph_n_neighbors = 20
+    rec_graph_method = "joint"
+    rec_graph_alpha = 0.2
+    rec_graph_exp_neighbor_num = 10
+    rec_graph_spatial_neighbor_num = 20
+
+    # pot parameters
+    rec_pot_reg = 0.05
+    rec_pot_reg_m = 1.0
+    rec_pot_reg_type = "kl"
+    rec_alpha = 1.0
+    rec_match_spot_sum = False
+
     # svc parameters
     svc_completeness: bool = True
 
