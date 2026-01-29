@@ -102,26 +102,26 @@ def run_pipeline(args):
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Run sc-SVC reconstruction pipeline.")
-    parser.add_argument("--patient-id", help="Patient/sample ID used to subset sc reference data.")
-    parser.add_argument("--data-type", help="Spatial data type used in file naming (e.g., Xenium/Visium).")
-    parser.add_argument("--raw-data-path", help="Directory containing `{patient_id}_{data_type}.h5ad` and sc reference file.")
-    parser.add_argument("--output-root", help="Root directory for output.")
-    parser.add_argument("--sc-ref-file", help="sc reference h5ad filename.")
-    parser.add_argument("--select-ct", help="Cell type (Level1) for local refinement.")
-    parser.add_argument("--cell-type-col", default="Level1", help="Cell type column name for global annotation.")
-    parser.add_argument("--sub-cell-type-col", default="Level2", help="Sub-cell type column name for local refinement.")
-    parser.add_argument("--st-min-transcripts", type=int, default=60, help="Minimum transcript counts per spatial cell.")
-    parser.add_argument("--st-min-cells", type=int, default=100, help="Minimum spatial cells per gene.")
-    parser.add_argument("--sc-min-cells", type=int, default=100, help="Minimum sc reference cells per gene.")
+    parser.add_argument("--patient_id", help="Patient/sample ID used to subset sc reference data.")
+    parser.add_argument("--data_type", help="Spatial data type used in file naming (e.g., Xenium/Visium).")
+    parser.add_argument("--raw_data_path", help="Directory containing `{patient_id}_{data_type}.h5ad` and sc reference file.")
+    parser.add_argument("--output_root", help="Root directory for output.")
+    parser.add_argument("--sc_ref_file", help="sc reference h5ad filename.")
+    parser.add_argument("--select_ct", help="Cell type (Level1) for local refinement.")
+    parser.add_argument("--cell_type_col", default="Level1", help="Cell type column name for global annotation.")
+    parser.add_argument("--sub_cell_type_col", default="Level2", help="Sub-cell type column name for local refinement.")
+    parser.add_argument("--st_min_transcripts", type=int, default=60, help="Minimum transcript counts per spatial cell.")
+    parser.add_argument("--st_min_cells", type=int, default=100, help="Minimum spatial cells per gene.")
+    parser.add_argument("--sc_min_cells", type=int, default=100, help="Minimum sc reference cells per gene.")
     parser.add_argument(
         "--resolutions",
         type=_parse_resolutions,
         default="0.6,0.7,0.8",
         help="Leiden resolutions for local clustering, comma-separated (e.g., 0.6,0.7,0.8).",
     )
-    parser.add_argument("--select-resolution", type=str, default=None, help="Specific leiden resolutions for local clustering")
+    parser.add_argument("--select_resolution", type=str, default=None, help="Specific leiden resolutions for local clustering")
     parser.add_argument(
-        "--select-res",
+        "--select_res",
         type=float,
         default=None,
         help="Optional fixed resolution to use; leave empty to auto-select best.",
