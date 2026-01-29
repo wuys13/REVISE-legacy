@@ -8,9 +8,11 @@ import seaborn as sns
 
 
 """
-application的sc-SVC整体会分为两个class:
-1. ScSVC: 重建出sc-SVC, local_refinement返回特定celltype的sc-SVC, 返回这个celltype的sc_SVC_adata_spatial和sc_SVC_adata_expr, 格式是h5ad
-2. ScSVCAnalysis: 基于sc_SVC_adata_spatial和sc_SVC_adata_expr做下游生信分析
+The sc-SVC application is organized into two classes:
+1. ScSVC: reconstructs sc-SVC. `local_refinement` returns a cell-type-specific sc-SVC,
+   including `sc_SVC_adata_spatial` and `sc_SVC_adata_expr` for that cell type (h5ad format).
+2. ScSVCAnalysis: performs downstream bioinformatics analyses based on
+   `sc_SVC_adata_spatial` and `sc_SVC_adata_expr`.
 """
 
 
@@ -61,9 +63,6 @@ class ScSVCAnalysis:
         grouped = self.sc_SVC_adata_expr.obs.groupby([self.cluster_col, sub_cell_type_col]).size()
         cm_df = grouped.unstack(fill_value=0)
         return cm_df
-        # cm_df = get_cm(self.sc_SVC_adata_expr, cluster_col, sub_cell_type_col)
-        # plot_cm(cm_df, save_dir=self.config.result_root_path)
-        # self.logger.info(cm_df)
 
     def get_svc_degs(self, target_cluster=None, fc_threshold=None):
         if not target_cluster:
@@ -73,10 +72,6 @@ class ScSVCAnalysis:
             assert len(target_cluster) > 0, "target_cluster should not be empty"
             select_adata = self.sc_SVC_adata_expr[self.sc_SVC_adata_expr.obs[self.cluster_col].isin(target_cluster)]
             return get_degs(select_adata, groupby=self.cluster_col, method='t-test', fc_threshold=fc_threshold)
-
-    # def save_svc(self):
-    #     self.sc_SVC_adata[0].write(f"{self.config.result_root_path}/sc_SVC_spatial.h5ad")
-    #     self.sc_SVC_adata[1].write(f"{self.config.result_root_path}/sc_SVC_expr.h5ad")
 
     def get_dot_plot(self, cluster_nums, marker_dict, normalize=False):
         if cluster_nums is None:
@@ -91,34 +86,39 @@ class ScSVCAnalysis:
             sc.pp.log1p(select_adata)
         sc.pl.dotplot(select_adata, marker_dict, groupby=self.cluster_col, dendrogram=False)
 
-    def get_violin_plot(self, cluster_nums):
+    def get_violin_plot(self, cluster_nums, normalize=False):
         if cluster_nums is None:
             print("Using all clusters")
             cluster_nums = self.sc_SVC_adata_expr.obs['SVC_cluster'].cat.categories.tolist()
         assert isinstance(cluster_nums, (list, tuple, set)), f"target_cluster {cluster_nums} should be a list, tuple, or set"
         assert len(cluster_nums) > 0, "target_cluster should not be empty"
         select_adata = self.sc_SVC_adata_expr[self.sc_SVC_adata_expr.obs[self.cluster_col].isin(cluster_nums)]
+        if normalize:
+            sc.pp.normalize_total(select_adata, target_sum=1e4)
+            sc.pp.log1p(select_adata)
         sc.pl.violin(select_adata, "LPL", groupby=self.cluster_col)
     
-    def get_pathway_conclusion(self, cluster_nums, fc_threshold, pathway_num, gene_num):
+    def get_pathway_conclusion(
+        self,
+        cluster_nums,
+        fc_threshold,
+        pathway_num,
+        gene_num,
+        geneset_file=["MSigDB_Hallmark_2020", "KEGG_2021_Human", "GO_Biological_Process_2025"],
+        normalize=False
+    ):
         if cluster_nums is None:
             print("Using all clusters")
             cluster_nums = self.sc_SVC_adata_expr.obs['SVC_cluster'].cat.categories.tolist()
-        geneset_file = ["MSigDB_Hallmark_2020", "KEGG_2021_Human", "GO_Biological_Process_2025"]
+        if len(geneset_file) == 0:
+            raise NotImplementedError(f"Got empty geneset_file!")
         select_adata = self.sc_SVC_adata_expr[self.sc_SVC_adata_expr.obs['SVC_cluster'].isin(cluster_nums)]
+        if normalize:
+            sc.pp.normalize_total(select_adata, target_sum=1e4)
+            sc.pp.log1p(select_adata)
         deg_df = self.get_svc_degs(cluster_nums, fc_threshold)
-        conclusion_file_name = None
-        print_flag = True
         all_pathway = conclusions_write(
             deg_df, select_adata, geneset_file, gene_num=gene_num, pathway_num=pathway_num,
-            print_flag=print_flag, conclusion_file_name=conclusion_file_name
+            print_flag=True, conclusion_file_name=None
         )
         return all_pathway
-
-
-
-    # 匹配情况下的st和sc，测试raw/log1p/scale影响，两边都有可能
-
-    # 没有匹配样本，需要容纳更多样本：
-    # 可能sc会有多个patient，是否会对单个patient有影响？
-
