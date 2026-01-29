@@ -39,7 +39,8 @@ dependencies = [
   "tqdm>=4.64",
   "igraph",
   "leidenalg",
-  "scikit-misc"
+  "scikit-misc",
+  "gseapy"
 ]
 
 [project.optional-dependencies]

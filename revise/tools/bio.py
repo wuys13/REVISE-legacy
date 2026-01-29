@@ -76,7 +76,6 @@ def get_enrichment(deg_genes, geneset_file, cutoff=0.05):
 # get conclusions used for input to LLM
 def conclusions_write(
     deg_df,
-    select_ct,
     geneset_file,
     gene_num=60,
     pathway_num=20,
@@ -96,13 +95,13 @@ def conclusions_write(
         all_pathway = pd.concat([all_pathway, pathway], axis=0)
 
         if print_flag:
-            print(f"{select_ct} Cluster {g}: ")
+            print(f"Cluster {g}: ")
             print(f"Up-regulated genes: {deg_genes}")
             print(f"Enriched pathways: {pathway['Term'].values[:pathway_num]}\n")
 
         if conclusion_file_name:
             with open(conclusion_file_name, "a") as f:
-                f.write(f"{select_ct} Cluster {g}:\n")
+                f.write(f"Cluster {g}:\n")
                 f.write(f"Up-regulated genes: {deg_genes}\n")
                 f.write(
                     f"Enriched pathways: {pathway['Term'].values[:pathway_num]}\n\n"

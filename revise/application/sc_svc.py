@@ -4,7 +4,6 @@ from revise.application.application_svc import ApplicationSVC
 from revise.methods.graph_cluster import GraphCluster
 from revise.tools.bio import get_degs
 from revise.tools.bio import conclusions_write
-import seaborn as sns
 
 
 """
@@ -118,7 +117,7 @@ class ScSVCAnalysis:
             sc.pp.log1p(select_adata)
         deg_df = self.get_svc_degs(cluster_nums, fc_threshold)
         all_pathway = conclusions_write(
-            deg_df, select_adata, geneset_file, gene_num=gene_num, pathway_num=pathway_num,
+            deg_df, geneset_file, gene_num=gene_num, pathway_num=pathway_num,
             print_flag=True, conclusion_file_name=None
         )
         return all_pathway
