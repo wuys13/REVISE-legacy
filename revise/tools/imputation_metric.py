@@ -4,12 +4,11 @@ import numpy as np
 from tqdm import tqdm
 from scipy.sparse import diags
 
-
-def compute_all_autocorr(adata_sp, cell_type_col="Level1", save_dir=None):
+def compute_conditional_MoranI(adata_sp, cell_type_col="Level1", save_dir=None):
     '''
     Diffuse expression leads to counterintuitively elevated spatial autocorrelation, requiring cell-type-specific analysis.
     '''
-    
+
     adata_sp = adata_sp.copy()
 
     sc.pp.normalize_total(adata_sp, target_sum=1e4)
