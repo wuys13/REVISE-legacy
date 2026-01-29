@@ -30,8 +30,7 @@ class ScSVCSr(BenchmarkSVC):
         assert "all_cells_in_spot" in self.st_adata.uns, "spot-sc mapping is not in st_adata.uns"
 
     def _get_svc_obs(self):
-
-        svc_obs = get_sc_obs(self.st_adata.obs.index, self.st_adata.uns['all_cells_in_spot'])
+        svc_obs = get_sc_obs(self.st_adata.obs.index, self.st_adata.uns['all_cells_in_spot'], self.st_adata.obsm["spatial"])
         svc_obs = get_true_cell_type(svc_obs, self.real_st_adata)
         return svc_obs
 

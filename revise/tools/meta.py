@@ -7,22 +7,40 @@ from tqdm import tqdm
 from revise.tools.topology import get_adjacency_graph
 
 
-def get_sc_obs(spot_names, all_cells_in_spot):
+def get_sc_obs(spot_names, all_cells_in_spot, spatial_coords):
     """
-    Create DataFrame mapping spots to their constituent cells.
-    
+    Create DataFrame mapping spots to their constituent cells, with spatial coordinates.
+
     Args:
         spot_names: Array or list of spot names
         all_cells_in_spot: Dictionary mapping spot names to lists of cell IDs
-        
+        spatial_coords: numpy array or DataFrame of shape (n_spots, 2), giving x and y for each spot,
+                        with order corresponding to spot_names
+
     Returns:
-        pd.DataFrame: DataFrame with columns 'spot_name' and 'cell_id'
-            containing all spot-cell mappings
+        pd.DataFrame: DataFrame with columns 'spot_name', 'cell_id', 'x', 'y'
+            containing all spot-cell mappings and their spatial coordinates
     """
     sc_obs = pd.DataFrame()
-    for i in spot_names:
+    # handle spatial_coords as np array or pd.DataFrame
+    if isinstance(spatial_coords, pd.DataFrame):
+        coords_df = spatial_coords
+    else:
+        coords_df = pd.DataFrame(spatial_coords, columns=['x', 'y'], index=spot_names)
+
+    for idx, i in enumerate(spot_names):
         sc_ids = all_cells_in_spot[i]
-        spot_sc_obs = pd.DataFrame({'spot_name': [i] * len(sc_ids), 'cell_id': sc_ids})
+        # Get x, y for the spot
+        if i in coords_df.index:
+            x, y = coords_df.loc[i, 'x'], coords_df.loc[i, 'y']
+        else:  # fallback to int index if not indexable by name
+            x, y = coords_df.iloc[idx]['x'], coords_df.iloc[idx]['y']
+        spot_sc_obs = pd.DataFrame({
+            'spot_name': [i] * len(sc_ids),
+            'cell_id': sc_ids,
+            'x': [x] * len(sc_ids),
+            'y': [y] * len(sc_ids),
+        })
         sc_obs = pd.concat([sc_obs, spot_sc_obs], axis=0)
     sc_obs.reset_index(drop=True, inplace=True)
     return sc_obs

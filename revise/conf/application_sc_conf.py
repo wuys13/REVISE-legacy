@@ -38,6 +38,7 @@ class ApplicationScConf(BaseConf):
     rec_pot_reg_m: float = 1.0
     rec_pot_reg_type: str = "kl"
     rec_alpha = 0.5
+    rec_match_spot_sum: bool = False
 
     @property
     def result_dir(self):

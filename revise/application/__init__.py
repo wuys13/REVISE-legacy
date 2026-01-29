@@ -13,7 +13,7 @@ def __getattr__(name):
         "SpSVC": "revise.application.sp_svc",
         "ScSVC": "revise.application.sc_svc",
         "ScSVCSr": "revise.application.sc_svc_sr",
-        "ScSVCAnalysis": "revise.application.sc_svc_analysis"
+        "ScSVCAnalysis": "revise.application.sc_svc"
     }
     if name in mapping:
         module = import_module(mapping[name])
