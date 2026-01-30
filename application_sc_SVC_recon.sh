@@ -11,7 +11,7 @@ select_ct="Fibroblast"
 select_resolution=0.8
 
 echo "Start sample_name: ${sample_name} ....."
-python -u sc_SVC_case_recon.py --sample_name ${sample_name} \
+python -u application_sc_SVC_recon.py --sample_name ${sample_name} \
                          --data_type ${data_type} \
                          --raw_data_path ${raw_data_path} \
                          --save_path  ${save_path} \
