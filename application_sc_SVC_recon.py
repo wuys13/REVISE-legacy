@@ -105,7 +105,7 @@ def main(args):
 def get_args():
     parser = argparse.ArgumentParser(description="Run sc-SVC reconstruction pipeline.")
     parser.add_argument("--sample_name", help="Patient/sample ID used to subset sc reference data.")
-    parser.add_argument("--data_type", help="Spatial data type used in file naming (e.g., Xenium/Visium).")
+    parser.add_argument("--data_type")
     parser.add_argument("--raw_data_path", help="Directory containing `{sample_name}_{data_type}.h5ad` and sc reference file.")
     parser.add_argument("--save_path", help="Root directory for output.")
     parser.add_argument("--sc_ref_file", help="sc reference h5ad filename.")
