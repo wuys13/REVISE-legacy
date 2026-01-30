@@ -1,6 +1,6 @@
 import os
-import scanpy as sc
 import argparse
+import scanpy as sc
 
 import revise.application as application
 from revise.tools.log import Logger

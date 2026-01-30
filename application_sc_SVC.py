@@ -1,12 +1,11 @@
-import argparse
 import os
-
+import argparse
 import numpy as np
 import scanpy as sc
 
+from revise.tools.log import Logger
 from revise.application import ScSVC
 from revise.conf.application_sc_conf import ApplicationScConf
-from revise.tools.log import Logger
 
 
 def _parse_resolutions(value):
@@ -19,16 +18,16 @@ def _parse_resolutions(value):
         raise argparse.ArgumentTypeError(f"invalid resolution list: {value}") from exc
 
 
-def _build_output_dir(output_root, patient_id, data_type, select_ct):
-    return os.path.join(output_root, f"{patient_id}_{data_type}", select_ct)
+def _build_output_dir(save_path, sample_name, data_type, select_ct):
+    return os.path.join(save_path, f"{sample_name}_{data_type}", select_ct)
 
 
-def run_pipeline(args):
-    output_dir = _build_output_dir(args.output_root, args.patient_id, args.data_type, args.select_ct)
+def main(args):
+    output_dir = _build_output_dir(args.save_path, args.sample_name, args.data_type, args.select_ct)
     os.makedirs(output_dir, exist_ok=True)
 
     config = ApplicationScConf(
-        sample_name=args.patient_id,
+        sample_name=args.sample_name,
         raw_data_path=args.raw_data_path,
         result_root_path=output_dir,
         cell_type_col=args.cell_type_col,
@@ -59,9 +58,9 @@ def run_pipeline(args):
     adata_sc = sc.read(config.sc_ref_file_path)
     if "Patient" not in adata_sc.obs:
         raise KeyError("Patient not found in sc reference AnnData obs")
-    adata_sc = adata_sc[adata_sc.obs["Patient"] == args.patient_id, :]
+    adata_sc = adata_sc[adata_sc.obs["Patient"] == args.sample_name, :]
     if adata_sc.n_obs == 0:
-        raise ValueError(f"No sc reference cells found for patient_id={args.patient_id}")
+        raise ValueError(f"No sc reference cells found for sample_name={args.sample_name}")
     required_cols = ["Level1", "Level2"]
     missing = [col for col in required_cols if col not in adata_sc.obs]
     if missing:
@@ -100,12 +99,12 @@ def run_pipeline(args):
     logger.info(f"Done. Outputs written to {output_dir}")
 
 
-def parse_args(argv=None):
+def get_args():
     parser = argparse.ArgumentParser(description="Run sc-SVC reconstruction pipeline.")
-    parser.add_argument("--patient_id", help="Patient/sample ID used to subset sc reference data.")
+    parser.add_argument("--sample_name", help="Patient/sample ID used to subset sc reference data.")
     parser.add_argument("--data_type", help="Spatial data type used in file naming (e.g., Xenium/Visium).")
-    parser.add_argument("--raw_data_path", help="Directory containing `{patient_id}_{data_type}.h5ad` and sc reference file.")
-    parser.add_argument("--output_root", help="Root directory for output.")
+    parser.add_argument("--raw_data_path", help="Directory containing `{sample_name}_{data_type}.h5ad` and sc reference file.")
+    parser.add_argument("--save_path", help="Root directory for output.")
     parser.add_argument("--sc_ref_file", help="sc reference h5ad filename.")
     parser.add_argument("--select_ct", help="Cell type (Level1) for local refinement.")
     parser.add_argument("--cell_type_col", default="Level1", help="Cell type column name for global annotation.")
@@ -116,23 +115,16 @@ def parse_args(argv=None):
     parser.add_argument(
         "--resolutions",
         type=_parse_resolutions,
-        default="0.6,0.7,0.8",
+        default="0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0",
         help="Leiden resolutions for local clustering, comma-separated (e.g., 0.6,0.7,0.8).",
     )
-    parser.add_argument("--select_resolution", type=str, default=None, help="Specific leiden resolutions for local clustering")
-    parser.add_argument(
-        "--select_res",
-        type=float,
-        default=None,
-        help="Optional fixed resolution to use; leave empty to auto-select best.",
-    )
-    return parser.parse_args(argv)
+    parser.add_argument("--select_resolution", type=str, default=None, type=float, help="Specific leiden resolutions for local clustering")
 
-
-def main(argv=None):
-    args = parse_args(argv)
-    run_pipeline(args)
+    args_cls = parser.parse_args()
+    return args_cls
 
 
 if __name__ == "__main__":
-    main()
+    args = get_args()
+    main(args)
+    print(f"Finish sample_name: {args.sample_name} .....")
