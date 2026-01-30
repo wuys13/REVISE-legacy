@@ -94,9 +94,12 @@ def main(args):
         select_res=args.select_res,
     )
 
-    sc_svc_spatial.write(os.path.join(output_dir, "sc_SVC_spatial.h5ad"))
-    sc_svc_expr.write(os.path.join(output_dir, "sc_SVC_expr.h5ad"))
-    logger.info(f"Done. Outputs written to {output_dir}")
+    if args.save_adata_flag:
+        sc_svc_spatial.write(os.path.join(output_dir, "sc_SVC_spatial.h5ad"))
+        sc_svc_expr.write(os.path.join(output_dir, "sc_SVC_expr.h5ad"))
+        logger.info(f"Done. Output adata saved to {output_dir}")
+    else:
+        print("No data saved. You can refer to the output directory for the reconstructed AnnData.")
 
 
 def get_args():
@@ -119,6 +122,7 @@ def get_args():
         help="Leiden resolutions for local clustering, comma-separated (e.g., 0.6,0.7,0.8).",
     )
     parser.add_argument("--select_resolution", type=str, default=None, type=float, help="Specific leiden resolutions for local clustering")
+    parser.add_argument("--save_adata_flag", action="store_true", help="Save reconstructed AnnData to disk.")
 
     args_cls = parser.parse_args()
     return args_cls
