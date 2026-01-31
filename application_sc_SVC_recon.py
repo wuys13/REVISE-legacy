@@ -121,7 +121,7 @@ def get_args():
         default="0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0",
         help="Leiden resolutions for local clustering, comma-separated (e.g., 0.6,0.7,0.8).",
     )
-    parser.add_argument("--select_resolution", type=str, default=None, type=float, help="Specific leiden resolutions for local clustering")
+    parser.add_argument("--select_resolution", default=None, type=float, help="Specific leiden resolutions for local clustering")
     parser.add_argument("--save_adata_flag", action="store_true", help="Save reconstructed AnnData to disk.")
 
     args_cls = parser.parse_args()

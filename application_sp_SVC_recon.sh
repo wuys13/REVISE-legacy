@@ -5,7 +5,7 @@ data_type="HD"
 for sample_patient in "${sample_patients[@]}"; do
     mkdir -p 0_records/${sample_patient}_application
     echo "Start patient_id: ${sample_patient} ....."
-    python -u application_sc_SVC_recon.py --raw_data_path ${raw_data_path} \
+    python -u application_sp_SVC_recon.py --raw_data_path ${raw_data_path} \
                          --sample_name ${sample_patient} \
                          --st_file ${data_type}.h5ad \
                          --sc_ref_file adata_sc_all_reanno.h5ad \
