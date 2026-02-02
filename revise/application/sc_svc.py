@@ -4,6 +4,7 @@ from revise.application.application_svc import ApplicationSVC
 from revise.methods.graph_cluster import GraphCluster
 from revise.tools.bio import get_degs
 from revise.tools.bio import conclusions_write
+from revise.tools.bio import plot_volcano
 
 
 """
@@ -121,3 +122,17 @@ class ScSVCAnalysis:
             print_flag=True, conclusion_file_name=None
         )
         return all_pathway
+
+    def get_volcano_plot(self, cluster_nums, target_group, replace_cols=None, fc_threshold=None, log_fold_changes=10, logfc_threshold=1, padj_threshold=1e-6, top_k=10):
+        indices = self.sc_SVC_adata_expr.obs['SVC_cluster'].isin(cluster_nums)
+        select_adata = self.sc_SVC_adata_expr[indices, :]
+        if replace_cols is not None:
+            select_adata.obs['SVC_cluster'].replace(replace_cols, inplace=True)
+
+        select_deg_df = get_degs(select_adata, groupby='SVC_cluster', method='t-test', fc_threshold=fc_threshold)
+        select_deg_df = select_deg_df[select_deg_df['group'] == target_group]
+        select_deg_df.reset_index(drop = True, inplace = True)
+        select_deg_df = select_deg_df[select_deg_df['logfoldchanges'].abs() <= log_fold_changes]
+
+        plot_volcano(select_deg_df, logfc_threshold=logfc_threshold, padj_threshold=padj_threshold, top_k=top_k, save_file_name=None)
+        return select_deg_df
