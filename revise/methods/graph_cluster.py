@@ -186,7 +186,7 @@ class GraphCluster(BaseMethod):
 def clustering_metrics(adata, pred_label_key, true_label_key):
     pred_labels = adata.obs[pred_label_key].values
     true_labels = adata.obs[true_label_key].values
-    # 转为数字
+
     true_labels = pd.Categorical(true_labels).codes
     pred_labels = pd.Categorical(pred_labels).codes
 
@@ -200,7 +200,7 @@ def clustering_metrics(adata, pred_label_key, true_label_key):
 def get_align_score(adata, res, label = "Level2"):
     leiden_class = adata.obs[f'leiden_{res}']
     unique_class = np.unique(leiden_class)
-    # 计算每个class数目最多label的数量
+
     align_score = 0
     for class_name in unique_class:
         class_label = adata.obs[label][leiden_class == class_name]
