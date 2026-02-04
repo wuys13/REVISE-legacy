@@ -1,15 +1,13 @@
 import numpy as np
 import pandas as pd
 import scanpy as sc
+import scipy
+import squidpy as sq
 from anndata import AnnData
+from sklearn.metrics.cluster import adjusted_rand_score, normalized_mutual_info_score
 from tqdm import tqdm
 
 from revise.methods.base_method import BaseMethod
-from revise.tools.coefficients import get_spatial_score
-from revise.tools.coefficients import get_weighted_align_score
-# from revise.tools.topology import get_adjacency_graph
-import squidpy as sq
-from sklearn.metrics.cluster import adjusted_rand_score, normalized_mutual_info_score
 
 
 class GraphCluster(BaseMethod):
@@ -52,14 +50,12 @@ class GraphCluster(BaseMethod):
                 total = float(graph.sum())
             except Exception:
                 total = None
-            self.logger.info(
-                f"{name}: shape={shape} nnz={nnz} sum={total}"
-            )
+            print(f"{name}: shape={shape} nnz={nnz} sum={total}")
         def _log_graph_diff(name, left, right):
             try:
                 diff = left - right
             except Exception:
-                self.logger.info("%s: diff=unavailable", name)
+                print(f"{name}: diff=unavailable")
                 return
             if hasattr(diff, "eliminate_zeros"):
                 diff.eliminate_zeros()
@@ -70,25 +66,16 @@ class GraphCluster(BaseMethod):
             else:
                 max_abs = 0.0
                 abs_sum = 0.0
-            self.logger.info(
-                "%s: nnz=%s abs_sum=%s max_abs=%s",
-                name,
-                nnz,
-                abs_sum,
-                max_abs,
-            )
+            print(f"{name}: nnz={nnz} abs_sum={abs_sum} max_abs={max_abs}")
 
         sc.pp.normalize_total(adata)
         sc.pp.log1p(adata)
         sc.pp.highly_variable_genes(adata, n_top_genes=100)
         adata = adata[:, adata.var['highly_variable']]
         sc.pp.pca(adata, n_comps=30)
-        self.logger.info(
-            "Preprocess: n_obs=%s n_vars=%s n_hvg=%s n_pcs=%s",
-            adata.n_obs,
-            adata.n_vars,
-            int(adata.var['highly_variable'].sum()),
-            30,
+        print(
+            "Preprocess: n_obs=%s n_vars=%s n_hvg=%s n_pcs=%s"
+            % (adata.n_obs, adata.n_vars, int(adata.var['highly_variable'].sum()), 30)
         )
 
         sc.pp.neighbors(adata, n_pcs=30)
@@ -96,23 +83,20 @@ class GraphCluster(BaseMethod):
         # spatial proximity graph
         sq.gr.spatial_neighbors(adata)
         nn_graph_space = adata.obsp["spatial_connectivities"]
-        adjacency_graph = (1 - self.config.rec_graph_alpha) * nn_graph_genes + self.config.rec_graph_alpha * nn_graph_space
+        joint_graph = (1 - self.config.rec_graph_alpha) * nn_graph_genes + self.config.rec_graph_alpha * nn_graph_space
 
         if self.config.rec_graph_method == "pca":
             adjacency_graph = nn_graph_genes
         elif self.config.rec_graph_method == "spatial":
             adjacency_graph = nn_graph_space
         elif self.config.rec_graph_method == "joint":
-            adjacency_graph = adjacency_graph
-            print(f"Setting joint graph with alpha = {self.config.rec_graph_alpha}")
+            adjacency_graph = joint_graph
         else:
             raise ValueError("neighbors_method must be pca or spatial")
 
-        self.logger.info(
-            "Graph config: method=%s alpha=%s resolutions=%s",
-            self.config.rec_graph_method,
-            self.config.rec_graph_alpha,
-            resolution,
+        print(
+            "Graph config: method=%s alpha=%s resolutions=%s"
+            % (self.config.rec_graph_method, self.config.rec_graph_alpha, resolution)
         )
         _log_graph_stats("nn_graph_genes", nn_graph_genes)
         _log_graph_stats("nn_graph_space", nn_graph_space)
@@ -130,32 +114,12 @@ class GraphCluster(BaseMethod):
         #     self.config.rec_graph_spatial_neighbor_num
         # )
 
-
-        # for res in tqdm(resolution, desc="leiden"):
-        #     sc.tl.leiden(adata, adjacency=adjacency_graph, resolution=res, key_added=f"leiden_{res}")
-
-        #     adata = get_spatial_score(adata, res=res)
-        #     align_score = get_weighted_align_score(adata, res=res, label=label)
-        #     mean_score = np.mean(adata.obs[f"spatial_score_{res}"])
-        #     cluster_num = len(np.unique(adata.obs[f"leiden_{res}"]))
-        #     df = pd.DataFrame({
-        #         "resolution": res,
-        #         "cluster_num": cluster_num,
-        #         "mean_score": mean_score,
-        #         "align_score": align_score,
-        #     }, index=[0])
-
-        #     self.logger.info(f"Resolution {res}: {cluster_num} clusters mean spatial score: {mean_score:.4f} {align_score}...")
-        #     sc.pl.scatter(adata, x="x", y="y", color=f"leiden_{res}")
-        #     sc.pl.scatter(adata, x="x", y="y", color=f"spatial_score_{res}")
-        #     merge_df = pd.concat([merge_df, df], axis=0)
-
         merge_df = pd.DataFrame()
-        for res in tqdm(resolution, desc = "leiden"):
-            sc.tl.leiden(adata, adjacency=adjacency_graph, resolution=res, key_added=f"leiden_{res}" )
+        for res in tqdm(resolution, desc="leiden"):
+            sc.tl.leiden(adata, adjacency=adjacency_graph, resolution=res, key_added=f"leiden_{res}")
         
-            adata = get_spatial_score(adata, res = res)
-            align_score = get_weighted_align_score(adata, res = res, label = label)
+            adata = get_spatial_score(adata, res=res)
+            align_score = get_weighted_align_score(adata, res=res, label=label)
             mean_score = np.mean(adata.obs[f"spatial_score_{res}"])
             cluster_num = len(np.unique(adata.obs[f"leiden_{res}"]))
             # weighted_score = mean_score * np.log(cluster_num)
@@ -164,22 +128,66 @@ class GraphCluster(BaseMethod):
                 "cluster_num": cluster_num,
                 "mean_score": mean_score,
                 "align_score": align_score,
-            }, index = [0])
+            }, index=[0])
             
         
             print(f"Resolution {res}: {cluster_num} clusters mean spatial score: {mean_score:.4f} {align_score}...")
-            sc.pl.scatter(adata, x = "x", y = "y", color = f"leiden_{res}" )
-            sc.pl.scatter(adata, x = "x", y = "y", color = f"spatial_score_{res}" )
+            sc.pl.scatter(adata, x="x", y="y", color=[f"leiden_{res}", f"spatial_score_{res}"])
             
             
-            merge_df = pd.concat([merge_df, df], axis = 0)
+            merge_df = pd.concat([merge_df, df], axis=0)
         
-        print(merge_df)
         best_res = merge_df[merge_df["align_score"] == merge_df["align_score"].max()]["resolution"].values[-1]
-        self.logger.info(f"Best resolution: {best_res}")
-        merge_df.reset_index(drop = True, inplace=True)
+        print(f"Best resolution: {best_res}")
+        merge_df.reset_index(drop=True, inplace=True)
         adata_raw.obs = adata.obs.copy()
         return adata_raw, merge_df, best_res
+
+
+def get_spatial_score(adata, res):
+
+    nn_graph_space = adata.obsp["spatial_connectivities"]
+
+    labels = adata.obs[f"leiden_{res}"].to_numpy()
+
+    same_label_matrix = (labels[:, None] == labels[None, :]).astype(int)
+    same_label_matrix = scipy.sparse.csr_matrix(same_label_matrix)
+    spatial_count = (nn_graph_space.multiply(same_label_matrix)).sum(axis=1).A1
+
+    adata.obs[f"spatial_score_{res}"] = spatial_count
+
+    return adata
+
+
+def get_weighted_align_score(adata, res, label="Level2"):
+    # leiden cluster
+    leiden_class = adata.obs[f'leiden_{res}'].to_numpy()
+    unique_class = np.unique(leiden_class)
+
+    # soft label
+    gene_scores = adata.obsm[label].to_numpy()  # shape: (n_cells, n_classes)
+
+    align_score = 0.0
+
+    for class_name in unique_class:
+        idx = np.where(leiden_class == class_name)[0]  # index of cells in this cluster
+
+        if len(idx) == 0:
+            continue
+
+        cluster_scores = gene_scores[idx]  # shape: (n_cells_in_cluster, n_classes)
+
+        sum_scores = cluster_scores.sum(axis=0)  # shape: (n_classes,)
+
+        # max over class
+        max_sum = sum_scores.max()
+
+        align_score += max_sum
+
+    align_score = align_score / len(leiden_class)
+    align_score = round(align_score, 4)
+
+    return align_score
 
 
 
