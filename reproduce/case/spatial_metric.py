@@ -82,24 +82,25 @@ def save_gene_autocorr_result(all_df, mode, save_dir = None, sort_values = "All"
 
     
     select_df = get_top_n_rows_by_column(all_df, top_n)
-    # 创建热图
-    plt.figure(figsize=(8, 6))  # 设置图形大小
-    sns.clustermap(select_df, annot=False, cmap="coolwarm",
-                            row_cluster = False,
-                            # standard_scale=1,
-                            )
-
-    plt.title(f"{mode}_all_cell_type", fontsize=16)
+    
 
     if save_dir is not None:
+        plt.figure(figsize=(8, 6))  
+        sns.clustermap(select_df, annot=False, cmap="coolwarm",
+                                row_cluster = False,
+                                # standard_scale=1,
+                                )
+
+        plt.title(f"{mode}_all_cell_type", fontsize=16)
         plt.savefig(f"{save_dir}/{mode}_heatmap.pdf", dpi=300)
+
         all_df.to_csv(f"{save_dir}/{mode}_autocorr.csv")
     else:
         plt.show()
 
     return all_df, select_df
 
-def spatial_gene_autocorr(adata_sp, cell_type_col = "Level1", save_dir = None):
+def spatial_gene_autocorr(adata_sp, cell_type_col = "Level1", save_dir = None, mode = "moran"):
     """
     Calculate spatial autocorrelation for each cell type.
     """
@@ -111,8 +112,7 @@ def spatial_gene_autocorr(adata_sp, cell_type_col = "Level1", save_dir = None):
     cts.sort()
     print(cts)
 
-    all_moranI_df = pd.DataFrame()
-    all_gearyC_df = pd.DataFrame()
+    all_df = pd.DataFrame()
     for select_ct in tqdm(cts, desc="Spatial autocorrelation"):
         if select_ct == "All":
             adata_gene = adata_sp.copy()
@@ -122,26 +122,18 @@ def spatial_gene_autocorr(adata_sp, cell_type_col = "Level1", save_dir = None):
         if adata_gene.shape[0] <= 50:
             continue
         
-        moranI_df = computer_gene_autocorr(adata_gene, mode = "moran", scale = False, filter = False)
-        # print(moranI_df)
-        overlap_genes = list(set(moranI_df.index) & set(adata_sp.var_names))
-        moranI_df = moranI_df.loc[overlap_genes]
-        moranI_df.name = select_ct
-        # print(moranI_df)
+        df = computer_gene_autocorr(adata_gene, mode = mode, scale = False, filter = False)
+        # print(df)
+        overlap_genes = list(set(df.index) & set(adata_sp.var_names))
+        df = df.loc[overlap_genes]
+        df.name = select_ct
 
-        gearyC_df = computer_gene_autocorr(adata_gene, mode = "geary", scale = False, filter = False)
-        overlap_genes = list(set(gearyC_df.index) & set(adata_sp.var_names))
-        gearyC_df = gearyC_df.loc[overlap_genes]
-        gearyC_df.name = select_ct
+        print(select_ct, np.nanpercentile(df, [0, 25, 50, 75, 100]))
+        all_df = pd.concat([all_df, df], axis=1)
 
-        print(select_ct, np.nanpercentile(moranI_df, [0, 25, 50, 75, 100]))
-        all_moranI_df = pd.concat([all_moranI_df, moranI_df], axis=1)
-        all_gearyC_df = pd.concat([all_gearyC_df, gearyC_df], axis=1)
+    all_df, select_df = save_gene_autocorr_result(all_df, mode=mode, save_dir = save_dir)
 
-    all_moranI_df, select_moranI_df = save_gene_autocorr_result(all_moranI_df, mode="moran", save_dir = save_dir)
-    all_gearyC_df, select_gearyC_df = save_gene_autocorr_result(all_gearyC_df, mode="geary", save_dir = save_dir)
-
-    return all_moranI_df, all_gearyC_df, select_moranI_df, select_gearyC_df
+    return all_df, select_df
 
 
 
@@ -409,3 +401,104 @@ def run_cluster_plot(adata_sp_cluster, save_dir, resolutions = [0.3, 0.5, 0.8], 
                 )
             plt.savefig(f"{save_dir}/spatial_{plot_res}.pdf")
             plt.close()
+
+
+def preprocess_adata(adata):
+    adata = adata.copy()
+    
+    sc.pp.normalize_total(adata, target_sum=1e4)
+    sc.pp.log1p(adata)
+    return adata
+
+
+import omicverse as ov
+import scanpy as sc 
+
+def read_gmt(file_path):
+    
+    pathway_dict = {}
+    with open(file_path, 'r') as f:
+        for line in f:
+            parts = line.strip().split('\t')
+            pathway_name = parts[0]
+            genes = parts[2:]  
+            pathway_dict[pathway_name] = genes
+    return pathway_dict
+
+def get_pathway_score(select_adata, pathway_dict, pathway_name):
+    genes = pathway_dict[pathway_name]
+    valid_genes = [gene for gene in genes if gene in select_adata.var_names]
+    adata_raw = select_adata.copy()
+    
+    print("Calculating AUCell score...")
+    ov.single.geneset_aucell(
+                select_adata,
+                geneset_name=pathway_name,
+                geneset=valid_genes
+            ) 
+    pathway_score_key = f"{pathway_name}_aucell"
+    adata_raw.obs[pathway_score_key] = select_adata.obs[pathway_score_key]
+
+    print("Scaling and scoring genes...")
+    sc.pp.scale(select_adata)
+    sc.tl.score_genes(
+            select_adata,
+            gene_list=valid_genes,
+            score_name=pathway_name,
+            use_raw=False,  
+        ) 
+    pathway_score_key = pathway_name
+    adata_raw.obs[pathway_score_key] = select_adata.obs[pathway_score_key]
+    
+    return adata_raw
+
+def plot_sp(adata_sp, color, size = 40, save_path = None):
+    
+    plt.figure(figsize=(12, 10))
+    sc.pl.scatter(adata_sp, x="x", y="y", color=color, size = size)
+    if save_path:
+        plt.savefig(save_path)
+        plt.show()
+    else:
+        plt.show()
+
+
+def plot_pathway(select_adata, pathway_dict, score_method, save_dir, save_file_format = "png"):
+    if score_method == "AUC":
+
+        for pathway_name, genes in tqdm(pathway_dict.items(), desc = "AUC Plot"):
+            try:
+                valid_genes = [gene for gene in genes if gene in select_adata.var_names]
+                print(len(valid_genes), len(genes))
+                
+
+                ov.single.geneset_aucell(
+                    select_adata,
+                    geneset_name=pathway_name,
+                    geneset=valid_genes
+                )
+                color = f"{pathway_name}_aucell"
+                file_path = f"{save_dir}/{pathway_name}.{save_file_format}"
+                plot_sp(select_adata, color, save_path = file_path,
+                        #  size = 60
+                        )
+            except Exception as e:
+                print(f"Error processing {pathway_name}: {e}")
+
+    elif score_method == "score_genes":
+        sc.pp.scale(select_adata)
+
+        for pathway_name, genes in tqdm(pathway_dict.items(), desc = "Score Plot"):
+            valid_genes = [gene for gene in genes if gene in select_adata.var_names]
+            print(len(valid_genes), len(genes))
+            sc.tl.score_genes(
+                select_adata,
+                gene_list=valid_genes,
+                score_name=pathway_name,
+                use_raw=False,  
+            )
+            color = f"{pathway_name}"
+            file_path = f"{save_dir}/{pathway_name}.{save_file_format}"
+            plot_sp(select_adata, color, save_path = file_path)
+    else:
+        print("Unknown score method")
