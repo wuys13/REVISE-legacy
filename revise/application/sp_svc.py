@@ -25,6 +25,9 @@ class SpSVC(ApplicationSVC):
     def __init__(self, st_adata, sc_ref_adata, config, logger):
         super().__init__(st_adata, sc_ref_adata, config, None, logger)
         self._adata_validate()
+        self.overlap_genes = list(self.st_adata.var_names.intersection(self.sc_ref_adata.var_names))
+        self.st_adata = self.st_adata[:, self.overlap_genes]
+        self.sc_ref_adata = self.sc_ref_adata[:, self.overlap_genes]
         self.svc = {}
         self.graph_aggregate = GraphAggregate(config, logger)
 
@@ -89,7 +92,11 @@ class SpSVC(ApplicationSVC):
 
                 mu = np.ravel(svc_recon_adata_cell_type.X.sum(axis=1))
                 nu = neighbor_margin_expr
-                np.nan_to_num(cost_matrix, cost_matrix.max())
+                # np.nan_to_num(cost_matrix, cost_matrix.max())
+
+                cost_matrix = 1 - cost_matrix
+                cost_matrix = 1 / cost_matrix
+
                 T_transform = ot.unbalanced.sinkhorn_unbalanced(
                     nu,
                     mu,

@@ -91,7 +91,7 @@ def main(args):
         args.select_ct,
         args.sub_cell_type_col,
         resolutions,
-        select_res=args.select_res,
+        select_res=args.select_resolution,
     )
 
     if args.save_adata_flag:
