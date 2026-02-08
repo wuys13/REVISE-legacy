@@ -115,10 +115,11 @@ class GraphCluster(BaseMethod):
         # )
 
         merge_df = pd.DataFrame()
+
         for res in tqdm(resolution, desc="leiden"):
             sc.tl.leiden(adata, adjacency=adjacency_graph, resolution=res, key_added=f"leiden_{res}")
-        
             adata = get_spatial_score(adata, res=res)
+            from revise.tools.coefficients import get_weighted_align_score
             align_score = get_weighted_align_score(adata, res=res, label=label)
             mean_score = np.mean(adata.obs[f"spatial_score_{res}"])
             cluster_num = len(np.unique(adata.obs[f"leiden_{res}"]))
@@ -129,12 +130,8 @@ class GraphCluster(BaseMethod):
                 "mean_score": mean_score,
                 "align_score": align_score,
             }, index=[0])
-            
-        
-            print(f"Resolution {res}: {cluster_num} clusters mean spatial score: {mean_score:.4f} {align_score}...")
+            self.logger.info(f"Resolution {res}: {cluster_num} clusters mean spatial score: {mean_score:.4f} {align_score}...")
             sc.pl.scatter(adata, x="x", y="y", color=[f"leiden_{res}", f"spatial_score_{res}"])
-            
-            
             merge_df = pd.concat([merge_df, df], axis=0)
         
         best_res = merge_df[merge_df["align_score"] == merge_df["align_score"].max()]["resolution"].values[-1]
@@ -165,9 +162,13 @@ def get_weighted_align_score(adata, res, label="Level2"):
     unique_class = np.unique(leiden_class)
 
     # soft label
-    gene_scores = adata.obsm[label].to_numpy()  # shape: (n_cells, n_classes)
+    gene_scores_raw = adata.obsm[label]
+    gene_scores = gene_scores_raw.to_numpy()  # shape: (n_cells, n_classes)
+    col_names = list(gene_scores_raw.columns) if hasattr(gene_scores_raw, "columns") else None
 
     align_score = 0.0
+    dominant_labels = []
+    cluster_sizes = []
 
     for class_name in unique_class:
         idx = np.where(leiden_class == class_name)[0]  # index of cells in this cluster
@@ -181,14 +182,56 @@ def get_weighted_align_score(adata, res, label="Level2"):
 
         # max over class
         max_sum = sum_scores.max()
+        max_idx = int(sum_scores.argmax())
+        dominant_labels.append(max_idx)
+        cluster_sizes.append(len(idx))
+        dom_name = col_names[max_idx] if col_names is not None else str(max_idx)
 
         align_score += max_sum
+
+    if len(dominant_labels) > 0:
+        dom_series = pd.Series(dominant_labels).value_counts().sort_index()
+        if col_names is not None:
+            dom_series.index = [col_names[i] for i in dom_series.index]
 
     align_score = align_score / len(leiden_class)
     align_score = round(align_score, 4)
 
     return align_score
 
+
+def get_entropy_align_score(adata, res, label="Level2"):
+    """
+    Calculate alignment score using 1 - entropy(sum_scores) per cluster.
+
+    For each Leiden cluster, compute sum_scores across soft labels and use
+    1 - entropy(sum_scores) as the cluster purity. The final score is
+    weighted by cluster size and normalized by total cells.
+    """
+    leiden_class = adata.obs[f'leiden_{res}'].to_numpy()
+    unique_class = np.unique(leiden_class)
+    gene_scores = adata.obsm[label].to_numpy()  # shape: (n_cells, n_classes)
+
+    align_score = 0.0
+    total_cells = len(leiden_class)
+    if total_cells == 0:
+        return 0.0
+
+    for class_name in unique_class:
+        idx = np.where(leiden_class == class_name)[0]
+        if len(idx) == 0:
+            continue
+        cluster_scores = gene_scores[idx]
+        sum_scores = cluster_scores.sum(axis=0)
+        if np.all(sum_scores == 0):
+            continue
+        ent = scipy.stats.entropy(sum_scores)
+        cluster_score = 1.0 - ent
+        align_score += cluster_score * len(idx)
+
+    align_score = align_score / total_cells
+    align_score = round(float(align_score), 4)
+    return align_score
 
 
 def clustering_metrics(adata, pred_label_key, true_label_key):
