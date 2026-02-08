@@ -35,7 +35,9 @@ class ScSVC(ApplicationSVC):
 
         ct_adata_sp = self.st_adata[self.st_adata.obs['Level1'] == select_ct]
         ct_adata_sc = self.sc_ref_adata[self.sc_ref_adata.obs['Level1'] == select_ct]
-        ct_adata_sp = self.annotate_method.run(ct_adata_sp, ct_adata_sc, cell_type_col=sub_cell_type_col)
+        annotate_kwargs = dict(self.config.__dict__)
+        annotate_kwargs["cell_type_col"] = sub_cell_type_col
+        ct_adata_sp = self.annotate_method.run(ct_adata_sp, ct_adata_sc, **annotate_kwargs)
         sc_SVC_adata, merge_df, best_res = self.graph_cluster.run(ct_adata_sp, resolutions, sub_cell_type_col)
         if select_res is None:
             self.logger.info(f"User does not input select_res, use best_res {best_res} based on spatial alignment score")
@@ -47,7 +49,9 @@ class ScSVC(ApplicationSVC):
         sp_cluster_num = merge_df.loc[merge_df['resolution'] == best_res, 'cluster_num'].values[0]
         self.logger.info(f"resolution {select_res} got cluster number {sp_cluster_num}")
 
-        ct_adata_sc = self.annotate_method.run(ct_adata_sc, sc_SVC_adata, cell_type_col=self.cluster_col)
+        annotate_kwargs = dict(self.config.__dict__)
+        annotate_kwargs["cell_type_col"] = self.cluster_col
+        ct_adata_sc = self.annotate_method.run(ct_adata_sc, sc_SVC_adata, **annotate_kwargs)
         return sc_SVC_adata, ct_adata_sc
 
 

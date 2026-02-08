@@ -102,6 +102,8 @@ class GlobalAnchoring(BaseMethod):
                 dist_max = 1.0
             dist = dist.T / dist_max
 
+            self.logger.info(f'pot params: reg: {kwargs["annotate_pot_reg"]}, reg_m: {kwargs["annotate_pot_reg_m"]}, reg_type: {kwargs["annotate_pot_reg_type"]}')
+
             T_transform = ot.unbalanced.sinkhorn_unbalanced(
                 spot_prior.values,
                 type_prior.values,

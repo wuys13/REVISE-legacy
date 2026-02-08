@@ -35,6 +35,10 @@ def main(args):
         unknown_key="Unknown",
         st_file=f"{args.data_type}.h5ad",
         sc_ref_file=args.sc_ref_file,
+        annotate_mode=args.annotate_mode,
+        annotate_pot_reg=args.annotate_pot_reg,
+        annotate_pot_reg_m=args.annotate_pot_reg_m,
+        annotate_pot_reg_type=args.annotate_pot_reg_type,
         prep_st_min_counts=args.st_min_transcripts,
         prep_st_min_cells=args.st_min_cells,
         prep_sc_min_cells=args.sc_min_cells,
@@ -115,6 +119,30 @@ def get_args():
     parser.add_argument("--st_min_transcripts", type=int, default=60, help="Minimum transcript counts per spatial cell.")
     parser.add_argument("--st_min_cells", type=int, default=100, help="Minimum spatial cells per gene.")
     parser.add_argument("--sc_min_cells", type=int, default=100, help="Minimum sc reference cells per gene.")
+    parser.add_argument(
+        "--annotate_mode",
+        default="tacco",
+        choices=["tacco", "pot"],
+        help="Annotation method for global/local anchoring.",
+    )
+    parser.add_argument(
+        "--annotate_pot_reg",
+        type=float,
+        default=0.1,
+        help="POT regularization parameter for annotation.",
+    )
+    parser.add_argument(
+        "--annotate_pot_reg_m",
+        type=float,
+        default=0.0,
+        help="POT marginal regularization for annotation.",
+    )
+    parser.add_argument(
+        "--annotate_pot_reg_type",
+        type=str,
+        default="entropy",
+        help="POT regularization type for annotation.",
+    )
     parser.add_argument(
         "--resolutions",
         type=_parse_resolutions,
