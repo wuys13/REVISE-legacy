@@ -11,4 +11,4 @@ for sample_patient in "${sample_patients[@]}"; do
                          --sc_ref_file adata_sc_all_reanno.h5ad \
                          > 0_records/${sample_patient}_application/sp_SVC.log 2>&1 &
 done
-echo "All tasks are running! Check results in the 'logs' folder until all tasks are done."
+echo "All tasks are running! Check results in the 'output' folder until all tasks are done."

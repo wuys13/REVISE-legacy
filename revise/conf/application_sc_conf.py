@@ -16,8 +16,8 @@ class ApplicationScConf(BaseConf):
     annotate_mode: Optional[str] = None
 
     # annotate parameters
-    annotate_pot_reg: float = 0.1
-    annotate_pot_reg_m: float = 0.0
+    annotate_pot_reg: float = 0.06
+    annotate_pot_reg_m: float = 0.015
     annotate_pot_reg_type: str = "entropy"
 
     # preprocess parameters
@@ -34,9 +34,9 @@ class ApplicationScConf(BaseConf):
     rec_graph_alpha: float = 0.2
 
     # reconstruct ot
-    rec_pot_reg: float = 0.05
-    rec_pot_reg_m: float = 1.0
-    rec_pot_reg_type: str = "kl"
+    rec_pot_reg: float = 0.06
+    rec_pot_reg_m: float = 0.015
+    rec_pot_reg_type: str = "entropy"
     rec_alpha = 0.5
     rec_match_spot_sum: bool = False
 

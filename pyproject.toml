@@ -31,6 +31,7 @@ dependencies = [
   "pandas>=1.5",
   "POT==0.9.5",
   "scanpy>=1.9",
+  "statsmodels>=0.14.1",
   "scikit-image>=0.20",
   "scikit-learn>=1.2",
   "scipy>=1.9",
@@ -40,7 +41,8 @@ dependencies = [
   "igraph",
   "leidenalg",
   "scikit-misc",
-  "gseapy"
+  "gseapy",
+  "shapely>=2.1.2"
 ]
 
 [project.optional-dependencies]
