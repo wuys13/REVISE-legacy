@@ -1,22 +1,28 @@
 #!/usr/bin/env bash
-raw_data_path="./raw_data/Real_application"
-sample_name="P2CRC"
-data_type="Xenium"
+set -euo pipefail
 
-sc_ref_file="adata_sc_all_reanno.h5ad"
-save_path="output/sc_SVC_case"
+raw_data_path="${RAW_DATA_PATH:-./raw_data/Real_application}"
+sample_name="${SAMPLE_NAME:-P2CRC}"
+data_type="${DATA_TYPE:-Xenium}"
+sc_ref_file="${SC_REF_FILE:-adata_sc_all_reanno.h5ad}"
+save_path="${SAVE_PATH:-results_unified/application_sc_SVC_case}"
+config_path="${CONFIG_PATH:-revise/revise.yaml}"
 
- # selected resolution for Fibroblast, you can set it by your preference or ref to our automated pipeline
-select_ct="Fibroblast"
-select_resolution=0.8
+# Selected resolution for the target cell type.
+select_ct="${SELECT_CT:-Fibroblast}"
+select_resolution="${SELECT_RESOLUTION:-0.8}"
 
 echo "Start sample_name: ${sample_name} ....."
-python -u application_sc_SVC_recon.py --sample_name ${sample_name} \
-                         --data_type ${data_type} \
-                         --raw_data_path ${raw_data_path} \
-                         --save_path  ${save_path} \
-                         --sc_ref_file ${sc_ref_file}\
-                         --select_ct ${select_ct} \
-                         --select_resolution ${select_resolution}
+python -u application_sc_SVC_recon.py \
+    --config "${config_path}" \
+    --sample_name "${sample_name}" \
+    --data_type "${data_type}" \
+    --raw_data_path "${raw_data_path}" \
+    --save_path "${save_path}" \
+    --sc_ref_file "${sc_ref_file}" \
+    --select_ct "${select_ct}" \
+    --select_resolution "${select_resolution}" \
+    --legacy_mode \
+    --save_adata_flag
 
-echo "All tasks are running! Check results in the 'logs' folder until all tasks are done."
+echo "Finished. Check outputs under ${save_path}."

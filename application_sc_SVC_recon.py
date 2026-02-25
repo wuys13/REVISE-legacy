@@ -1,14 +1,21 @@
-import os
+#!/usr/bin/env python3
+from __future__ import annotations
+
 import argparse
-import numpy as np
-import scanpy as sc
+import json
+import os
+import tempfile
+from typing import List
 
-from revise.tools.log import Logger
-from revise.application import ScSVC
-from revise.conf.application_sc_conf import ApplicationScConf
+# Keep scientific stack cache writable in restricted environments.
+os.environ.setdefault("NUMBA_CACHE_DIR", os.path.join(tempfile.gettempdir(), "numba_cache"))
+os.environ.setdefault("NUMBA_DISABLE_JIT", "1")
+os.environ.setdefault("MPLCONFIGDIR", os.path.join(tempfile.gettempdir(), "mpl_cache"))
+
+from revise.framework import REVISEPipeline
 
 
-def _parse_resolutions(value):
+def _parse_resolutions(value: str) -> List[float]:
     chunks = [chunk.strip() for chunk in value.replace(";", ",").split(",") if chunk.strip()]
     if not chunks:
         raise argparse.ArgumentTypeError("resolutions must contain at least one float value")
@@ -18,145 +25,107 @@ def _parse_resolutions(value):
         raise argparse.ArgumentTypeError(f"invalid resolution list: {value}") from exc
 
 
-def _build_output_dir(save_path, sample_name, data_type, select_ct):
-    return os.path.join(save_path, f"{sample_name}_{data_type}", select_ct)
-
-
-def main(args):
-    output_dir = _build_output_dir(args.save_path, args.sample_name, args.data_type, args.select_ct)
-    os.makedirs(output_dir, exist_ok=True)
-
-    config = ApplicationScConf(
-        sample_name=args.sample_name,
-        raw_data_path=args.raw_data_path,
-        result_root_path=output_dir,
-        cell_type_col=args.cell_type_col,
-        confidence_col="Confidence",
-        unknown_key="Unknown",
-        st_file=f"{args.data_type}.h5ad",
-        sc_ref_file=args.sc_ref_file,
-        annotate_mode=args.annotate_mode,
-        annotate_pot_reg=args.annotate_pot_reg,
-        annotate_pot_reg_m=args.annotate_pot_reg_m,
-        annotate_pot_reg_type=args.annotate_pot_reg_type,
-        prep_st_min_counts=args.st_min_transcripts,
-        prep_st_min_cells=args.st_min_cells,
-        prep_sc_min_cells=args.sc_min_cells,
+def get_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser("Run sc-SVC reconstruction pipeline (unified interface wrapper)")
+    parser.add_argument("--config", default="revise/revise.yaml", help="Path to unified config")
+    parser.add_argument("--sample_name", required=True, help="Patient/sample ID")
+    parser.add_argument("--data_type", required=True, help="Spatial file stem, e.g. Xenium or HD")
+    parser.add_argument("--raw_data_path", required=True, help="Directory containing input h5ad files")
+    parser.add_argument(
+        "--save_path",
+        default="results_unified/application_sc_SVC_case",
+        help="Unified output root directory",
     )
-
-    logger = Logger(name="run.log", log_file=os.path.join(output_dir, "application_sc.log")).get_logger()
-    logger.info("Loading spatial data from %s", config.st_file_path)
-    adata_sp = sc.read(config.st_file_path)
-    if "transcript_counts" not in adata_sp.obs:
-        x_mat = adata_sp.X
-        transcript_counts = np.asarray(x_mat.sum(axis=1)).ravel()
-        adata_sp.obs["transcript_counts"] = transcript_counts
-    adata_sp = adata_sp[adata_sp.obs["transcript_counts"] >= args.st_min_transcripts, :]
-    if adata_sp.n_obs == 0:
-        raise ValueError("No spatial cells remain after transcript filtering")
-    sc.pp.filter_genes(adata_sp, min_cells=args.st_min_cells)
-    if adata_sp.n_vars == 0:
-        raise ValueError("No spatial genes remain after min_cells filtering")
-
-    logger.info(f"Loading sc reference data from {config.sc_ref_file_path}")
-    adata_sc = sc.read(config.sc_ref_file_path)
-    if "Patient" not in adata_sc.obs:
-        raise KeyError("Patient not found in sc reference AnnData obs")
-    adata_sc = adata_sc[adata_sc.obs["Patient"] == args.sample_name, :]
-    if adata_sc.n_obs == 0:
-        raise ValueError(f"No sc reference cells found for sample_name={args.sample_name}")
-    required_cols = ["Level1", "Level2"]
-    missing = [col for col in required_cols if col not in adata_sc.obs]
-    if missing:
-        raise KeyError(f"Missing required sc reference obs columns: {missing}")
-    adata_sc.obs = adata_sc.obs.loc[:, required_cols].copy()
-    sc.pp.filter_genes(adata_sc, min_cells=args.sc_min_cells)
-    if adata_sc.n_vars == 0:
-        raise ValueError("No sc reference genes remain after min_cells filtering")
-    adata_sc.obs["Level1"] = adata_sc.obs["Level1"].replace({"Mono/Macro": "Mono_Macro"})
-
-    logger.info("Aligning genes between spatial and sc reference data")
-    overlap_genes = adata_sp.var_names.intersection(adata_sc.var_names)
-    if overlap_genes.empty:
-        raise ValueError("No overlapping genes between spatial and sc reference data")
-    adata_sp = adata_sp[:, overlap_genes]
-
-    sc_svc = ScSVC(adata_sp, adata_sc, config, logger)
-    sc_svc.global_anchoring()
-
-    resolutions = (
-        [float(args.select_resolution)]
-        if args.select_resolution is not None
-        else list(args.resolutions)
-    )
-
-    logger.info("Begin local cluster: %s", args.select_ct)
-    sc_svc_spatial, sc_svc_expr = sc_svc.local_refinement(
-        args.select_ct,
-        args.sub_cell_type_col,
-        resolutions,
-        select_res=args.select_resolution,
-    )
-
-    if args.save_adata_flag:
-        sc_svc_spatial.write(os.path.join(output_dir, "sc_SVC_spatial.h5ad"))
-        sc_svc_expr.write(os.path.join(output_dir, "sc_SVC_expr.h5ad"))
-        logger.info(f"Done. Output adata saved to {output_dir}")
-    else:
-        print("No data saved. You can refer to the output directory for the reconstructed AnnData.")
-
-
-def get_args():
-    parser = argparse.ArgumentParser(description="Run sc-SVC reconstruction pipeline.")
-    parser.add_argument("--sample_name", help="Patient/sample ID used to subset sc reference data.")
-    parser.add_argument("--data_type")
-    parser.add_argument("--raw_data_path", help="Directory containing `{sample_name}_{data_type}.h5ad` and sc reference file.")
-    parser.add_argument("--save_path", help="Root directory for output.")
-    parser.add_argument("--sc_ref_file", help="sc reference h5ad filename.")
-    parser.add_argument("--select_ct", help="Cell type (Level1) for local refinement.")
-    parser.add_argument("--cell_type_col", default="Level1", help="Cell type column name for global annotation.")
-    parser.add_argument("--sub_cell_type_col", default="Level2", help="Sub-cell type column name for local refinement.")
-    parser.add_argument("--st_min_transcripts", type=int, default=60, help="Minimum transcript counts per spatial cell.")
-    parser.add_argument("--st_min_cells", type=int, default=100, help="Minimum spatial cells per gene.")
-    parser.add_argument("--sc_min_cells", type=int, default=100, help="Minimum sc reference cells per gene.")
+    parser.add_argument("--sc_ref_file", required=True, help="sc reference h5ad filename")
+    parser.add_argument("--patient_key", default="Patient", help="Patient key in sc reference obs")
+    parser.add_argument("--select_ct", required=True, help="Cell type (Level1) for local refinement")
+    parser.add_argument("--cell_type_col", default="Level1", help="Cell type column name")
+    parser.add_argument("--sub_cell_type_col", default="Level2", help="Sub-cell type column name")
+    parser.add_argument("--st_min_transcripts", type=int, default=60, help="Min transcript counts per ST cell")
+    parser.add_argument("--st_min_cells", type=int, default=100, help="Min ST cells per gene")
+    parser.add_argument("--sc_min_cells", type=int, default=100, help="Min sc cells per gene")
     parser.add_argument(
         "--annotate_mode",
-        default="tacco",
+        default="pot",
         choices=["tacco", "pot"],
-        help="Annotation method for global/local anchoring.",
+        help="Global annotation mode",
     )
-    parser.add_argument(
-        "--annotate_pot_reg",
-        type=float,
-        default=0.1,
-        help="POT regularization parameter for annotation.",
-    )
-    parser.add_argument(
-        "--annotate_pot_reg_m",
-        type=float,
-        default=0.0,
-        help="POT marginal regularization for annotation.",
-    )
-    parser.add_argument(
-        "--annotate_pot_reg_type",
-        type=str,
-        default="entropy",
-        help="POT regularization type for annotation.",
-    )
+    # Kept for backward compatibility; unified config locks OT hyperparameters.
+    parser.add_argument("--annotate_pot_reg", type=float, default=0.1)
+    parser.add_argument("--annotate_pot_reg_m", type=float, default=0.0)
+    parser.add_argument("--annotate_pot_reg_type", type=str, default="entropy")
     parser.add_argument(
         "--resolutions",
         type=_parse_resolutions,
         default="0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0",
-        help="Leiden resolutions for local clustering, comma-separated (e.g., 0.6,0.7,0.8).",
+        help="Comma-separated Leiden resolutions",
     )
-    parser.add_argument("--select_resolution", default=None, type=float, help="Specific leiden resolutions for local clustering")
-    parser.add_argument("--save_adata_flag", action="store_true", help="Save reconstructed AnnData to disk.")
+    parser.add_argument("--select_resolution", default=None, type=float, help="Forced Leiden resolution")
+    parser.add_argument(
+        "--legacy_mode",
+        action="store_true",
+        help="Write legacy-compatible output filenames (sc_SVC_expr.h5ad/sc_SVC_spatial.h5ad)",
+    )
+    # Backward-compatible placeholder. Unified pipeline already persists outputs.
+    parser.add_argument("--save_adata_flag", action="store_true", help="(Deprecated) kept for compatibility")
+    return parser.parse_args()
 
-    args_cls = parser.parse_args()
-    return args_cls
+
+def _build_set_overrides(args: argparse.Namespace) -> List[str]:
+    set_overrides: List[str] = [
+        f"annotate.mode={args.annotate_mode}",
+        f"preprocess.st_min_transcripts={args.st_min_transcripts}",
+        f"preprocess.st_min_cells={args.st_min_cells}",
+        f"preprocess.sc_min_cells={args.sc_min_cells}",
+        f"sc.select_ct={args.select_ct}",
+        f"sc.resolutions={json.dumps(list(args.resolutions))}",
+        f"columns.cell_type_col={args.cell_type_col}",
+        f"columns.sub_cell_type_col={args.sub_cell_type_col}",
+    ]
+    if args.select_resolution is not None:
+        set_overrides.append(f"sc.select_resolution={args.select_resolution}")
+    return set_overrides
+
+
+def main(args: argparse.Namespace) -> None:
+    if (
+        args.annotate_pot_reg != 0.1
+        or args.annotate_pot_reg_m != 0.0
+        or args.annotate_pot_reg_type != "entropy"
+    ):
+        print(
+            "Warning: annotate_pot_reg/annotate_pot_reg_m/annotate_pot_reg_type are ignored "
+            "because OT hyperparameters are locked in unified config."
+        )
+    if args.save_adata_flag:
+        print("Info: save_adata_flag is kept for compatibility; unified pipeline already saves outputs.")
+
+    st_file = f"{args.data_type}.h5ad"
+    pipeline = REVISEPipeline(config_path=args.config)
+    svc = pipeline.run(
+        profile="application_sc",
+        runtime_overrides={
+            "platform": "iST",
+            "confounding": "segmentation",
+            "legacy_mode": bool(args.legacy_mode),
+        },
+        io_overrides={
+            "data_root": args.raw_data_path,
+            "output_root": args.save_path,
+            "sample_name": args.sample_name,
+            "st_file": st_file,
+            "sc_ref_file": args.sc_ref_file,
+            "patient_key": args.patient_key,
+        },
+        set_overrides=_build_set_overrides(args),
+        dry_run=False,
+    )
+    summary = svc.summary()
+    summary["run_dir"] = svc.provenance.get("run_dir")
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
 
 
 if __name__ == "__main__":
-    args = get_args()
-    main(args)
-    print(f"Finish sample_name: {args.sample_name} .....")
+    cli_args = get_args()
+    main(cli_args)
+    print(f"Finish sample_name: {cli_args.sample_name} .....")
