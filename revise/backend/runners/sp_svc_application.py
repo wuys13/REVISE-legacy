@@ -14,6 +14,91 @@ from revise.backend.ops.shaver import trim_sp_adata
 from revise.backend.ops.topology import get_adjacency_graph
 
 
+def _legacy_dense_topk(adjacent_matrix, row_index, n_neighbors):
+    row = adjacent_matrix[row_index].toarray().ravel()
+    if np.count_nonzero(row) == 0:
+        return None, None
+    take = min(n_neighbors, row.size)
+    idx = np.argpartition(-row, kth=take - 1)[:n_neighbors]
+    idx = idx[np.argsort(-row[idx])]
+    return idx.astype(np.int32, copy=False), row[idx].copy()
+
+
+def _sparse_exact_topk(adjacent_csr, row_index, n_neighbors):
+    start = adjacent_csr.indptr[row_index]
+    end = adjacent_csr.indptr[row_index + 1]
+    row_indices = adjacent_csr.indices[start:end]
+    row_data = adjacent_csr.data[start:end]
+
+    if row_data.size == 0:
+        return None, None, False
+
+    nonzero_mask = row_data != 0
+    if not np.all(nonzero_mask):
+        row_indices = row_indices[nonzero_mask]
+        row_data = row_data[nonzero_mask]
+        if row_data.size == 0:
+            return None, None, False
+
+    take = min(n_neighbors, adjacent_csr.shape[1])
+    if row_data.size >= take and np.all(row_data > 0):
+        local_idx = np.argpartition(-row_data, kth=take - 1)[:take]
+        selected_data = row_data[local_idx]
+        # Tied selected weights can change neighbor order versus the dense
+        # np.argpartition path, so keep the original implementation for them.
+        boundary_value = selected_data.min()
+        boundary_is_unique = (
+            np.count_nonzero(row_data == boundary_value)
+            == np.count_nonzero(selected_data == boundary_value)
+        )
+        if boundary_is_unique and np.unique(selected_data).size == selected_data.size:
+            order = np.argsort(-selected_data)
+            local_idx = local_idx[order]
+            return (
+                row_indices[local_idx].astype(np.int32, copy=False),
+                row_data[local_idx].copy(),
+                False,
+            )
+
+    idx, values = _legacy_dense_topk(adjacent_csr, row_index, n_neighbors)
+    return idx, values, True
+
+
+def _compute_topk_expression(adjacent_matrix, expression_matrix, n_neighbors, dtype, progress=True):
+    adjacent_csr = adjacent_matrix.tocsr()
+    n_obs = adjacent_csr.shape[0]
+
+    cost_matrix = np.zeros((n_obs, n_neighbors), dtype=dtype)
+    neighbor_margin_expr = np.zeros(n_neighbors, dtype=dtype)
+    neighbor_idx_matrix = np.zeros((n_obs, n_neighbors), dtype=np.int32)
+
+    if sparse.issparse(expression_matrix):
+        expression_csr = expression_matrix.tocsr()
+        row_expr_mean = np.empty(n_obs, dtype=dtype)
+        for i in range(n_obs):
+            row_expr_mean[i] = np.mean(expression_csr[i].toarray(), axis=1).ravel()[0]
+    else:
+        row_expr_mean = np.mean(np.asarray(expression_matrix), axis=1)
+    row_expr_mean = row_expr_mean.astype(dtype, copy=False)
+
+    dense_fallback_rows = 0
+    iterator = range(n_obs)
+    if progress:
+        iterator = tqdm(iterator, desc="TopK expression")
+    for i in iterator:
+        idx, values, used_dense_fallback = _sparse_exact_topk(adjacent_csr, i, n_neighbors)
+        if idx is None:
+            continue
+        if used_dense_fallback:
+            dense_fallback_rows += 1
+
+        neighbor_margin_expr += row_expr_mean[idx]
+        cost_matrix[i] = values.astype(dtype, copy=False)
+        neighbor_idx_matrix[i] = idx
+
+    return cost_matrix, neighbor_margin_expr, neighbor_idx_matrix, dense_fallback_rows
+
+
 class SpSVC(ApplicationSVC):
     """
     sp-SVC class for application usage.
@@ -73,22 +158,18 @@ class SpSVC(ApplicationSVC):
                 )
                 svc_recon_adata_cell_type.obsp["joint_connectivities"] = adjacent_matrix
 
-                cost_matrix = np.zeros((svc_recon_adata_cell_type.shape[0], self.config.rec_graph_n_neighbors),
-                                       dtype=svc_recon_adata_cell_type.X.dtype)
-                neighbor_margin_expr = np.zeros(self.config.rec_graph_n_neighbors, dtype=svc_recon_adata_cell_type.X.dtype)
-                neighbor_idx_matrix = np.zeros((svc_recon_adata_cell_type.shape[0], self.config.rec_graph_n_neighbors),
-                                               dtype=np.int32)
-                for i in tqdm(range(adjacent_matrix.shape[0]), desc="TopK expression"):
-                    row = adjacent_matrix[i].toarray().ravel()
-                    if np.count_nonzero(row) == 0:
-                        continue
-                    idx = np.argpartition(-row, kth=min(self.config.rec_graph_n_neighbors, row.size) - 1)[
-                          :self.config.rec_graph_n_neighbors]
-                    idx = idx[np.argsort(-row[idx])]
-
-                    neighbor_margin_expr += np.mean(svc_recon_adata_cell_type.X[idx].toarray(), axis=1).ravel()
-                    cost_matrix[i] = row[idx].copy()
-                    neighbor_idx_matrix[i] = idx
+                cost_matrix, neighbor_margin_expr, neighbor_idx_matrix, dense_fallback_rows = _compute_topk_expression(
+                    adjacent_matrix=adjacent_matrix,
+                    expression_matrix=svc_recon_adata_cell_type.X,
+                    n_neighbors=self.config.rec_graph_n_neighbors,
+                    dtype=svc_recon_adata_cell_type.X.dtype,
+                    progress=True,
+                )
+                if dense_fallback_rows:
+                    self.logger.info(
+                        f"TopK expression used dense fallback for {dense_fallback_rows}/"
+                        f"{adjacent_matrix.shape[0]} rows to preserve exact legacy ordering."
+                    )
 
                 mu = np.ravel(svc_recon_adata_cell_type.X.sum(axis=1))
                 nu = neighbor_margin_expr
