@@ -10,7 +10,7 @@ from pathlib import Path
 
 # Use the repository root so that `import revise` works when building locally.
 # The previous value climbed two directories up, escaping the repo and
-# breaking imports like `revise.application.application_svc`.
+# breaking imports from the current `revise` package.
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DOCS_SOURCE = Path(__file__).resolve().parent
 API_OUTPUT = DOCS_SOURCE / "api"
@@ -33,13 +33,22 @@ extensions = [
     "sphinx.ext.napoleon",
     "sphinx.ext.autosummary",
     "sphinx.ext.viewcode",
-    "sphinx_autodoc_typehints",
     "myst_parser",
     "nbsphinx",
 ]
 
 templates_path = ["source/_templates"]
-exclude_patterns: list[str] = []
+exclude_patterns: list[str] = [
+    "_build",
+    "Thumbs.db",
+    ".DS_Store",
+    # Legacy generated stubs are kept in the tree for history, but their
+    # revise.application/revise.benchmark/revise.conf filenames duplicate the
+    # current autosummary pages and should not be read as source documents.
+    "source/api/generated/revise.application.*",
+    "source/api/generated/revise.benchmark.*",
+    "source/api/generated/revise.conf.*",
+]
 
 autodoc_mock_imports = [
     "scanpy", "anndata", "torch", "numpy", "scipy", "pandas",
@@ -80,7 +89,7 @@ napoleon_include_private_with_doc = True
 # -- Options for HTML output -------------------------------------------------
 
 html_theme = "sphinx_rtd_theme"
-html_static_path = ["source/_static"]
+html_static_path = ["source/_static"] if (DOCS_SOURCE / "source" / "_static").exists() else []
 
 # Navigation UX tweaks for Read the Docs theme
 html_theme_options = {
@@ -94,8 +103,6 @@ html_theme_options = {
     "prev_next_buttons_location": "bottom",
     # Show only document titles in the sidebar (hides per-page headings)
     "titles_only": False,
-    # Hide object-level entries (class/method/member headings) from the nav tree
-    "toc_object_entries": False,
 }
 
 

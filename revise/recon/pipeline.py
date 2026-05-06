@@ -111,8 +111,7 @@ class UnifiedReconstructionPipeline:
             ctx.logger.warning("[pipeline] real_st_adata is missing; benchmark evaluation skipped")
             return
 
-        metrics_dir = Path(ctx.run_dir) / "metrics"
-        metrics_dir.mkdir(parents=True, exist_ok=True)
+        benchmark_mode = str(ctx.runtime.get("mode")) == "benchmark"
 
         for key, adata in outputs.items():
             common_index = adata.obs.index.intersection(ctx.real_st_adata.obs.index)
@@ -123,12 +122,17 @@ class UnifiedReconstructionPipeline:
             pred = adata[common_index, :].copy()
             gt = ctx.real_st_adata[common_index, :].copy()
             metrics_df = compute_metric(pred, gt, ctx.logger, adata_process=False, gene_list=None, normalize=True)
-            out_file = metrics_dir / f"{key}_metrics_normalized.csv"
+            if benchmark_mode:
+                out_file = Path(ctx.run_dir) / "metrics_normalized.csv"
+            else:
+                metrics_dir = Path(ctx.run_dir) / "metrics"
+                metrics_dir.mkdir(parents=True, exist_ok=True)
+                out_file = metrics_dir / f"{key}_metrics_normalized.csv"
             metrics_df.to_csv(out_file)
             ctx.quality_metrics[key] = metrics_df
 
-            # Backward-compatible sink in legacy mode.
-            if ctx.legacy_mode:
+            # Backward-compatible sink in legacy mode for non-benchmark runs.
+            if ctx.legacy_mode and not benchmark_mode:
                 metrics_df.to_csv(Path(ctx.run_dir) / "metrics_normalized.csv")
 
         if ctx.svc is not None:
@@ -144,12 +148,18 @@ class UnifiedReconstructionPipeline:
         if not outputs:
             return
 
-        # Canonical artifact sink for unified runs.
-        artifacts_dir = Path(ctx.run_dir) / "artifacts"
-        artifacts_dir.mkdir(parents=True, exist_ok=True)
-        for key, adata in outputs.items():
-            path = artifacts_dir / f"{key}.h5ad"
-            adata.write_h5ad(path)
+        benchmark_mode = str(ctx.runtime.get("mode")) == "benchmark"
+        if not benchmark_mode:
+            # Canonical artifact sink for unified runs.
+            artifacts_dir = Path(ctx.run_dir) / "artifacts"
+            artifacts_dir.mkdir(parents=True, exist_ok=True)
+            for key, adata in outputs.items():
+                path = artifacts_dir / f"{key}.h5ad"
+                adata.write_h5ad(path)
+        elif not ctx.legacy_mode:
+            for key, adata in outputs.items():
+                path = Path(ctx.run_dir) / f"{key}.h5ad"
+                adata.write_h5ad(path)
 
         if ctx.legacy_mode:
             self._emit_legacy_files(ctx, outputs)

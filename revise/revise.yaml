@@ -43,7 +43,7 @@ defaults:
 
   graph:
     method: joint
-    alpha: 0.4
+    alpha: 0.5
     n_neighbors: 10
     exp_neighbors: 10
     spatial_neighbors: 10
@@ -200,6 +200,8 @@ profiles:
     runtime:
       platform: iST
       confounding: segmentation
+    graph:
+      alpha: 0.2
     sc:
       hyperresolution:
         enabled: true
@@ -209,11 +211,14 @@ profiles:
     runtime:
       platform: sST
       confounding: spot_size
+    graph:
+      alpha: 0.2
 
   benchmark_seg:
     runtime:
       platform: sim2real
       confounding: segmentation
+      legacy_mode: true
     benchmark:
       evaluate: true
     graph:
@@ -230,6 +235,7 @@ profiles:
     runtime:
       platform: sim2real
       confounding: bin2cell
+      legacy_mode: true
     benchmark:
       evaluate: true
     graph:
@@ -246,8 +252,11 @@ profiles:
     runtime:
       platform: sim2real
       confounding: batch_effect
+      legacy_mode: true
     benchmark:
       evaluate: true
+    graph:
+      alpha: 0.2
     ot:
       global: {reg: 0.01, reg_m: 0.0001, reg_type: kl}
     io:
@@ -260,8 +269,11 @@ profiles:
     runtime:
       platform: sim2real
       confounding: spot_size
+      legacy_mode: true
     benchmark:
       evaluate: true
+    graph:
+      alpha: 0.2
     ot:
       global: {reg: 0.01, reg_m: 0.0001, reg_type: kl}
     io:
@@ -274,9 +286,11 @@ profiles:
     runtime:
       platform: sim2real
       confounding: gene_panel
+      legacy_mode: true
     benchmark:
       evaluate: true
     graph:
+      alpha: 0.2
       n_neighbors: 15
     ot:
       global: {reg: 0.01, reg_m: 0.0001, reg_type: kl}
@@ -289,9 +303,11 @@ profiles:
     runtime:
       platform: sim2real
       confounding: gene_dropout
+      legacy_mode: true
     benchmark:
       evaluate: true
     graph:
+      alpha: 0.2
       n_neighbors: 15
     ot:
       global: {reg: 0.01, reg_m: 0.0001, reg_type: kl}

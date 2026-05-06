@@ -2,8 +2,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
-import tempfile
 import time
 from dataclasses import asdict
 from dataclasses import dataclass
@@ -11,11 +9,6 @@ from pathlib import Path
 from typing import Dict
 from typing import List
 from typing import Optional
-
-# Keep scanpy/numba/matplotlib cache paths writable in restricted terminals.
-os.environ.setdefault("NUMBA_CACHE_DIR", os.path.join(tempfile.gettempdir(), "numba_cache"))
-os.environ.setdefault("NUMBA_DISABLE_JIT", "1")
-os.environ.setdefault("MPLCONFIGDIR", os.path.join(tempfile.gettempdir(), "mpl_cache"))
 
 from revise.framework import REVISEPipeline
 

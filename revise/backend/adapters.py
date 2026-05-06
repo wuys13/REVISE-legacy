@@ -1,14 +1,8 @@
 from __future__ import annotations
 
 import os
-import tempfile
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Tuple
-
-# Keep numba/matplotlib cache under writable temp dirs for reproducible CLI runs.
-os.environ.setdefault("NUMBA_CACHE_DIR", os.path.join(tempfile.gettempdir(), "numba_cache"))
-os.environ.setdefault("NUMBA_DISABLE_JIT", "1")
-os.environ.setdefault("MPLCONFIGDIR", os.path.join(tempfile.gettempdir(), "mpl_cache"))
 
 import numpy as np
 import pandas as pd
@@ -26,7 +20,7 @@ from revise.config.runner_conf import (
     BenchmarkSrConf,
 )
 from revise.svc import SVC
-from revise.utils import ensure_gseapy_stub
+from revise.utils import benchmark_case_leaf, ensure_gseapy_stub
 
 
 def _cfg_get(config: Dict[str, Any], *path: str, default: Any = None) -> Any:
@@ -262,7 +256,6 @@ def _build_svc(
         "route": ctx.route,
         "stage_trace": list(ctx.stage_trace),
         "legacy_output_keys": sorted(outputs.keys()),
-        "legacy_mode": ctx.legacy_mode,
     }
     if extra_provenance:
         provenance.update(extra_provenance)
@@ -415,7 +408,7 @@ class SpSvcApplicationStrategy(BaseLegacyStrategy):
             rec_graph_exp_neighbor_num=int(_cfg_get(cfg, "graph", "exp_neighbors", default=10)),
             rec_graph_spatial_neighbor_num=int(_cfg_get(cfg, "graph", "spatial_neighbors", default=10)),
             rec_graph_method=str(_cfg_get(cfg, "graph", "method", default="joint")),
-            rec_graph_alpha=float(_cfg_get(cfg, "graph", "alpha", default=0.4)),
+            rec_graph_alpha=float(_cfg_get(cfg, "graph", "alpha", default=0.5)),
             rec_pot_reg=float(_cfg_get(cfg, "ot", "local", "reg", default=0.05)),
             rec_pot_reg_m=float(_cfg_get(cfg, "ot", "local", "reg_m", default=1.0)),
             rec_pot_reg_type=str(_cfg_get(cfg, "ot", "local", "reg_type", default="kl")),
@@ -678,11 +671,12 @@ class SpSvcBenchmarkSegStrategy(BaseLegacyStrategy):
         cfg = ctx.merged_config
         io_cfg = ctx.io
         columns = ctx.columns
+        case_subdir = benchmark_case_leaf(ctx.route_key, io_cfg)
 
         conf = BenchmarkSegConf(
             sample_name=io_cfg["sample_name"],
             raw_data_path=io_cfg["data_root"],
-            result_root_path=str(ctx.run_dir),
+            result_root_path=str(io_cfg["output_root"]),
             cell_type_col=columns["cell_type_col"],
             confidence_col=columns["confidence_col"],
             unknown_key=columns["unknown_key"],
@@ -691,6 +685,7 @@ class SpSvcBenchmarkSegStrategy(BaseLegacyStrategy):
             sc_ref_file=io_cfg["sc_ref_file"],
             seg_method=io_cfg.get("seg_method", "seg_1"),
             annotate_mode=_cfg_get(cfg, "annotate", "mode", default="pot"),
+            case_subdir=case_subdir,
             annotate_pot_reg=float(_cfg_get(cfg, "ot", "global", "reg", default=0.1)),
             annotate_pot_reg_m=float(_cfg_get(cfg, "ot", "global", "reg_m", default=0.0)),
             annotate_pot_reg_type=str(_cfg_get(cfg, "ot", "global", "reg_type", default="entropy")),
@@ -741,11 +736,12 @@ class ScSvcSrBenchmarkStrategy(BaseLegacyStrategy):
         cfg = ctx.merged_config
         io_cfg = ctx.io
         columns = ctx.columns
+        case_subdir = benchmark_case_leaf(ctx.route_key, io_cfg)
 
         conf = BenchmarkSrConf(
             sample_name=io_cfg["sample_name"],
             raw_data_path=io_cfg["data_root"],
-            result_root_path=str(ctx.run_dir),
+            result_root_path=str(io_cfg["output_root"]),
             cell_type_col=columns["cell_type_col"],
             confidence_col=columns["confidence_col"],
             unknown_key=columns["unknown_key"],
@@ -754,6 +750,7 @@ class ScSvcSrBenchmarkStrategy(BaseLegacyStrategy):
             sc_ref_file=io_cfg["sc_ref_file"],
             spot_size=int(io_cfg.get("spot_size", 50)),
             annotate_mode=_cfg_get(cfg, "annotate", "mode", default="pot"),
+            case_subdir=case_subdir,
             annotate_pot_reg=float(_cfg_get(cfg, "ot", "global", "reg", default=0.01)),
             annotate_pot_reg_m=float(_cfg_get(cfg, "ot", "global", "reg_m", default=0.0001)),
             annotate_pot_reg_type=str(_cfg_get(cfg, "ot", "global", "reg_type", default="kl")),
@@ -816,9 +813,8 @@ class ScSvcSrBenchmarkStrategy(BaseLegacyStrategy):
             ctx.legacy_runner.st_adata = noisy_st
             ctx.st_adata = noisy_st
             try:
-                artifacts_dir = Path(ctx.run_dir) / "artifacts"
-                artifacts_dir.mkdir(parents=True, exist_ok=True)
-                noisy_path = artifacts_dir / "st_input_noisy.h5ad"
+                noisy_path = Path(ctx.run_dir) / "st_input_noisy.h5ad"
+                noisy_path.parent.mkdir(parents=True, exist_ok=True)
                 noisy_st.write_h5ad(noisy_path)
                 ctx.artifacts["sr_noise"] = {
                     "enabled": True,
@@ -853,11 +849,12 @@ class ScSvcImputeBenchmarkStrategy(BaseLegacyStrategy):
         cfg = ctx.merged_config
         io_cfg = ctx.io
         columns = ctx.columns
+        case_subdir = benchmark_case_leaf(ctx.route_key, io_cfg)
 
         conf = BenchmarkImputeConf(
             sample_name=io_cfg["sample_name"],
             raw_data_path=io_cfg["data_root"],
-            result_root_path=str(ctx.run_dir),
+            result_root_path=str(io_cfg["output_root"]),
             cell_type_col=columns["cell_type_col"],
             confidence_col=columns["confidence_col"],
             unknown_key=columns["unknown_key"],
@@ -865,6 +862,7 @@ class ScSvcImputeBenchmarkStrategy(BaseLegacyStrategy):
             gt_svc_file=io_cfg["gt_svc_file"],
             sc_ref_file=io_cfg["sc_ref_file"],
             annotate_mode=_cfg_get(cfg, "annotate", "mode", default="pot"),
+            case_subdir=case_subdir,
             prep_min_cells=int(_cfg_get(cfg, "preprocess", "st_min_cells", default=30)),
             prep_min_counts=int(_cfg_get(cfg, "preprocess", "st_min_transcripts", default=60)),
             annotate_pot_reg=float(_cfg_get(cfg, "ot", "global", "reg", default=0.01)),

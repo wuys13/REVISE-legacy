@@ -72,84 +72,106 @@ Install the Python package via pip:
 pip install revise-svc
 ```
 
-If you want to use REVISE for a real ST application, please import these class:
+REVISE now uses a unified configuration-driven entry point. For Python usage,
+import `REVISEPipeline`; for reproducible runs, use the root wrapper scripts.
 
-```bash
-# sp-SVC, usually for hST platforms (e.g., Visium HD)
-from revise.application import SpSVC
+```python
+from revise.framework import REVISEPipeline
 
-# sc-SVC, usually for iST platforms (e.g., Xenium) and sST platforms (e.g., Visium)
-from revise.application import ScSVC
+pipeline = REVISEPipeline(config_path="revise/revise.yaml")
 ```
 
-If you want to use REVISE for benchmark (such as in our Sim2Real-ST benchmark setting), please import these class:
+The two supported run modes are:
 
-```bash
-# For two spa-hetero CFs: segmentation error and bin2cell
-from revise.benchmark import SpSVC
-
-# For two spa-homo CFs: spot size and batch effect
-from revise.benchmark import ScSVCSr
-
-# For two spa-homo CFs: gene panel limitation and dropout
-from revise.benchmark import ScSVCImpute
-```
+- **Application**: reconstruct SVC outputs for real ST data with
+  `application_sp_SVC_recon.py` or `application_sc_SVC_recon.py`.
+- **Benchmark**: run Sim2Real-ST benchmark cases with `benchmark_main.py`,
+  which reports PCC, SSIM, and MSE in `metrics_normalized.csv`.
 
 ## Example
 
-### Run benchmark settings (sp-SVC)
-Please make sure that you have downloaded Sim2Real-ST benchmark datasets from [Zenodo](https://zenodo.org/records/17705737).
-```python
-import scanpy as sc
-import revise.benchmark as benchmark
-from revise.benchmark import SpSVC
-from revise.conf import BenchmarkSegConf
+### Run benchmark settings
 
-# Initialize the config class for sp-SVC, check the detailed API at https://revise-svc.readthedocs.io/en/latest/source/api/generated/revise.conf.application_sp_conf.ApplicationSpConf.html
-config = BenchmarkSegConf(
-    sample_name=YOUR_OWN_SAMPLE_NAME,
-    annotate_mode="pot",
-    raw_data_path=YOUR_OWN_DATA_PATH,
-    result_root_path=YOUR_OWN_RESULT_PATH,
-    cell_type_col="Level1",
-    confidence_col="Confidence",
-    unknown_key="Unknown",
-    st_file=YOUR_OWN_ST_FILE,
-    gt_svc_file=YOUR_OWN_GT_SVC_FILE,
-    sc_ref_file=YOUR_OWN_SC_REF_FILE,
-    seg_method="seg_1",
+Please make sure that you have downloaded Sim2Real-ST benchmark datasets from
+[Zenodo](https://zenodo.org/records/17705737).
+
+```bash
+python benchmark_main.py \
+  --cf segmentation \
+  --raw_data_path raw_data/Sim2Real-ST \
+  --sample_name P2CRC/cut_part1 \
+  --task segmentation \
+  --save_path output/benchmark
+```
+
+The `--cf` argument supports `segmentation`, `bin2cell`, `batch_effect`,
+`spot_size`, `gene_panel`, and `gene_dropout`.
+
+Equivalent Python usage:
+
+```python
+from revise.framework import REVISEPipeline
+
+pipeline = REVISEPipeline(config_path="revise/revise.yaml")
+svc = pipeline.run(
+    profile="benchmark_seg",
+    runtime_overrides={"platform": "sim2real", "confounding": "segmentation"},
+    io_overrides={
+        "data_root": "raw_data/Sim2Real-ST/segmentation",
+        "output_root": "output/benchmark",
+        "sample_name": "P2CRC/cut_part1",
+        "st_file": "xenium_spot.h5ad",
+        "gt_svc_file": "selected_xenium.h5ad",
+        "sc_ref_file": "real_sc_ref.h5ad",
+        "seg_method": "seg_1",
+    },
 )
-adata_st = sc.read_h5ad(config.st_file_path)
-adata_gt_svc = sc.read_h5ad(config.gt_svc_file_path)
-adata_sc_ref = sc.read_h5ad(config.sc_ref_file_path)
-svc = SpSVC(adata_st, adata_sc_ref, config, adata_gt_svc, None)
-benchmark.main(svc)
 ```
 
 ### Run application settings
 
+For hST application data such as Visium HD:
+
+```bash
+python application_sp_SVC_recon.py \
+  --raw_data_path raw_data/Real_application \
+  --sample_name P1CRC \
+  --st_file HD.h5ad \
+  --sc_ref_file adata_sc_all_reanno.h5ad \
+  --save_path output/sp_SVC_case
+```
+
+For iST application data such as Xenium:
+
+```bash
+python application_sc_SVC_recon.py \
+  --sample_name P2CRC \
+  --data_type Xenium \
+  --raw_data_path raw_data/Real_application \
+  --sc_ref_file adata_sc_all_reanno.h5ad \
+  --select_ct T \
+  --save_path output/sc_SVC_case
+```
+
+Equivalent Python usage:
+
 ```python
-import scanpy as sc
-from revise.application import SpSVC
-from revise.conf import ApplicationSpConf
+from revise.framework import REVISEPipeline
 
-config = ApplicationSpConf(
-    sample_name=YOUR_OWN_SAMPLE_NAME,
-    annotate_mode="pot",
-    raw_data_path=YOUR_OWN_DATA_PATH,
-    result_root_path=YOUR_OWN_RESULT_PATH,
-    cell_type_col="Level1",
-    confidence_col="Confidence",
-    unknown_key="Unknown",
-    st_file=YOUR_OWN_ST_FILE,
-    sc_ref_file=YOUR_OWN_SC_REF_FILE,
+pipeline = REVISEPipeline(config_path="revise/revise.yaml")
+svc = pipeline.run(
+    profile="application_sc",
+    runtime_overrides={"platform": "iST", "confounding": "segmentation"},
+    io_overrides={
+        "data_root": "raw_data/Real_application",
+        "output_root": "output/sc_SVC_case",
+        "sample_name": "P2CRC",
+        "st_file": "Xenium.h5ad",
+        "sc_ref_file": "adata_sc_all_reanno.h5ad",
+        "patient_key": "Patient",
+    },
+    set_overrides=["sc.select_ct=T"],
 )
-
-adata_st = sc.read_h5ad(config.st_file_path)
-adata_sc_ref = sc.read_h5ad(config.sc_ref_file_path)
-svc = SpSVC(adata_st, adata_sc_ref, config=config, logger=None)
-svc.global_anchoring()
-svc.local_refinement()
 ```
 
 ## Reproducibility
@@ -173,23 +195,18 @@ bash benchmark_main.sh
 
 ## Repository Layout
 
-- `revise/application`: SVC workflows for real datasets.
-- `revise/benchmark`: SVC variants for benchmarking studies.
-- `revise/methods`: Algorithm implementations and model components.
-- `revise/tools`: Distance metrics, logging helpers, and general utilities.
-- `conf`: Example configurations and experiment parameters.
+- `revise/framework.py`: public `REVISEPipeline` entry point.
+- `revise/revise.yaml`: unified routing and default configuration.
+- `revise/recon/`: pipeline context and lifecycle orchestration.
+- `revise/backend/`: strategy adapters, registries, kernels, and low-level ops.
+- `revise/config/`: config loader and internal runner configuration contracts.
+- `revise/analysis/`: reusable benchmark and application analysis helpers.
 
-Python package `revise-svc` provides SVC interfaces through configuration files. All SVC classes inherit from `BaseSVC`, which defines the initialization process and two abstract methods: `global_anchoring` and `local_refinement` methods. 
-`BaseSVCAnchor` extends `BaseSVC` and implements the shared `global_anchoring` method used by all SVCs. 
-SVCs are organized into two categories:
-- **Benchmark**: Includes `SpSVC`, `ScSVCImpute`, and `ScSVCSr`.
-- **Application**: Includes `SpSVC` and `ScSVC`.
-
-Each SVC targets specific tasks:
-- `SpSVC`: Handles spatial segmentation and bin2cell confounding factors.
-- `ScSVC`: Handles gene panel limitation and dropout.
-- `ScSVCSr`: Handles batch effect and spot size variation.
-Each SVC has a corresponding configuration file (Conf). All configurable parameters are documented on the project website.
+`REVISEPipeline.run()` resolves a profile plus runtime and IO overrides, then
+routes to the correct backend strategy. The package keeps legacy-style runner
+classes under `revise/backend/runners/` for compatibility with notebooks and
+parity checks, but new code should prefer `REVISEPipeline` or the root wrapper
+scripts.
 
 ![REVISE Workflow](png/revise-svc.png)
 

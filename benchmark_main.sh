@@ -6,10 +6,14 @@ set -euo pipefail
 cfs=(segmentation bin2cell batch_effect spot_size gene_panel gene_dropout)
 
 raw_data_path="${RAW_DATA_PATH:-./raw_data/Sim2Real-ST}"
-save_path="${SAVE_PATH:-results_unified/benchmark_cases}"
+run_stamp="$(date +%Y%m%d_%H%M%S)"
+save_path="${SAVE_PATH:-results_unified/benchmark_runs/${run_stamp}}"
 sample_patient="${SAMPLE_PATIENT:-P2CRC}"
 sample_parts=(${SAMPLE_PARTS:-part1})
 config_path="${CONFIG_PATH:-revise/revise.yaml}"
+
+mkdir -p "${save_path}"
+echo "Benchmark output root: ${save_path}"
 
 for sample_part in "${sample_parts[@]}"; do
     sample_name="${sample_patient}/cut_${sample_part}"

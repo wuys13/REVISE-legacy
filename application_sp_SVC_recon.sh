@@ -2,7 +2,7 @@
 set -euo pipefail
 
 raw_data_path="${RAW_DATA_PATH:-./raw_data/Real_application}"
-save_path="${SAVE_PATH:-results_unified/application_sp_SVC_case}"
+save_path="${SAVE_PATH:-output/sp_SVC_case}"
 config_path="${CONFIG_PATH:-revise/revise.yaml}"
 sample_patients=(${SAMPLE_PATIENTS:-P1CRC})
 data_type="${DATA_TYPE:-HD}"
@@ -17,7 +17,6 @@ for sample_patient in "${sample_patients[@]}"; do
         --st_file "${data_type}.h5ad" \
         --sc_ref_file "adata_sc_all_reanno.h5ad" \
         --save_path "${save_path}" \
-        --legacy_mode \
         > "0_records/${sample_patient}_application/sp_SVC.log" 2>&1 &
 done
 

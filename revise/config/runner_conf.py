@@ -181,6 +181,7 @@ class BenchmarkSegConf(BaseConf):
     sc_ref_file: str
     seg_method: str
     annotate_mode: str
+    case_subdir: Optional[str] = None
 
     # annotate parameters
     annotate_pot_reg: float = 0.1
@@ -208,7 +209,8 @@ class BenchmarkSegConf(BaseConf):
 
     @property
     def result_dir(self):
-        return os.path.join(self.result_root_path, self.sample_name, self.seg_method)
+        leaf = self.case_subdir or self.seg_method
+        return os.path.join(self.result_root_path, self.sample_name, leaf)
 
     @property
     def st_file_path(self):
@@ -230,6 +232,7 @@ class BenchmarkSrConf(BaseConf):
     sc_ref_file: str
     spot_size: int
     annotate_mode: str
+    case_subdir: Optional[str] = None
 
     # annotate parameters
     annotate_pot_reg: float = 0.01
@@ -261,7 +264,8 @@ class BenchmarkSrConf(BaseConf):
 
     @property
     def result_dir(self):
-        return os.path.join(self.result_root_path, self.sample_name, f"spot_{self.spot_size}")
+        leaf = self.case_subdir or f"spot_{self.spot_size}"
+        return os.path.join(self.result_root_path, self.sample_name, leaf)
 
     @property
     def st_file_path(self):
@@ -286,6 +290,7 @@ class BenchmarkImputeConf(BaseConf):
     gt_svc_file: str
     sc_ref_file: str
     annotate_mode: str
+    case_subdir: Optional[str] = None
 
     # preprocess parameters
     prep_min_cells: int = 30
@@ -315,6 +320,8 @@ class BenchmarkImputeConf(BaseConf):
 
     @property
     def result_dir(self):
+        if self.case_subdir:
+            return os.path.join(self.result_root_path, self.sample_name, self.case_subdir)
         return os.path.join(self.result_root_path, self.sample_name)
 
     @property

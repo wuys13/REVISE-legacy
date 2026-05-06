@@ -1,24 +1,10 @@
-﻿revise.application.ScSVC
-========================
+revise.backend.runners.sc_svc_application.ScSVC
+===============================================
 
-.. currentmodule:: revise.application
+sc-SVC application compatibility runner.
+
+.. currentmodule:: revise.backend.runners.sc_svc_application
 
 .. autoclass:: ScSVC
 
-   
    .. automethod:: __init__
-
-   
-   .. rubric:: Methods
-
-   .. autosummary::
-   
-      ~ScSVC.__init__
-      ~ScSVC.global_anchoring
-      ~ScSVC.local_refinement
-   
-   
-
-   
-   
-   

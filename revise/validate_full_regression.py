@@ -423,8 +423,7 @@ def _resolve_gene_compare_cache(
         return None
 
     root = Path("results_unified")
-    pattern = f"**/sim2real__{cf}/*/{sample_name}/compare_in_vs_all_panel_moranI.csv"
-    candidates = [p for p in root.glob(pattern) if _matches_expected(p)]
+    candidates = [p for p in root.rglob("compare_in_vs_all_panel_moranI.csv") if _matches_expected(p)]
     if not candidates:
         return None
     candidates.sort(key=lambda p: p.stat().st_mtime, reverse=True)

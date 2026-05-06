@@ -1,24 +1,10 @@
-﻿revise.benchmark.ScSVCSr
-========================
+revise.backend.runners.sc_svc_sr_benchmark.ScSVCSr
+==================================================
 
-.. currentmodule:: revise.benchmark
+sc-SVC spot-size and batch-effect benchmark runner.
+
+.. currentmodule:: revise.backend.runners.sc_svc_sr_benchmark
 
 .. autoclass:: ScSVCSr
 
-   
    .. automethod:: __init__
-
-   
-   .. rubric:: Methods
-
-   .. autosummary::
-   
-      ~ScSVCSr.__init__
-      ~ScSVCSr.global_anchoring
-      ~ScSVCSr.local_refinement
-   
-   
-
-   
-   
-   

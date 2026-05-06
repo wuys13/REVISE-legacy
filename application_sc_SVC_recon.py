@@ -3,14 +3,9 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
-import tempfile
+import shutil
+from pathlib import Path
 from typing import List
-
-# Keep scientific stack cache writable in restricted environments.
-os.environ.setdefault("NUMBA_CACHE_DIR", os.path.join(tempfile.gettempdir(), "numba_cache"))
-os.environ.setdefault("NUMBA_DISABLE_JIT", "1")
-os.environ.setdefault("MPLCONFIGDIR", os.path.join(tempfile.gettempdir(), "mpl_cache"))
 
 from revise.framework import REVISEPipeline
 
@@ -33,7 +28,7 @@ def get_args() -> argparse.Namespace:
     parser.add_argument("--raw_data_path", required=True, help="Directory containing input h5ad files")
     parser.add_argument(
         "--save_path",
-        default="results_unified/application_sc_SVC_case",
+        default="output/sc_SVC_case",
         help="Unified output root directory",
     )
     parser.add_argument("--sc_ref_file", required=True, help="sc reference h5ad filename")
@@ -87,6 +82,46 @@ def _build_set_overrides(args: argparse.Namespace) -> List[str]:
     return set_overrides
 
 
+def _first_existing(paths: List[Path], label: str) -> Path:
+    for path in paths:
+        if path.exists():
+            return path
+    searched = ", ".join(str(path) for path in paths)
+    raise FileNotFoundError(f"{label} output was not found; searched: {searched}")
+
+
+def _publish_notebook_outputs(args: argparse.Namespace, run_dir: str | None) -> dict[str, str]:
+    if not run_dir:
+        raise RuntimeError("pipeline finished without a run_dir")
+
+    run_path = Path(run_dir)
+    expr_src = _first_existing(
+        [
+            run_path / "sc_SVC_expr.h5ad",
+            run_path / "artifacts" / "sc_svc_expr.h5ad",
+        ],
+        "sc-SVC expression",
+    )
+    spatial_src = _first_existing(
+        [
+            run_path / "sc_SVC_spatial.h5ad",
+            run_path / "artifacts" / "sc_svc_spatial.h5ad",
+        ],
+        "sc-SVC spatial",
+    )
+
+    dst_dir = Path(args.save_path) / f"{args.sample_name}_{args.data_type}" / args.select_ct
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    expr_dst = dst_dir / "sc_SVC_expr.h5ad"
+    spatial_dst = dst_dir / "sc_SVC_spatial.h5ad"
+    shutil.copy2(expr_src, expr_dst)
+    shutil.copy2(spatial_src, spatial_dst)
+    return {
+        "sc_SVC_expr": str(expr_dst),
+        "sc_SVC_spatial": str(spatial_dst),
+    }
+
+
 def main(args: argparse.Namespace) -> None:
     if (
         args.annotate_pot_reg != 0.1
@@ -122,6 +157,7 @@ def main(args: argparse.Namespace) -> None:
     )
     summary = svc.summary()
     summary["run_dir"] = svc.provenance.get("run_dir")
+    summary["notebook_outputs"] = _publish_notebook_outputs(args, summary["run_dir"])
     print(json.dumps(summary, indent=2, ensure_ascii=False))
 
 

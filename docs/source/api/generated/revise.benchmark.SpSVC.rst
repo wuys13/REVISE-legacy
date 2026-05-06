@@ -1,24 +1,10 @@
-﻿revise.benchmark.SpSVC
-======================
+revise.backend.runners.sp_svc_benchmark.SpSVC
+=============================================
 
-.. currentmodule:: revise.benchmark
+sp-SVC benchmark compatibility runner.
+
+.. currentmodule:: revise.backend.runners.sp_svc_benchmark
 
 .. autoclass:: SpSVC
 
-   
    .. automethod:: __init__
-
-   
-   .. rubric:: Methods
-
-   .. autosummary::
-   
-      ~SpSVC.__init__
-      ~SpSVC.global_anchoring
-      ~SpSVC.local_refinement
-   
-   
-
-   
-   
-   

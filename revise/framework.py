@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 from pathlib import Path
 from typing import Any, Dict, Iterable, Optional
 
@@ -14,6 +15,7 @@ from revise.recon.context import PipelineContext
 from revise.recon.pipeline import UnifiedReconstructionPipeline
 from revise.svc import SVC
 from revise.utils import (
+    build_task_dir,
     build_run_dir,
     build_run_logger,
     collect_package_versions,
@@ -65,13 +67,25 @@ class REVISEPipeline:
         route_key = f"{runtime['platform']}:{runtime['confounding']}"
         output_root = merged_config["io"]["output_root"]
         sample_name = merged_config["io"]["sample_name"]
-        # Run directories are timestamped so every execution is reproducible
-        # and does not overwrite previous artifacts.
-        run_dir = build_run_dir(output_root=output_root, sample_name=sample_name, route_key=route_key)
+        log_dir = build_task_dir(
+            output_root=output_root,
+            sample_name=sample_name,
+            route_key=route_key,
+            io_cfg=merged_config["io"],
+        )
+        run_dir = build_run_dir(
+            output_root=output_root,
+            sample_name=sample_name,
+            route_key=route_key,
+            io_cfg=merged_config["io"],
+        )
 
+        logger_name = f"REVISEUnified::{sample_name}::{route_key}"
+        if log_dir == run_dir:
+            logger_name = f"{logger_name}::{Path(run_dir).name}"
         logger = build_run_logger(
-            run_name=f"REVISEUnified::{sample_name}::{route_key}",
-            run_dir=run_dir,
+            run_name=logger_name,
+            run_dir=log_dir,
         )
         logger.info("[framework] start unified run route=%s strategy=%s", route_key, runtime["strategy"])
 
@@ -128,13 +142,14 @@ class REVISEPipeline:
         return svc
 
     def _write_initial_metadata(self, ctx: PipelineContext) -> None:
-        write_json(Path(ctx.run_dir) / "merged_config.json", ctx.merged_config)
+        write_json(Path(ctx.run_dir) / "merged_config.json", self._export_merged_config(ctx))
 
     def _write_final_metadata(self, ctx: PipelineContext) -> None:
         legacy_conf = ctx.legacy_config
         st_file = getattr(legacy_conf, "st_file_path", None)
         sc_file = getattr(legacy_conf, "sc_ref_file_path", None)
         gt_file = getattr(legacy_conf, "gt_svc_file_path", None)
+        exported_config = self._export_merged_config(ctx)
 
         provenance = {
             "config_path": ctx.config_path,
@@ -142,7 +157,7 @@ class REVISEPipeline:
             "route": ctx.route,
             "route_key": ctx.route_key,
             "run_dir": str(ctx.run_dir),
-            "config_hash": hash_jsonable(ctx.merged_config),
+            "config_hash": hash_jsonable(exported_config),
             "data_fingerprint": fingerprint_paths([st_file, sc_file, gt_file]),
             "packages": collect_package_versions(
                 [
@@ -158,7 +173,6 @@ class REVISEPipeline:
             ),
             "stage_trace": list(ctx.stage_trace),
             "quality_metric_keys": sorted(ctx.quality_metrics.keys()),
-            "legacy_mode": ctx.legacy_mode,
             "svc_summary": ctx.svc.summary() if ctx.svc else {},
         }
 
@@ -166,6 +180,13 @@ class REVISEPipeline:
             ctx.svc.provenance.update(provenance)
 
         write_json(Path(ctx.run_dir) / "provenance.json", provenance)
+
+    def _export_merged_config(self, ctx: PipelineContext) -> Dict[str, Any]:
+        exported = copy.deepcopy(ctx.merged_config)
+        runtime = exported.get("runtime")
+        if isinstance(runtime, dict):
+            runtime.pop("legacy_mode", None)
+        return exported
 
     def _resolve_runtime_plugins(self, merged_config: Dict[str, Any]) -> Dict[str, Any]:
         """Resolve platform/CF/OT plugins before strategy instantiation."""

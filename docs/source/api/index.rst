@@ -1,70 +1,73 @@
 API
 ===
 
-If you want to use REVISE for a real ST application, please import these class::
+The stable public entry point is ``REVISEPipeline``. It resolves
+``revise/revise.yaml`` profiles, applies runtime and IO overrides, and routes
+each run to the appropriate backend strategy.
 
-    # sp-SVC, usually for hST platforms (e.g., Visium HD)
-    from revise.application import SpSVC
-    # sc-SVC, usually for iST platforms (e.g., Xenium) and sST platforms (e.g., Visium)
-    from revise.application import ScSVC
+.. code-block:: python
 
-If you want to use REVISE for benchmark (such as in our Sim2Real-ST benchmark setting), please import these class::
+    from revise.framework import REVISEPipeline
 
-    # For two spa-hetero CFs: segmentation error and bin2cell
-    from revise.benchmark import SpSVC
-    # For two spa-homo CFs: spot size and batch effect
-    from revise.benchmark import ScSVCSr
-    # For two spa-homo CFs: gene panel limitation and dropout
-    from revise.benchmark import ScSVCImpute
-
-Conf implementations mirror the SVCs one-to-one both in application and benchmark::
-
-    from revise.conf import (
-        ApplicationSpConf,
-        ApplicationScConf,
-        BenchmarkSrConf,
-        BenchmarkSegConf,
-        BenchmarkImputeConf,
+    pipeline = REVISEPipeline(config_path="revise/revise.yaml")
+    svc = pipeline.run(
+        profile="application_sc",
+        runtime_overrides={"platform": "iST", "confounding": "segmentation"},
+        io_overrides={
+            "data_root": "raw_data/Real_application",
+            "output_root": "output/sc_SVC_case",
+            "sample_name": "P2CRC",
+            "st_file": "Xenium.h5ad",
+            "sc_ref_file": "adata_sc_all_reanno.h5ad",
+        },
+        set_overrides=["sc.select_ct=T"],
     )
 
-Application
-~~~~~~~~~~~
+Pipeline
+~~~~~~~~
 
 .. autosummary::
     :toctree: generated
     :nosignatures:
 
-    revise.application.SpSVC
-    revise.application.ScSVC
+    revise.framework.REVISEPipeline
+    revise.recon.context.PipelineContext
+    revise.recon.pipeline.UnifiedReconstructionPipeline
+    revise.svc.SVC
 
-Benchmark
-~~~~~~~~~
-
-.. autosummary::
-    :toctree: generated
-    :nosignatures:
-
-    revise.benchmark.SpSVC
-    revise.benchmark.ScSVCSr
-    revise.benchmark.ScSVCImpute
-
-Conf
+Configuration
 ~~~~~~~~~~~~~
 
+``revise/revise.yaml`` is the external configuration and routing surface.
+``revise.config.runner_conf`` contains internal runner contracts used by
+backend adapters and compatibility notebooks.
+
 .. autosummary::
     :toctree: generated
     :nosignatures:
 
-    revise.conf.ApplicationSpConf
-    revise.conf.ApplicationScConf
-    revise.conf.BenchmarkSrConf
-    revise.conf.BenchmarkSegConf
-    revise.conf.BenchmarkImputeConf
+    revise.config.runner_conf.ApplicationSpConf
+    revise.config.runner_conf.ApplicationScConf
+    revise.config.runner_conf.ApplicationScSrConf
+    revise.config.runner_conf.BenchmarkSrConf
+    revise.config.runner_conf.BenchmarkSegConf
+    revise.config.runner_conf.BenchmarkImputeConf
 
-.. toctree::
-   :caption: API
-   :maxdepth: 2
+Backend Compatibility Runners
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-   application/index
-   benchmark/index
-   conf/index
+These classes are kept for notebooks, parity checks, and low-level debugging.
+New application and benchmark code should prefer ``REVISEPipeline`` or the
+root wrapper scripts.
+
+.. autosummary::
+    :toctree: generated
+    :nosignatures:
+
+    revise.backend.runners.sp_svc_application.SpSVC
+    revise.backend.runners.sc_svc_application.ScSVC
+    revise.backend.runners.sc_svc_sr_application.ScSVCSr
+    revise.backend.runners.sp_svc_benchmark.SpSVC
+    revise.backend.runners.sc_svc_sr_benchmark.ScSVCSr
+    revise.backend.runners.sc_svc_impute_benchmark.ScSVCImpute
+

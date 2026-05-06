@@ -41,8 +41,7 @@ dependencies = [
   "igraph",
   "leidenalg",
   "scikit-misc",
-  "gseapy",
-  "shapely>=2.1.2"
+  "gseapy"
 ]
 
 [project.optional-dependencies]

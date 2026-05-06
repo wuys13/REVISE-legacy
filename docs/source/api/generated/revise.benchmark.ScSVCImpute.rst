@@ -1,25 +1,10 @@
-﻿revise.benchmark.ScSVCImpute
-============================
+revise.backend.runners.sc_svc_impute_benchmark.ScSVCImpute
+==========================================================
 
-.. currentmodule:: revise.benchmark
+sc-SVC gene-panel and dropout benchmark runner.
+
+.. currentmodule:: revise.backend.runners.sc_svc_impute_benchmark
 
 .. autoclass:: ScSVCImpute
 
-   
    .. automethod:: __init__
-
-   
-   .. rubric:: Methods
-
-   .. autosummary::
-   
-      ~ScSVCImpute.__init__
-      ~ScSVCImpute.global_anchoring
-      ~ScSVCImpute.local_impute
-      ~ScSVCImpute.local_refinement
-   
-   
-
-   
-   
-   

@@ -4,13 +4,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import tempfile
+from pathlib import Path
 from typing import Dict, List
-
-# Keep scientific stack cache writable in restricted environments.
-os.environ.setdefault("NUMBA_CACHE_DIR", os.path.join(tempfile.gettempdir(), "numba_cache"))
-os.environ.setdefault("NUMBA_DISABLE_JIT", "1")
-os.environ.setdefault("MPLCONFIGDIR", os.path.join(tempfile.gettempdir(), "mpl_cache"))
 
 from revise.framework import REVISEPipeline
 from revise.utils import set_global_seed
@@ -48,9 +43,6 @@ def get_args() -> argparse.Namespace:
         default=None,
         help="Seed once for the whole script (`process`) or reset per case (`run`)",
     )
-    parser.set_defaults(legacy_mode=True)
-    parser.add_argument("--legacy_mode", dest="legacy_mode", action="store_true", help="Enable legacy-compatible outputs")
-    parser.add_argument("--no-legacy_mode", dest="legacy_mode", action="store_false", help="Disable legacy-compatible outputs")
     return parser.parse_args()
 
 
@@ -60,14 +52,12 @@ def _run_case(
     profile: str,
     confounding: str,
     io_overrides: Dict[str, object],
-    legacy_mode: bool,
     runtime_seed: int | None,
 ) -> Dict[str, object]:
     try:
         runtime_cfg = {
             "platform": "sim2real",
             "confounding": confounding,
-            "legacy_mode": legacy_mode,
         }
         set_overrides: List[str] = []
         if runtime_seed is None:
@@ -122,11 +112,38 @@ def _append_result(results: List[Dict[str, object]], tag: str, run_result: Dict[
     print(f"[{status}] {tag} -> {run_result.get('run_dir') or run_result.get('error')}")
 
 
+def _discover_spot_sizes(*, data_root: str, sample_name: str, st_file: str) -> List[int]:
+    sample_root = Path(data_root) / sample_name
+    sizes: List[int] = []
+    for spot_dir in sorted(sample_root.glob("spot_*")):
+        if not spot_dir.is_dir():
+            continue
+        suffix = spot_dir.name.removeprefix("spot_")
+        if not suffix.isdigit():
+            continue
+        if (spot_dir / st_file).exists():
+            sizes.append(int(suffix))
+    return sorted(set(sizes)) or list(SPOT_SIZES)
+
+
+def _batch_spec(batch_num: int) -> tuple[str, str]:
+    if batch_num == 1:
+        return "selected_xenium.h5ad", "selected_xenium.h5ad"
+    if batch_num == 2:
+        return "selected_xenium.h5ad", "real_sc_ref_part.h5ad"
+    if batch_num == 3:
+        return "selected_xenium.h5ad", "real_sc_ref_all.h5ad"
+    if batch_num == 4:
+        return "selected_xenium.h5ad", "real_sc_ref_others.h5ad"
+    raise NotImplementedError(f"batch_num {batch_num} not implemented")
+
+
 def _resolve_seed_scope(args: argparse.Namespace) -> str:
     if args.seed_scope is not None:
         return args.seed_scope
-    # Legacy wrapper parity: old scripts do not reset RNG between cases.
-    return "process" if args.legacy_mode else "run"
+    # Keep benchmark wrapper parity: seed once for the full script unless the
+    # caller explicitly requests per-run reseeding.
+    return "process"
 
 
 def main(args: argparse.Namespace) -> None:
@@ -157,7 +174,6 @@ def main(args: argparse.Namespace) -> None:
                 profile="benchmark_seg",
                 confounding="segmentation",
                 io_overrides=io_cfg,
-                legacy_mode=args.legacy_mode,
                 runtime_seed=runtime_seed,
             )
             _append_result(results, f"segmentation:{seg_method}", run_result)
@@ -181,47 +197,37 @@ def main(args: argparse.Namespace) -> None:
                 profile="benchmark_bin2cell",
                 confounding="bin2cell",
                 io_overrides=io_cfg,
-                legacy_mode=args.legacy_mode,
                 runtime_seed=runtime_seed,
             )
             _append_result(results, f"bin2cell:{seg_method}", run_result)
 
     elif args.cf == "batch_effect":
-        spot_size = 50
-        for batch_num in BATCH_NUMS:
-            if batch_num == 1:
-                gt_svc_file = "selected_xenium.h5ad"
-                sc_ref_file = "selected_xenium.h5ad"
-            elif batch_num == 2:
-                gt_svc_file = "selected_xenium.h5ad"
-                sc_ref_file = "real_sc_ref_part.h5ad"
-            elif batch_num == 3:
-                gt_svc_file = "selected_xenium.h5ad"
-                sc_ref_file = "real_sc_ref_all.h5ad"
-            elif batch_num == 4:
-                gt_svc_file = "selected_xenium.h5ad"
-                sc_ref_file = "real_sc_ref_others.h5ad"
-            else:  # pragma: no cover
-                raise NotImplementedError(f"batch_num {batch_num} not implemented")
-
-            io_cfg = dict(base_io)
-            io_cfg.update(
-                {
-                    "st_file": "xenium_spot.h5ad",
-                    "gt_svc_file": gt_svc_file,
-                    "sc_ref_file": sc_ref_file,
-                    "spot_size": spot_size,
-                }
-            )
-            run_result = _run_case(
-                pipeline,
-                profile="benchmark_sr_batch",
-                confounding="batch_effect",
-                io_overrides=io_cfg,
-                legacy_mode=args.legacy_mode,
-                runtime_seed=runtime_seed,
-            )
-            _append_result(results, f"batch_effect:{spot_size}_{batch_num}", run_result)
+        st_file = args.st_file or "xenium_spot.h5ad"
+        spot_sizes = _discover_spot_sizes(
+            data_root=str(base_io["data_root"]),
+            sample_name=args.sample_name,
+            st_file=st_file,
+        )
+        for spot_size in spot_sizes:
+            for batch_num in BATCH_NUMS:
+                gt_svc_file, sc_ref_file = _batch_spec(batch_num)
+                io_cfg = dict(base_io)
+                io_cfg.update(
+                    {
+                        "st_file": st_file,
+                        "gt_svc_file": gt_svc_file,
+                        "sc_ref_file": sc_ref_file,
+                        "spot_size": spot_size,
+                    }
+                )
+                run_result = _run_case(
+                    pipeline,
+                    profile="benchmark_sr_batch",
+                    confounding="batch_effect",
+                    io_overrides=io_cfg,
+                    runtime_seed=runtime_seed,
+                )
+                _append_result(results, f"batch_effect:{spot_size}_{batch_num}", run_result)
 
     elif args.cf == "spot_size":
         batch_num = 3
@@ -242,7 +248,6 @@ def main(args: argparse.Namespace) -> None:
                 profile="benchmark_sr_spot_size",
                 confounding="spot_size",
                 io_overrides=io_cfg,
-                legacy_mode=args.legacy_mode,
                 runtime_seed=runtime_seed,
             )
             _append_result(results, f"spot_size:{spot_size}_{batch_num}", run_result)
@@ -261,7 +266,6 @@ def main(args: argparse.Namespace) -> None:
             profile="benchmark_impute_panel",
             confounding="gene_panel",
             io_overrides=io_cfg,
-            legacy_mode=args.legacy_mode,
             runtime_seed=runtime_seed,
         )
         _append_result(results, "gene_panel", run_result)
@@ -280,7 +284,6 @@ def main(args: argparse.Namespace) -> None:
             profile="benchmark_impute_dropout",
             confounding="gene_dropout",
             io_overrides=io_cfg,
-            legacy_mode=args.legacy_mode,
             runtime_seed=runtime_seed,
         )
         _append_result(results, "gene_dropout", run_result)

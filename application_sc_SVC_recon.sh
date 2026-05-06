@@ -5,7 +5,7 @@ raw_data_path="${RAW_DATA_PATH:-./raw_data/Real_application}"
 sample_name="${SAMPLE_NAME:-P2CRC}"
 data_type="${DATA_TYPE:-Xenium}"
 sc_ref_file="${SC_REF_FILE:-adata_sc_all_reanno.h5ad}"
-save_path="${SAVE_PATH:-results_unified/application_sc_SVC_case}"
+save_path="${SAVE_PATH:-output/sc_SVC_case}"
 config_path="${CONFIG_PATH:-revise/revise.yaml}"
 
 # Selected resolution for the target cell type.
