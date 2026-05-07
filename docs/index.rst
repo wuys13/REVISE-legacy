@@ -1,19 +1,16 @@
 REVISE
 ======
 
-REVISE (REconstruction via Vision-integrated Spatial Estimation) is a unified
-framework for reconstructing **Spatially-inferred Virtual Cells (SVCs)** by
-integrating spatial transcriptomics (ST) data, histological imaging, and
-matched single-cell RNA-seq references.
+REVISE (REconstruction via Vision-integrated Spatial Estimation) reconstructs
+**Spatially-inferred Virtual Cells (SVCs)** from spatial transcriptomics data by
+integrating ST measurements, histological images, and matched single-cell RNA-seq
+references.
 
-Visit our `documentation <https://revise-svc.readthedocs.io/en/latest/>`_ for
-installation, tutorials, examples and more. Download Sim2Real-ST benchmark,
-generated results and real application data from
-`Zenodo <https://zenodo.org/records/17705737>`_ and place them in
-``raw_data`` to reproduce our results.
+Resources:
 
-Logo Assets
------------
+- Package: `revise-svc on PyPI <https://pypi.org/project/revise-svc/>`_
+- Code: `GitHub repository <https://github.com/wuys13/REVISE>`_
+- Data and reproduced results: `Zenodo <https://zenodo.org/records/17705737>`_
 
 .. list-table::
    :widths: 1 1 1
@@ -22,28 +19,47 @@ Logo Assets
 
    * - .. image:: ../logo/REVISE.png
          :alt: REVISE logo
-         :height: 240px
+         :height: 220px
          :align: center
      - .. image:: ../logo/Sim2Real-ST.png
          :alt: Sim2Real-ST logo
-         :height: 240px
+         :height: 220px
          :align: center
      - .. image:: ../logo/SVC.png
          :alt: SVC logo
-         :height: 240px
+         :height: 220px
          :align: center
 
-REVISE reconstructs Spatially-inferred Virtual Cell (SVC) via
-vision-integrated optimal transport. Simulation-to-Real Spatial
-Transcriptomics (Sim2Real-ST) benchmark provides a comprehensive, unified
-benchmark spanning six confounding factors across three types of ST platforms.
+
+Two Modes
+---------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 1 2 2 2
+
+   * - Mode
+     - Goal
+     - Entry points
+     - Primary outputs
+   * - ``benchmark``
+     - Reproduce Sim2Real-ST evaluations across six confounding factors.
+     - ``benchmark_main.py``, ``benchmark_main.sh``,
+       ``reproduce/benchmark/*.ipynb``.
+     - ``metrics_normalized.csv`` with PCC, SSIM, MSE, and NRMSE.
+   * - ``application``
+     - Reconstruct SVCs and run downstream real-data analysis.
+     - ``application_sp_SVC_recon.py``, ``application_sc_SVC_recon.py``,
+       ``reproduce/case/*.ipynb``.
+     - ``sp_SVC.h5ad``, ``sc_SVC_expr.h5ad``, ``sc_SVC_spatial.h5ad``,
+       notebook figures.
 
 
 Motivation
 ----------
 
-Current ST technologies are limited by six key **confounding factors (CFs)**
-that hinder the reconstruction of biologically coherent single-cell units:
+Current ST technologies are limited by six key confounding factors that hinder
+the reconstruction of biologically coherent single-cell units.
 
 .. figure:: ../png/ST_limitations.png
    :alt: Current ST limitations
@@ -51,19 +67,17 @@ that hinder the reconstruction of biologically coherent single-cell units:
 
    Current ST limitations
 
-- **Spatially heterogeneous CFs**: image segmentation artifacts,
-  bin-to-cell assignment errors
-- **Spatially homogeneous CFs**: spot size, batch effects, gene panel
-  limitations, gene dropout
+- Spatially heterogeneous factors: image segmentation artifacts and bin-to-cell
+  assignment errors.
+- Spatially homogeneous factors: spot size, batch effect, gene panel limitation,
+  and gene dropout.
 
-REVISE addresses these limitations through a **topology-aware hierarchical
-optimal transport (OT)** framework, generating two complementary types of
-virtual cells:
+REVISE addresses these limitations through a topology-aware hierarchical optimal
+transport framework and generates two complementary SVC types:
 
-- **sp-SVC**: leverages spatial priors to correct spatially heterogeneous CFs
-  and preserve local tissue architecture
-- **sc-SVC**: integrates scRNA-seq references to restore transcriptome-wide
-  coverage and correct dropout
+- ``sp-SVC``: spatial refinement for hST platforms such as Visium HD.
+- ``sc-SVC``: molecular completion and cell-state refinement for iST/sST
+  platforms such as Xenium and Visium.
 
 .. figure:: ../png/REVISE_overview.png
    :alt: Overview of the REVISE framework
@@ -72,75 +86,36 @@ virtual cells:
    Overview of the REVISE framework
 
 
-Highlights
-----------
+Architecture
+------------
 
-- **Unified framework**: Handles six CFs across three ST platforms
-  (sST, iST, hST).
-- **Dual SVC modes**: sp-SVC for spatial refinement, sc-SVC for molecular
-  completeness.
-- **Benchmark module**: Reproducible evaluation pipelines for simulated or
-  public datasets.
-- **Application module**: Annotation, reconstruction, and downstream analyses
-  for real ST data.
+Modern execution flows through one public engine:
 
+1. ``revise.framework.REVISEPipeline``
+2. ``revise/revise.yaml`` profiles and runtime/io overrides
+3. ``revise.recon.pipeline.UnifiedReconstructionPipeline``
+4. backend strategy and plugin registries in ``revise/backend/``
 
-SVC Applications
-----------------
+``UnifiedReconstructionPipeline`` owns the fixed lifecycle: input validation,
+global anchoring, local unit preparation, graph construction, OT problem
+construction, OT solving, expression update, SVC finalization, and optional
+benchmark evaluation.
 
-.. figure:: ../png/SVC_applications.png
-   :alt: Biological insights enabled by SVC reconstruction
-   :align: center
-
-   Biological insights enabled by SVC reconstruction
-
-sp-SVC Applications
-~~~~~~~~~~~~~~~~~~~
-
-- Recovers spatially resolved gene and pathway signals from Visium HD data.
-- Identifies localized transcriptional programs (e.g., EMT at tumor
-  leading edge).
-- Enhances spatial autocorrelation and clustering coherence.
-
-sc-SVC Applications
-~~~~~~~~~~~~~~~~~~~
-
-- Reconstructs whole-transcriptome profiles for Xenium data.
-- Defines fine-grained immune subtypes (T cells, TAMs, CAFs).
-- Reveals spatially organized cell-cell communication and clinical
-  associations.
+Legacy-style runner classes remain under ``revise/backend/runners/`` for
+notebook compatibility and parity checks. New code should prefer
+``REVISEPipeline`` or the root wrapper scripts.
 
 
 Quick Start
 -----------
 
-Install the Python package via pip:
+Install the package:
 
 .. code-block:: bash
 
    pip install revise-svc
 
-REVISE now uses a unified configuration-driven entry point. For Python usage,
-import ``REVISEPipeline``; for reproducible runs, use the root wrapper scripts.
-
-.. code-block:: python
-
-   from revise.framework import REVISEPipeline
-
-   pipeline = REVISEPipeline(config_path="revise/revise.yaml")
-
-The two supported run modes are application and benchmark. Application runs
-reconstruct SVC outputs for real ST data with ``application_sp_SVC_recon.py``
-or ``application_sc_SVC_recon.py``. Benchmark runs use ``benchmark_main.py``
-for Sim2Real-ST cases and write PCC, SSIM, and MSE to
-``metrics_normalized.csv``.
-
-
-Example
--------
-
-Run benchmark settings. Make sure you have downloaded the Sim2Real-ST
-benchmark datasets from Zenodo:
+Run a benchmark case:
 
 .. code-block:: bash
 
@@ -151,31 +126,7 @@ benchmark datasets from Zenodo:
      --task segmentation \
      --save_path output/benchmark
 
-The ``--cf`` argument supports ``segmentation``, ``bin2cell``,
-``batch_effect``, ``spot_size``, ``gene_panel``, and ``gene_dropout``.
-
-Equivalent Python usage:
-
-.. code-block:: python
-
-   from revise.framework import REVISEPipeline
-
-   pipeline = REVISEPipeline(config_path="revise/revise.yaml")
-   svc = pipeline.run(
-       profile="benchmark_seg",
-       runtime_overrides={"platform": "sim2real", "confounding": "segmentation"},
-       io_overrides={
-           "data_root": "raw_data/Sim2Real-ST/segmentation",
-           "output_root": "output/benchmark",
-           "sample_name": "P2CRC/cut_part1",
-           "st_file": "xenium_spot.h5ad",
-           "gt_svc_file": "selected_xenium.h5ad",
-           "sc_ref_file": "real_sc_ref.h5ad",
-           "seg_method": "seg_1",
-       },
-   )
-
-Run application settings:
+Run application sp-SVC reconstruction:
 
 .. code-block:: bash
 
@@ -183,8 +134,9 @@ Run application settings:
      --raw_data_path raw_data/Real_application \
      --sample_name P1CRC \
      --st_file HD.h5ad \
-     --sc_ref_file adata_sc_all_reanno.h5ad \
-     --save_path output/sp_SVC_case
+     --sc_ref_file adata_sc_all_reanno.h5ad
+
+Run application sc-SVC reconstruction:
 
 .. code-block:: bash
 
@@ -193,10 +145,9 @@ Run application settings:
      --data_type Xenium \
      --raw_data_path raw_data/Real_application \
      --sc_ref_file adata_sc_all_reanno.h5ad \
-     --select_ct T \
-     --save_path output/sc_SVC_case
+     --select_ct T
 
-Equivalent Python usage:
+Use the Python API directly:
 
 .. code-block:: python
 
@@ -218,63 +169,40 @@ Equivalent Python usage:
    )
 
 
-Reproducibility
----------------
+Applications
+------------
 
-Reproduce Sim2Real-ST benchmark results with the provided scripts:
-
-.. code-block:: bash
-
-   # for bin2cell
-   bash ./reproduce/benchmark/benchmark_bin2cell.sh
-
-   # for batch effect
-   bash ./reproduce/benchmark/benchmark_batch_effect.sh
-
-   ...
-
-Or use the merged script:
-
-.. code-block:: bash
-
-   bash benchmark_main.sh
-
-
-Repository Layout
------------------
-
-- ``revise/framework.py``: public ``REVISEPipeline`` entry point.
-- ``revise/revise.yaml``: unified routing and default configuration.
-- ``revise/recon/``: pipeline context and lifecycle orchestration.
-- ``revise/backend/``: strategy adapters, registries, kernels, and low-level ops.
-- ``revise/config/``: config loader and internal runner configuration contracts.
-- ``revise/analysis/``: reusable benchmark and application analysis helpers.
-
-``REVISEPipeline.run()`` resolves a profile plus runtime and IO overrides, then
-routes to the correct backend strategy. The package keeps legacy-style runner
-classes under ``revise/backend/runners/`` for compatibility with notebooks and
-parity checks, but new code should prefer ``REVISEPipeline`` or the root wrapper
-scripts.
-
-.. figure:: ../png/revise-svc.png
-   :alt: REVISE Workflow
+.. figure:: ../png/SVC_applications.png
+   :alt: Biological insights enabled by SVC reconstruction
    :align: center
 
-   REVISE Workflow
+   Biological insights enabled by SVC reconstruction
+
+- ``sp-SVC`` recovers spatially resolved gene and pathway signals from Visium HD
+  data and preserves local tissue architecture.
+- ``sc-SVC`` reconstructs whole-transcriptome profiles for Xenium data and
+  supports downstream cell-state, pathway, communication, and clinical analyses.
 
 
-License
--------
+Validation
+----------
 
-REVISE is released under the MIT License (see ``LICENSE``).
+Useful smoke checks before a release:
+
+.. code-block:: bash
+
+   python revise/validate_refactor.py
+   python revise/validate_all_benchmarks.py --sample-size 800
+   python revise/validate_full_regression.py --output-root results_unified/full_regression_latest
+   cd docs && make html
 
 
 .. toctree::
-    :caption: General
-    :maxdepth: 4
-    :hidden:
+   :caption: General
+   :maxdepth: 4
+   :hidden:
 
-    source/installation
-    source/api/index
-    source/benchmark
-    source/case
+   source/installation
+   source/api/index
+   source/benchmark
+   source/case
