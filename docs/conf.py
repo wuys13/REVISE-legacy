@@ -22,8 +22,10 @@ if str(PROJECT_ROOT) not in sys.path:
 # -- Project information -----------------------------------------------------
 
 project = "revise-svc"
-copyright = "2025, Yushuai Wu and Yifeng Jiao"
+copyright = "2025-2026, Yushuai Wu and Yifeng Jiao"
 author = "Yushuai Wu and Yifeng Jiao"
+version = "0.0.31"
+release = version
 
 
 # -- General configuration ---------------------------------------------------
@@ -37,23 +39,49 @@ extensions = [
     "nbsphinx",
 ]
 
-templates_path = ["source/_templates"]
+templates_path = ["source/_templates"] if (DOCS_SOURCE / "source" / "_templates").exists() else []
 exclude_patterns: list[str] = [
     "_build",
     "Thumbs.db",
     ".DS_Store",
-    # Legacy generated stubs are kept in the tree for history, but their
-    # revise.application/revise.benchmark/revise.conf filenames duplicate the
-    # current autosummary pages and should not be read as source documents.
+    # Ignore stale local copies from the pre-unified API layout. Current
+    # autosummary pages are generated from source/api/index.rst during build.
     "source/api/generated/revise.application.*",
     "source/api/generated/revise.benchmark.*",
     "source/api/generated/revise.conf.*",
 ]
 
 autodoc_mock_imports = [
-    "scanpy", "anndata", "torch", "numpy", "scipy", "pandas",
-    "squidpy", "skimage", "sklearn", "ot",
-    "mkl", "sparse_dot_mkl",
+    "anndata",
+    "gseapy",
+    "igraph",
+    "leidenalg",
+    "matplotlib",
+    "matplotlib.pyplot",
+    "mkl",
+    "networkx",
+    "numba",
+    "numpy",
+    "ot",
+    "pandas",
+    "scanpy",
+    "scipy",
+    "scipy.sparse",
+    "scipy.spatial",
+    "scipy.stats",
+    "seaborn",
+    "skimage",
+    "skimage.metrics",
+    "sklearn",
+    "sklearn.metrics",
+    "sklearn.metrics.cluster",
+    "sklearn.utils",
+    "sklearn.utils.sparsefuncs",
+    "sparse_dot_mkl",
+    "squidpy",
+    "statsmodels",
+    "torch",
+    "tqdm",
 ]
 
 # Ensure heavy optional deps are safely mocked when absent.

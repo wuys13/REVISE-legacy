@@ -11,6 +11,7 @@ Resources:
 - Package: `revise-svc on PyPI <https://pypi.org/project/revise-svc/>`_
 - Code: `GitHub repository <https://github.com/wuys13/REVISE>`_
 - Data and reproduced results: `Zenodo <https://zenodo.org/records/17705737>`_
+- Documented package version: ``0.0.31``
 
 .. list-table::
    :widths: 1 1 1
@@ -96,6 +97,10 @@ Modern execution flows through one public engine:
 3. ``revise.recon.pipeline.UnifiedReconstructionPipeline``
 4. backend strategy and plugin registries in ``revise/backend/``
 
+``REVISEPipeline()`` uses the packaged ``revise.yaml`` by default. Passing
+``config_path="revise/revise.yaml"`` remains supported for source-tree scripts
+and README compatibility.
+
 ``UnifiedReconstructionPipeline`` owns the fixed lifecycle: input validation,
 global anchoring, local unit preparation, graph construction, OT problem
 construction, OT solving, expression update, SVC finalization, and optional
@@ -103,7 +108,8 @@ benchmark evaluation.
 
 Legacy-style runner classes remain under ``revise/backend/runners/`` for
 notebook compatibility and parity checks. New code should prefer
-``REVISEPipeline`` or the root wrapper scripts.
+``REVISEPipeline`` or the root wrapper scripts. See :doc:`source/configuration`
+for the current profile and routing surface.
 
 
 Quick Start
@@ -153,7 +159,7 @@ Use the Python API directly:
 
    from revise.framework import REVISEPipeline
 
-   pipeline = REVISEPipeline(config_path="revise/revise.yaml")
+   pipeline = REVISEPipeline()
    svc = pipeline.run(
        profile="application_sc",
        runtime_overrides={"platform": "iST", "confounding": "segmentation"},
@@ -203,6 +209,7 @@ Useful smoke checks before a release:
    :hidden:
 
    source/installation
+   source/configuration
    source/api/index
    source/benchmark
    source/case

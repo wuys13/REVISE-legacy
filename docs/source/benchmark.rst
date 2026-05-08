@@ -51,6 +51,10 @@ Run one confounding-factor family:
      --task segmentation \
      --save_path output/benchmark
 
+``--seed_scope`` controls reproducibility granularity. The default
+``process`` seeds once for the full script to preserve wrapper parity, while
+``run`` resets the seed for each individual case.
+
 Run all supported confounding-factor families for one or more sample parts:
 
 .. code-block:: bash
@@ -60,6 +64,18 @@ Run all supported confounding-factor families for one or more sample parts:
 ``benchmark_main.sh`` writes launcher logs under ``0_records/`` and defaults to
 ``results_unified/benchmark_runs/<timestamp>`` unless ``SAVE_PATH`` is set.
 
+Benchmark outputs are organized by task, sample, route, and case leaf. Each
+completed case writes provenance files and, when evaluation is enabled,
+``metrics_normalized.csv``.
+
+.. code-block:: text
+
+   <save_path>/<task>/<sample_name>/<route>/<case>/
+   ├── merged_config.json
+   ├── provenance.json
+   ├── metrics_normalized.csv
+   └── *.h5ad
+
 
 Python API
 ----------
@@ -68,7 +84,7 @@ Python API
 
    from revise.framework import REVISEPipeline
 
-   pipeline = REVISEPipeline(config_path="revise/revise.yaml")
+   pipeline = REVISEPipeline()
    svc = pipeline.run(
        profile="benchmark_seg",
        runtime_overrides={"platform": "sim2real", "confounding": "segmentation"},
@@ -93,6 +109,4 @@ Benchmark Notebooks
    segmentation benchmark <../benchmark/seg_benchmark>
    spot size benchmark <../benchmark/spot_benchmark>
    batch effect benchmark <../benchmark/batch_benchmark>
-
-The imputation notebook is maintained in ``reproduce/benchmark`` as
-``imputation_benchmark.ipynb``.
+   imputation benchmark <../benchmark/imputation_benchmark>

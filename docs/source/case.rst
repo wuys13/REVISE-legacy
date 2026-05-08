@@ -26,6 +26,11 @@ copy at:
 
    output/sp_SVC_case/<sample_name>/sp_SVC.h5ad
 
+The sp-SVC wrapper enables legacy-compatible filenames so existing case
+notebooks can read the published ``sp_SVC.h5ad`` file directly. Canonical
+unified artifacts and provenance are also retained in the resolved run
+directory.
+
 
 sc-SVC Application
 ------------------
@@ -50,10 +55,41 @@ copies at:
    output/sc_SVC_case/<sample_name>_<data_type>/<select_ct>/sc_SVC_expr.h5ad
    output/sc_SVC_case/<sample_name>_<data_type>/<select_ct>/sc_SVC_spatial.h5ad
 
+Use ``--legacy_mode`` when you also need legacy filenames inside the run
+directory itself. The published notebook copies are written regardless.
+
 The reconstruction notebooks under ``reproduce/case`` build these files for the
 paper cell-type cases. The analysis notebooks read the published output layout
 and produce downstream figures for cell states, pathway activity, spatial
 patterns, and communication analyses.
+
+
+Advanced Application Profiles
+-----------------------------
+
+The root wrappers cover the paper-facing hST and iST paths. The unified Python
+API also exposes additional application profiles:
+
+.. code-block:: python
+
+   from revise.framework import REVISEPipeline
+
+   pipeline = REVISEPipeline()
+   svc = pipeline.run(
+       profile="application_sc_hyper",
+       io_overrides={
+           "data_root": "raw_data/Real_application",
+           "output_root": "output/sc_SVC_hyper_case",
+           "sample_name": "P2CRC",
+           "st_file": "Xenium.h5ad",
+           "sc_ref_file": "adata_sc_all_reanno.h5ad",
+       },
+       set_overrides=["sc.select_ct=T"],
+   )
+
+``application_sc_hyper`` enables hyperresolution sc-SVC routing through
+``ScSvcHyperApplicationStrategy``. ``application_sc_sst`` routes spot-based
+sST data through the sc-SVC super-resolution application strategy.
 
 
 Case Notebooks

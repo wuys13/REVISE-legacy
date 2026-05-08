@@ -28,6 +28,11 @@ Clone the repository and install with development tooling:
    cd REVISE
    pip install -e ".[dev]"
 
+The source distribution and wheel include ``revise/revise.yaml``. Installed
+Python code can therefore use ``REVISEPipeline()`` without passing a config
+path. Source-tree scripts still default to ``--config revise/revise.yaml`` for
+backward compatibility.
+
 Useful development checks:
 
 .. code-block:: bash
@@ -35,6 +40,28 @@ Useful development checks:
    ruff check revise/
    black revise/
    python revise/validate_refactor.py
+
+
+Documentation Build
+-------------------
+
+ReadTheDocs uses the repository-level ``.readthedocs.yaml`` file. Local docs
+builds use ``docs/conf.py`` as the Sphinx configuration:
+
+.. code-block:: bash
+
+   pip install -r docs/requirements.txt
+   cd docs
+   make html
+
+The documentation build imports ``revise`` from the repository checkout and
+mocks heavy scientific dependencies. ReadTheDocs therefore does not install the
+full runtime package during docs builds.
+
+``docs/source/api/generated/`` is produced by Sphinx autosummary during the
+build and is intentionally not tracked by Git. Notebook pages under
+``docs/benchmark`` and ``docs/case`` are tracked symbolic links to the
+maintained notebooks in ``reproduce/``.
 
 
 Data Layout
