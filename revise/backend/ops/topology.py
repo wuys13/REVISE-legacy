@@ -1,5 +1,4 @@
 import scanpy as sc
-import squidpy as sq
 
 
 def get_adjacency_graph(
@@ -67,10 +66,14 @@ def get_adjacency_graph(
     if neighbors_method == "pca":
         adjacency_graph = nn_graph_genes
     elif neighbors_method == "spatial":
+        import squidpy as sq
+
         sq.gr.spatial_neighbors(adata, n_neighbors=spatial_neighbor_num)
         nn_graph_space = adata.obsp["spatial_connectivities"]
         adjacency_graph = nn_graph_space
     elif neighbors_method == "joint":
+        import squidpy as sq
+
         sq.gr.spatial_neighbors(adata)
         nn_graph_space = adata.obsp["spatial_connectivities"]
         joint_graph = (1 - alpha) * nn_graph_genes + alpha * nn_graph_space

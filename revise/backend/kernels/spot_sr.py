@@ -187,7 +187,14 @@ class SpotSrKernel(BaseKernel):
                         max_idx = np.argmax(cell_counts)
                         cell_counts[max_idx] += adjustment
                     elif adjustment < 0:
-                        print(spot_name, adjustment, total_cells, current_sum, cell_counts)
+                        self.logger.debug(
+                            "spot %s over-allocated by %s cells before adjustment: total=%s current=%s counts=%s",
+                            spot_name,
+                            adjustment,
+                            total_cells,
+                            current_sum,
+                            cell_counts,
+                        )
                         non_zero_indices = np.where(cell_counts >= 1)[0]
                         sorted_indices = non_zero_indices[np.argsort(cell_counts[non_zero_indices])]
 
@@ -196,7 +203,14 @@ class SpotSrKernel(BaseKernel):
                                 break
                             cell_counts[idx] -= 1
                             adjustment += 1
-                        print(spot_name, adjustment, total_cells, current_sum, cell_counts)
+                        self.logger.debug(
+                            "spot %s adjusted allocation: remaining=%s total=%s initial=%s counts=%s",
+                            spot_name,
+                            adjustment,
+                            total_cells,
+                            current_sum,
+                            cell_counts,
+                        )
 
                 spot_cell_distribution.append(cell_counts)
 

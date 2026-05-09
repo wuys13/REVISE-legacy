@@ -642,6 +642,16 @@ class ScSvcSrApplicationStrategy(BaseLegacyStrategy):
             prep_st_min_cells=int(_cfg_get(cfg, "preprocess", "st_min_cells", default=100)),
             prep_sc_min_cells=int(_cfg_get(cfg, "preprocess", "sc_min_cells", default=100)),
         )
+        conf.rec_graph_n_neighbors = int(_cfg_get(cfg, "graph", "n_neighbors", default=20))
+        conf.rec_graph_method = str(_cfg_get(cfg, "graph", "method", default="joint"))
+        conf.rec_graph_alpha = float(_cfg_get(cfg, "graph", "alpha", default=0.2))
+        conf.rec_graph_exp_neighbor_num = int(_cfg_get(cfg, "graph", "exp_neighbors", default=10))
+        conf.rec_graph_spatial_neighbor_num = int(_cfg_get(cfg, "graph", "spatial_neighbors", default=20))
+        conf.rec_pot_reg = float(_cfg_get(cfg, "ot", "local", "reg", default=0.05))
+        conf.rec_pot_reg_m = float(_cfg_get(cfg, "ot", "local", "reg_m", default=1.0))
+        conf.rec_pot_reg_type = str(_cfg_get(cfg, "ot", "local", "reg_type", default="kl"))
+        conf.rec_match_spot_sum = bool(_cfg_get(cfg, "sc", "match_spot_sum", default=False))
+        conf.svc_completeness = bool(_cfg_get(cfg, "sc", "svc_completeness", default=True))
 
         adata_st = sc.read_h5ad(conf.st_file_path)
         adata_sc = sc.read_h5ad(conf.sc_ref_file_path)
