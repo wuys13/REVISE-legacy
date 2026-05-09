@@ -6,6 +6,29 @@ SVCs against ground-truth SVCs and writes per-gene metrics to
 ``metrics_normalized.csv``. The main paper-facing metrics are PCC, SSIM, and
 MSE; NRMSE is retained in the CSV for compatibility with earlier reports.
 
+Use benchmark mode when you want to evaluate reconstruction behavior under a
+controlled confounding factor. Use :doc:`case` instead when you want to run
+REVISE on real application data without ground-truth SVCs.
+
+At a Glance
+-----------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 1 2
+
+   * - Need
+     - Where it is configured
+   * - Input data
+     - ``--raw_data_path`` and ``--sample_name`` in ``benchmark_main.py``.
+   * - Confounding family
+     - ``--cf`` maps to one of the benchmark profiles in
+       ``revise/revise.yaml``.
+   * - Ground truth
+     - Resolved from the Sim2Real-ST data layout and ``io.gt_svc_file``.
+   * - Output metrics
+     - ``metrics_normalized.csv`` under the resolved route/case directory.
+
 
 Supported Confounding Factors
 -----------------------------
@@ -75,6 +98,9 @@ completed case writes provenance files and, when evaluation is enabled,
    ├── provenance.json
    ├── metrics_normalized.csv
    └── *.h5ad
+
+Before comparing cases, inspect ``merged_config.json`` and ``provenance.json``
+to confirm the route, seed, input fingerprints, and stage trace.
 
 
 Python API

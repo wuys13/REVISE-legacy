@@ -11,6 +11,20 @@ When installed from PyPI, ``revise.yaml`` is packaged next to
 ``config_path="revise/revise.yaml"``; installed environments can simply call
 ``REVISEPipeline()``.
 
+Mental Model
+------------
+
+Most users should choose a profile and override only IO paths. Route developers
+should edit the profile/router surface and then validate the route with
+``dry_run=True`` before running full reconstruction.
+
+.. code-block:: text
+
+   profile -> platform + confounding -> router -> strategy/plugins -> SVC output
+
+For the lower-level lifecycle behind this resolution process, see
+:doc:`architecture`.
+
 
 Resolution Order
 ----------------

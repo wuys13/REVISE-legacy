@@ -1,6 +1,17 @@
 Installation
 ============
 
+Choose the installation path that matches how you will use REVISE. For a normal
+analysis workflow, install the PyPI package. For documentation, refactoring, or
+route development, use an editable checkout.
+
+Prerequisites
+-------------
+
+- Python environment with the scientific stack required by your selected route.
+- Local access to input ``.h5ad`` files under ``raw_data/``.
+- A writable output location such as ``output/`` or ``results_unified/``.
+
 Stable Release
 --------------
 
@@ -40,6 +51,9 @@ Useful development checks:
    ruff check revise/
    black revise/
    python revise/validate_refactor.py
+
+After installation, run one of the commands in :doc:`quickstart` to validate
+that your data layout and route selection are correct.
 
 
 Documentation Build

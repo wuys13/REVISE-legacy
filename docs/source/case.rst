@@ -4,6 +4,37 @@ Application Mode
 Application mode reconstructs SVCs for real spatial transcriptomics datasets and
 then uses notebooks for downstream biological analysis.
 
+Use this mode when your goal is a usable reconstructed tissue object rather
+than a ground-truth benchmark metric. The wrappers publish notebook-compatible
+files while the unified pipeline also keeps canonical artifacts and provenance
+under the resolved run directory.
+
+Choose an Application Route
+---------------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 1 2 2 2
+
+   * - Route
+     - Best fit
+     - Wrapper
+     - Published outputs
+   * - ``application_sp``
+     - hST data where spatial refinement and bin-to-cell correction are the
+       main goals.
+     - ``application_sp_SVC_recon.py``
+     - ``sp_SVC.h5ad``
+   * - ``application_sc``
+     - iST data where selected-cell-type molecular completion is the main
+       goal.
+     - ``application_sc_SVC_recon.py``
+     - ``sc_SVC_expr.h5ad`` and ``sc_SVC_spatial.h5ad``
+   * - ``application_sc_sst``
+     - Spot-based sST data routed through sc-SVC super-resolution.
+     - Python API
+     - Canonical artifacts under the run directory.
+
 
 sp-SVC Application
 ------------------

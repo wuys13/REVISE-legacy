@@ -5,6 +5,10 @@ The stable public entry point is ``REVISEPipeline``. It resolves
 ``revise/revise.yaml`` profiles, applies runtime and IO overrides, and routes
 each run to the appropriate backend strategy.
 
+Start with :doc:`../quickstart` for runnable examples and :doc:`../architecture`
+for the full lifecycle. This page is the reference surface for classes and
+extension points.
+
 .. figure:: classes_revise.svg
    :alt: REVISE API architecture
    :align: center

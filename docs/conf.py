@@ -118,6 +118,8 @@ napoleon_include_private_with_doc = True
 
 html_theme = "sphinx_rtd_theme"
 html_static_path = ["source/_static"] if (DOCS_SOURCE / "source" / "_static").exists() else []
+html_css_files = ["revise.css"]
+html_title = "REVISE documentation"
 
 # Navigation UX tweaks for Read the Docs theme
 html_theme_options = {
