@@ -354,7 +354,7 @@ def run_cluster_plot(adata_sp_cluster, save_dir, resolutions = [0.3, 0.5, 0.8], 
 
 
     sc.tl.tsne(adata_sp_cluster, n_pcs=30, random_state=0)
-    plt.figure(figsize=(10, 12))
+    plt.figure(figsize=(10, 10))
     sc.pl.tsne(adata_sp_cluster, 
                color=[f"leiden_res_{resolutions[0]}", f"leiden_res_{resolutions[1]}",
                       f"leiden_res_{resolutions[2]}", cell_type_col], ncols=2,
@@ -363,7 +363,7 @@ def run_cluster_plot(adata_sp_cluster, save_dir, resolutions = [0.3, 0.5, 0.8], 
     plt.savefig(f"{save_dir}/tsne.png")
 
     sc.tl.umap(adata_sp_cluster)
-    plt.figure(figsize=(10, 12))
+    plt.figure(figsize=(10, 10))
     sc.pl.umap(adata_sp_cluster, 
                color=[f"leiden_res_{resolutions[0]}", f"leiden_res_{resolutions[1]}",
                       f"leiden_res_{resolutions[2]}", cell_type_col], ncols=2,
@@ -373,10 +373,14 @@ def run_cluster_plot(adata_sp_cluster, save_dir, resolutions = [0.3, 0.5, 0.8], 
 
 
     plt.figure(figsize=(10, 10))
-    sc.pl.scatter(adata_sp_cluster, size=30,
-            color=[f"leiden_res_{resolutions[1]}", cell_type_col], 
-            x = "x", y = "y", 
-            show = False
+    for color_key in [f"leiden_res_{resolutions[1]}", cell_type_col]:
+        sc.pl.scatter(
+            adata_sp_cluster,
+            size=30,
+            color=color_key,
+            x="x",
+            y="y",
+            show=False,
         )
     plt.savefig(f"{save_dir}/spatial.png")
 
@@ -411,6 +415,7 @@ def preprocess_adata(adata):
     return adata
 
 
+import omicverse as ov
 import scanpy as sc 
 
 def read_gmt(file_path):
@@ -424,6 +429,33 @@ def read_gmt(file_path):
             pathway_dict[pathway_name] = genes
     return pathway_dict
 
+def get_pathway_score(select_adata, pathway_dict, pathway_name):
+    genes = pathway_dict[pathway_name]
+    valid_genes = [gene for gene in genes if gene in select_adata.var_names]
+    adata_raw = select_adata.copy()
+    
+    print("Calculating AUCell score...")
+    ov.single.geneset_aucell(
+                select_adata,
+                geneset_name=pathway_name,
+                geneset=valid_genes
+            ) 
+    pathway_score_key = f"{pathway_name}_aucell"
+    adata_raw.obs[pathway_score_key] = select_adata.obs[pathway_score_key]
+
+    print("Scaling and scoring genes...")
+    sc.pp.scale(select_adata)
+    sc.tl.score_genes(
+            select_adata,
+            gene_list=valid_genes,
+            score_name=pathway_name,
+            use_raw=False,  
+        ) 
+    pathway_score_key = pathway_name
+    adata_raw.obs[pathway_score_key] = select_adata.obs[pathway_score_key]
+    
+    return adata_raw
+
 def plot_sp(adata_sp, color, size = 40, save_path = None):
     
     plt.figure(figsize=(12, 10))
@@ -433,3 +465,44 @@ def plot_sp(adata_sp, color, size = 40, save_path = None):
         plt.show()
     else:
         plt.show()
+
+
+def plot_pathway(select_adata, pathway_dict, score_method, save_dir, save_file_format = "png"):
+    if score_method == "AUC":
+
+        for pathway_name, genes in tqdm(pathway_dict.items(), desc = "AUC Plot"):
+            try:
+                valid_genes = [gene for gene in genes if gene in select_adata.var_names]
+                print(len(valid_genes), len(genes))
+                
+
+                ov.single.geneset_aucell(
+                    select_adata,
+                    geneset_name=pathway_name,
+                    geneset=valid_genes
+                )
+                color = f"{pathway_name}_aucell"
+                file_path = f"{save_dir}/{pathway_name}.{save_file_format}"
+                plot_sp(select_adata, color, save_path = file_path,
+                        #  size = 60
+                        )
+            except Exception as e:
+                print(f"Error processing {pathway_name}: {e}")
+
+    elif score_method == "score_genes":
+        sc.pp.scale(select_adata)
+
+        for pathway_name, genes in tqdm(pathway_dict.items(), desc = "Score Plot"):
+            valid_genes = [gene for gene in genes if gene in select_adata.var_names]
+            print(len(valid_genes), len(genes))
+            sc.tl.score_genes(
+                select_adata,
+                gene_list=valid_genes,
+                score_name=pathway_name,
+                use_raw=False,  
+            )
+            color = f"{pathway_name}"
+            file_path = f"{save_dir}/{pathway_name}.{save_file_format}"
+            plot_sp(select_adata, color, save_path = file_path)
+    else:
+        print("Unknown score method")

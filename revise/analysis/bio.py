@@ -62,13 +62,31 @@ def get_degs(adata, groupby, method="t-test", fc_threshold=None, reference="rest
 # get enrichment pathway
 def get_enrichment(deg_genes, geneset_file, cutoff=0.05):
     """Run Enrichr on a gene list and return the results DataFrame."""
-    enr = gp.enrichr(
-        gene_list=deg_genes,
-        gene_sets=geneset_file,  # ['MSigDB_Hallmark_2020','KEGG_2021_Human'],
-        organism="Human",
-        cutoff=cutoff,
-    )
-    pathway = enr.results
+    empty_columns = [
+        "Gene_set",
+        "Term",
+        "Overlap",
+        "P-value",
+        "Adjusted P-value",
+        "Old P-value",
+        "Old Adjusted P-value",
+        "Odds Ratio",
+        "Combined Score",
+        "Genes",
+    ]
+    if not deg_genes:
+        return pd.DataFrame(columns=empty_columns)
+    try:
+        enr = gp.enrichr(
+            gene_list=deg_genes,
+            gene_sets=geneset_file,  # ['MSigDB_Hallmark_2020','KEGG_2021_Human'],
+            organism="human",
+            cutoff=cutoff,
+        )
+        pathway = enr.results
+    except Exception as exc:
+        print(f"Skipping enrichment analysis: {type(exc).__name__}: {exc}")
+        pathway = pd.DataFrame(columns=empty_columns)
 
     return pathway
 
@@ -90,8 +108,10 @@ def conclusions_write(
         deg_df_group.reset_index(drop=True, inplace=True)
         deg_genes = deg_df_group["gene"][:gene_num].tolist()
         pathway = get_enrichment(deg_genes, geneset_file)
+        pathway = pathway.copy()
         pathway["group"] = g
-        pathway.sort_values(by="Adjusted P-value", ascending=True, inplace=True)
+        if "Adjusted P-value" in pathway.columns:
+            pathway.sort_values(by="Adjusted P-value", ascending=True, inplace=True)
         all_pathway = pd.concat([all_pathway, pathway], axis=0)
 
         if print_flag:
@@ -198,6 +218,9 @@ def plot_volcano(
 
 def pathway_barplot(pathway, pathway_num=5, save_file_name=None):
     """Plot a horizontal bar chart of top enriched pathways."""
+    if pathway is None or pathway.empty or "Adjusted P-value" not in pathway.columns:
+        print("Skipping pathway barplot: no enriched terms.")
+        return
     pathway = pathway.head(pathway_num).copy()
 
     pathway["-log10(Adjusted P-value)"] = -np.log10(pathway["Adjusted P-value"])
@@ -231,6 +254,9 @@ def pathway_barplot(pathway, pathway_num=5, save_file_name=None):
 
 def pathway_network_plot(pathway, top_term=6, save_file_name=None):
     """Plot a pathway similarity network using gseapy enrichment_map."""
+    if pathway is None or pathway.empty or "Term" not in pathway.columns:
+        print("Skipping pathway network plot: no enriched terms.")
+        return
     nodes, edges = enrichment_map(pathway, top_term=top_term)
     nodes["gene_num"] = (
         nodes["Genes"]

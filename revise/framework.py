@@ -32,10 +32,24 @@ class REVISEPipeline:
     def __init__(self, config_path: Optional[str] = None):
         if config_path is None:
             config_path = str(Path(__file__).with_name("revise.yaml"))
-        self.config_path = str(config_path)
+        self.config_path = str(self._resolve_config_path(config_path))
         self.raw_config = load_raw_config(self.config_path)
         self.registry = None
         self.plugin_registry = None
+
+    @staticmethod
+    def _resolve_config_path(config_path: str | Path) -> Path:
+        path = Path(config_path)
+        if path.exists():
+            return path
+        # Backward-compatible default used by README examples and root wrapper
+        # scripts. In installed PyPI wheels, revise.yaml lives beside this file,
+        # not under the caller's current working directory.
+        if path.as_posix() == "revise/revise.yaml":
+            packaged = Path(__file__).with_name("revise.yaml")
+            if packaged.exists():
+                return packaged
+        return path
 
     def run(
         self,

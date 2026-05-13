@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "revise-svc"
-version = "0.0.30"
+version = "0.0.32"
 description = "Vision-integrated spatial transcriptomics SVC reconstruction and Sim2Real-ST benchmarking."
 readme = "README.md"
 requires-python = ">=3.8"
@@ -71,3 +71,6 @@ Data = "https://zenodo.org/records/17705737"
 [tool.setuptools]
 packages = { find = { include = ["revise*"] } }
 include-package-data = true
+
+[tool.setuptools.package-data]
+revise = ["revise.yaml"]

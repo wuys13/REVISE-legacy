@@ -24,7 +24,7 @@ if str(PROJECT_ROOT) not in sys.path:
 project = "revise-svc"
 copyright = "2025-2026, Yushuai Wu and Yifeng Jiao"
 author = "Yushuai Wu and Yifeng Jiao"
-version = "0.0.31"
+version = "0.0.32"
 release = version
 
 

@@ -102,7 +102,20 @@ class GlobalAnchoringKernel(BaseKernel):
                 lamb=1e-3,
             )
             st_adata.obsm = st_adata_raw.obsm.copy()
-            cell_type_ot = st_adata_raw.obsm["PD_of_ST_unit"]
+            cell_type_ot = st_adata_raw.obsm.get("PD_of_ST_unit")
+            if cell_type_ot is None:
+                cell_type_ot = st_adata_raw.obsm.get(self.cell_type_col)
+            if cell_type_ot is None:
+                ref_categories = set(pd.Index(sc_ref_adata.obs[self.cell_type_col]).astype(str))
+                for value in st_adata_raw.obsm.values():
+                    if hasattr(value, "columns") and ref_categories.intersection(pd.Index(value.columns).astype(str)):
+                        cell_type_ot = value
+                        break
+            if cell_type_ot is None:
+                raise KeyError(
+                    "Could not find TACCO annotation probabilities in AnnData.obsm "
+                    f"for cell_type_col={self.cell_type_col!r}; available keys: {list(st_adata_raw.obsm.keys())}"
+                )
             return self._assign_result(cell_type_ot, st_adata)
 
         raise NotImplementedError(f"Unsupported annotate_mode={self.mode}")
