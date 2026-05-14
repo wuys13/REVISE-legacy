@@ -86,6 +86,38 @@ Run all supported confounding-factor families for one or more sample parts:
 
 ``benchmark_main.sh`` writes launcher logs under ``0_records/`` and defaults to
 ``results_unified/benchmark_runs/<timestamp>`` unless ``SAVE_PATH`` is set.
+By default, it runs ``P2CRC/cut_part1`` only. Set ``SAMPLE_PARTS`` when you
+need the complete ``part1``/``part2``/``part3`` benchmark set.
+
+The focused launchers under ``reproduce/benchmark/benchmark_*.sh`` use the same
+``benchmark_main.py`` entry point and accept the same runtime environment:
+
+.. code-block:: bash
+
+   export RAW_DATA_PATH=raw_data/Sim2Real-ST
+   export SAMPLE_PATIENT=P2CRC
+   export SAMPLE_PARTS="part1 part2 part3"
+   export CONFIG_PATH=revise/revise.yaml
+   export SAVE_PATH=results_unified/benchmark_runs/sim2real_all
+
+   bash benchmark_main.sh
+
+To run the six focused launchers instead, keep the same environment and call
+the task-specific scripts:
+
+.. code-block:: bash
+
+   bash reproduce/benchmark/benchmark_segmentation.sh
+   bash reproduce/benchmark/benchmark_bin2cell.sh
+   bash reproduce/benchmark/benchmark_batch_effect.sh
+   bash reproduce/benchmark/benchmark_spot_size.sh
+   bash reproduce/benchmark/benchmark_gene_panel.sh
+   bash reproduce/benchmark/benchmark_gene_dropout.sh
+
+With the same ``SAVE_PATH`` and sample settings, the six focused launchers
+produce the same metrics tree as ``benchmark_main.sh``. The difference is only
+orchestration: ``benchmark_main.sh`` starts every supported confounding family,
+while each focused launcher starts one family.
 
 Benchmark outputs are organized by task, sample, route, and case leaf. Each
 completed case writes provenance files and, when evaluation is enabled,

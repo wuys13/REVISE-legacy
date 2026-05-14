@@ -102,6 +102,20 @@ Expected metric file:
 
    output/benchmark/segmentation/P2CRC/cut_part1/sim2real-segmentation/<case>/metrics_normalized.csv
 
+To launch the full Sim2Real-ST benchmark set across all supported confounding
+factors and all three published P2CRC parts:
+
+.. code-block:: bash
+
+   SAMPLE_PARTS="part1 part2 part3" \
+   SAVE_PATH=results_unified/benchmark_runs/sim2real_all \
+   bash benchmark_main.sh
+
+The task-specific scripts in ``reproduce/benchmark/`` accept the same
+``RAW_DATA_PATH``, ``SAMPLE_PATIENT``, ``SAMPLE_PARTS``, ``CONFIG_PATH``, and
+``SAVE_PATH`` environment variables, so they can be used to reproduce one
+benchmark family at a time while keeping the output layout identical.
+
 Use the Python API
 ------------------
 
