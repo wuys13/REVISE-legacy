@@ -62,6 +62,12 @@ Application Case Notebooks
        <p>Inspect fibroblast reconstruction outputs and downstream analyses for
        pathway activity and spatial organization.</p>
      </a>
+     <a class="revise-card" href="../case/sc_SVC_case_Visium_mouse_brain.html">
+       <span class="revise-card-kicker">sc-SVC · Visium</span>
+       <h2>Mouse brain Visium example</h2>
+       <p>Open the spot-based Visium mouse cortex case that runs through the
+       public REVISEPipeline API and saves notebook QC figures.</p>
+     </a>
    </div>
 
 .. toctree::
@@ -72,3 +78,4 @@ Application Case Notebooks
    sc-SVC T cells <../case/sc_SVC_case_T>
    sc-SVC Monocyte <../case/sc_SVC_case_Monocyte>
    sc-SVC Fibroblast <../case/sc_SVC_case_Fibroblast>
+   sc-SVC Visium mouse brain <../case/sc_SVC_case_Visium_mouse_brain>
