@@ -123,19 +123,10 @@ API also exposes additional application profiles:
 sST data through the sc-SVC super-resolution application strategy.
 
 
-Case Notebooks
---------------
+Case Gallery
+------------
 
-.. toctree::
-   :maxdepth: 1
-
-   sp-SVC <../case/sp_SVC_case>
-   sc-SVC T <../case/sc_SVC_case_T>
-   sc-SVC Monocyte <../case/sc_SVC_case_Monocyte>
-   sc-SVC Fibroblast <../case/sc_SVC_case_Fibroblast>
-
-Additional maintained notebooks:
-
-- ``application_sc_SVC_analysis_case.ipynb``: compact sc-SVC analysis example.
-- ``sc_SVC_case_Visium.ipynb``: sc-SVC Visium case.
-- ``SMI/CosMx-SMI-REVISE_spSVC.ipynb``: CosMx SMI sp-SVC case.
+Rendered paper case notebooks and additional maintained application notebooks
+are collected in :doc:`gallery`, which also documents the Zenodo data download
+step for notebook reproduction. This page stays focused on application routes,
+wrapper commands, and the output files those notebooks consume.

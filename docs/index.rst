@@ -66,6 +66,12 @@ Choose Your Path
        <p>Run the six confounding-factor families and inspect normalized PCC,
        SSIM, MSE, and NRMSE outputs.</p>
      </a>
+     <a class="revise-card" href="source/gallery.html">
+       <span class="revise-card-kicker">Gallery</span>
+       <h2>Browse rendered case notebooks</h2>
+       <p>Open paper-facing application notebooks for sp-SVC and sc-SVC cases,
+       including Xenium cell-type analyses and Visium HD reconstruction.</p>
+     </a>
      <a class="revise-card" href="source/configuration.html">
        <span class="revise-card-kicker">Configuration</span>
        <h2>Control profiles and routes</h2>
@@ -132,6 +138,7 @@ profile and override examples are documented in :doc:`source/configuration`.
 
    Application mode <source/case>
    Benchmark mode <source/benchmark>
+   Gallery <source/gallery>
    source/configuration
 
 .. toctree::
