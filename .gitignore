@@ -22,6 +22,9 @@ reproduce/case/__pycache__/
 reproduce/case_legacy/
 reproduce/case_refactor/
 
+benchmark_main_20260310_metrics.md
+sc_SVC_case_Visium.ipynb
+
 0_records
 logs
 # Byte-compiled / optimized / DLL files

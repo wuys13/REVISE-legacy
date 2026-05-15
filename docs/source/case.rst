@@ -123,9 +123,6 @@ API also exposes additional application profiles:
 sST data through the sc-SVC super-resolution application strategy.
 
 
-Case Gallery
-------------
-
 Rendered paper case notebooks and additional maintained application notebooks
 are collected in :doc:`gallery`, which also documents the Zenodo data download
 step for notebook reproduction. This page stays focused on application routes,

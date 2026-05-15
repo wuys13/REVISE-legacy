@@ -138,8 +138,14 @@ profile and override examples are documented in :doc:`source/configuration`.
 
    Application mode <source/case>
    Benchmark mode <source/benchmark>
-   Gallery <source/gallery>
    source/configuration
+
+.. toctree::
+   :caption: Gallery
+   :maxdepth: 2
+   :hidden:
+
+   Application cases <source/gallery>
 
 .. toctree::
    :caption: Reference
