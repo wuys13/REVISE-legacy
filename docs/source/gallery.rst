@@ -72,14 +72,3 @@ Application Case Notebooks
    sc-SVC T cells <../case/sc_SVC_case_T>
    sc-SVC Monocyte <../case/sc_SVC_case_Monocyte>
    sc-SVC Fibroblast <../case/sc_SVC_case_Fibroblast>
-
-
-Additional Maintained Notebooks
--------------------------------
-
-These repository notebooks are maintained alongside the rendered case gallery
-and can be opened from the source tree:
-
-- ``application_sc_SVC_analysis_case.ipynb``: compact sc-SVC analysis example.
-- ``sc_SVC_case_Visium.ipynb``: sc-SVC Visium case.
-- ``SMI/CosMx-SMI-REVISE_spSVC.ipynb``: CosMx SMI sp-SVC case.
