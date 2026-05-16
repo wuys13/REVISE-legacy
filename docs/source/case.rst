@@ -36,6 +36,25 @@ Choose an Application Route
      - Canonical artifacts under the run directory.
 
 
+Minimum Application Inputs
+--------------------------
+
+The fastest way to start an application run is to prepare two ``.h5ad`` files:
+
+- ``st.h5ad`` with ``X``, ``var_names``, and ``obsm["spatial"]``.
+- ``sc_ref.h5ad`` with ``X``, ``var_names``, and ``obs["Level1"]``.
+
+Rows in ``st.h5ad`` are platform-specific spatial units: spots for ``sST``,
+segmented cells for ``iST``, and bins or pseudo-cells for ``hST``. The ST file
+and the scRNA-seq reference only need to share genes by name; route-specific
+preprocessing handles the overlap.
+
+For spot-based ``sST`` data, ``st_adata.uns["all_cells_in_spot"]`` is optional.
+Provide it when you already have a curated spot-to-cell mapping. If it is
+missing, REVISE logs a warning and creates a default virtual-cell mapping from
+spot transcript counts, so a minimal Visium-style input can still run.
+
+
 sp-SVC Application
 ------------------
 

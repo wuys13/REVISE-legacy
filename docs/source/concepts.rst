@@ -100,6 +100,34 @@ Inputs and Outputs
 Most runs need an ST file, a matched single-cell reference, and a writable output
 root. Benchmark runs also need the Sim2Real-ST ground-truth SVC file.
 
+Minimal AnnData Input
+~~~~~~~~~~~~~~~~~~~~~
+
+REVISE keeps the user-facing input contract intentionally small. The spatial
+file must be an ``AnnData`` object whose rows are platform-specific ST units:
+spots for ``sST``, segmented cells for ``iST``, and bins or pseudo-cells for
+``hST``. The minimum required fields are:
+
+- ``st_adata.X`` and ``st_adata.var_names`` for ST-unit by gene expression.
+- ``st_adata.obsm["spatial"]`` with two spatial coordinates per ST unit.
+- ``sc_ref_adata.X`` and ``sc_ref_adata.var_names`` for reference expression.
+- ``sc_ref_adata.obs["Level1"]`` for reference cell-type labels.
+
+The ST and scRNA-seq reference files must share at least one gene.
+
+For spot-based ``sST`` routes, REVISE also needs
+``st_adata.uns["all_cells_in_spot"]``, a mapping from each spot id to the
+virtual cells allocated inside that spot. If this mapping is missing, REVISE
+logs a warning and creates a conservative default from spot transcript counts:
+the median expressed spot is assigned four virtual cells, with each spot
+clamped to one through twelve virtual cells. Benchmark runs with a ground-truth
+cell-level file instead infer the mapping from nearest ground-truth cell
+coordinates so benchmark metrics remain matched to real cell ids.
+
+Users with nuclei segmentation, histology-derived cell counts, or a curated
+spot-to-cell mapping should provide ``all_cells_in_spot`` directly; REVISE
+validates and preserves user-provided mappings rather than overwriting them.
+
 .. list-table::
    :header-rows: 1
    :widths: 1 2 2

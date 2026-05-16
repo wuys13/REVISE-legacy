@@ -21,6 +21,7 @@ from revise.config.runner_conf import (
 )
 from revise.svc import SVC
 from revise.utils import benchmark_case_leaf, ensure_gseapy_stub
+from revise.utils.sst_input import ensure_all_cells_in_spot
 
 
 def _cfg_get(config: Dict[str, Any], *path: str, default: Any = None) -> Any:
@@ -654,6 +655,7 @@ class ScSvcSrApplicationStrategy(BaseLegacyStrategy):
         conf.svc_completeness = bool(_cfg_get(cfg, "sc", "svc_completeness", default=True))
 
         adata_st = sc.read_h5ad(conf.st_file_path)
+        ensure_all_cells_in_spot(adata_st, logger=ctx.logger)
         adata_sc = sc.read_h5ad(conf.sc_ref_file_path)
         patient_key = io_cfg.get("patient_key", "Patient")
         if patient_key in adata_sc.obs:
@@ -787,6 +789,7 @@ class ScSvcSrBenchmarkStrategy(BaseLegacyStrategy):
         adata_st = sc.read_h5ad(conf.st_file_path)
         adata_real = sc.read_h5ad(conf.gt_svc_file_path)
         adata_sc = sc.read_h5ad(conf.sc_ref_file_path)
+        ensure_all_cells_in_spot(adata_st, logger=ctx.logger, real_adata=adata_real)
 
         sample_size = io_cfg.get("sample_size")
         if sample_size is not None:
@@ -797,7 +800,7 @@ class ScSvcSrBenchmarkStrategy(BaseLegacyStrategy):
             mapping = adata_st.uns.get("all_cells_in_spot", {})
             keep_cells: List[str] = []
             for spot in adata_st.obs_names:
-                keep_cells.extend(mapping.get(spot, []))
+                keep_cells.extend(mapping.get(str(spot), []))
             if keep_cells:
                 keep_index = pd.Index(np.asarray(keep_cells, dtype=str)).intersection(adata_real.obs_names)
                 adata_real = adata_real[keep_index, :].copy()

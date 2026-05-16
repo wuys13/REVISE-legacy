@@ -152,6 +152,54 @@ output/sc_SVC_case/<sample_name>_<data_type>/<select_ct>/sc_SVC_expr.h5ad
 output/sc_SVC_case/<sample_name>_<data_type>/<select_ct>/sc_SVC_spatial.h5ad
 ```
 
+### Minimal Input Format
+
+For the simplest use, prepare only two `.h5ad` files. Both files should use
+raw or count-like expression in `X`; REVISE will do the route-specific
+normalization internally.
+
+| File | Required fields | Meaning |
+| --- | --- | --- |
+| `st.h5ad` | `X`, `var_names`, `obsm["spatial"]` | Spatial unit by gene matrix and two spatial coordinates per row |
+| `sc_ref.h5ad` | `X`, `var_names`, `obs["Level1"]` | Reference cell by gene matrix and one broad cell-type label per cell |
+
+Rows in `st.h5ad` are platform-specific spatial units: spots for `sST`
+(Visium-style spot data), segmented cells for `iST` (Xenium-style cell data),
+and bins or pseudo-cells for `hST` (Visium HD-style data). The ST and reference
+files must share at least one gene name in `var_names`.
+
+For `sST` spot-based runs, REVISE uses `st_adata.uns["all_cells_in_spot"]` when
+it is present. If it is missing, REVISE logs a warning and generates a default
+virtual-cell mapping from spot transcript counts, assigning the median expressed
+spot four virtual cells and clamping each spot to one through twelve virtual
+cells. Benchmark runs with ground truth infer the mapping from nearest
+ground-truth cell coordinates so evaluation remains matched to real cell ids.
+
+Recommended but not required fields:
+
+- `sc_ref_adata.obs["Level2"]`: finer labels used by some case notebooks.
+- `st_adata.obs["transcript_counts"]` or `obs["total_counts"]`: used by the
+  `sST` default virtual-cell fallback; if absent, REVISE computes row sums from
+  `X`.
+- `st_adata.uns["all_cells_in_spot"]`: optional for `sST`; provide it when you
+  have nuclei segmentation, histology-derived cell counts, or curated
+  spot-to-cell assignments.
+
+Quick input check:
+
+```python
+import scanpy as sc
+
+st_adata = sc.read_h5ad("st.h5ad")
+sc_ref_adata = sc.read_h5ad("sc_ref.h5ad")
+
+assert st_adata.n_obs > 0 and st_adata.n_vars > 0
+assert sc_ref_adata.n_obs > 0 and sc_ref_adata.n_vars > 0
+assert "spatial" in st_adata.obsm and st_adata.obsm["spatial"].shape[1] >= 2
+assert "Level1" in sc_ref_adata.obs
+assert len(st_adata.var_names.intersection(sc_ref_adata.var_names)) > 0
+```
+
 ### Python API
 
 ```python
