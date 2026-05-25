@@ -51,7 +51,7 @@ global anchoring, local unit preparation, graph construction, OT problem
 construction, OT solving, expression update, SVC finalization, and optional
 benchmark evaluation.
 
-Legacy-style runner classes are kept under `revise/backend/runners/` for
+Compatibility runner classes are kept under `revise/backend/runners/` for
 notebook compatibility and parity checks. New code should prefer
 `REVISEPipeline` or the root wrapper scripts.
 
@@ -87,18 +87,18 @@ Download Sim2Real-ST benchmark data and real application data from
 
 `benchmark_main.py` runs Sim2Real-ST cases and writes per-gene benchmark metrics.
 The paper-facing metrics are PCC, SSIM, and MSE; NRMSE is also retained in the
-CSV for legacy compatibility.
+CSV for compatibility with earlier reports.
 
 ```bash
 python benchmark_main.py \
-  --cf segmentation \
-  --raw_data_path raw_data/Sim2Real-ST \
-  --sample_name P2CRC/cut_part1 \
-  --task segmentation \
-  --save_path output/benchmark
+  --confounding segmentation \
+  --data-root raw_data/Sim2Real-ST \
+  --sample-name P2CRC/cut_part1 \
+  --dataset-task segmentation \
+  --output-root output/benchmark
 ```
 
-Supported `--cf` values:
+Supported `--confounding` values:
 
 - `segmentation`
 - `bin2cell`
@@ -122,10 +122,10 @@ For hST / Visium HD style sp-SVC reconstruction:
 
 ```bash
 python application_sp_SVC_recon.py \
-  --raw_data_path raw_data/Real_application \
-  --sample_name P1CRC \
-  --st_file HD.h5ad \
-  --sc_ref_file adata_sc_all_reanno.h5ad
+  --data-root raw_data/Real_application \
+  --sample-name P1CRC \
+  --st-file HD.h5ad \
+  --sc-ref-file adata_sc_all_reanno.h5ad
 ```
 
 Default published notebook output:
@@ -138,11 +138,11 @@ For iST / Xenium style sc-SVC reconstruction:
 
 ```bash
 python application_sc_SVC_recon.py \
-  --sample_name P2CRC \
-  --data_type Xenium \
-  --raw_data_path raw_data/Real_application \
-  --sc_ref_file adata_sc_all_reanno.h5ad \
-  --select_ct T
+  --sample-name P2CRC \
+  --st-file Xenium.h5ad \
+  --data-root raw_data/Real_application \
+  --sc-ref-file adata_sc_all_reanno.h5ad \
+  --select-ct T
 ```
 
 Default published notebook outputs:

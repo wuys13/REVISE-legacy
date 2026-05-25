@@ -8,6 +8,10 @@ from revise.backend.kernels import SpotSrKernel as SpotSr
 from revise.backend.ops.meta import construct_sc_ref
 from revise.backend.ops.meta import get_sc_obs
 from revise.backend.ops.meta import get_true_cell_type
+from revise.backend.ops.posterior_conditioning import (
+    posterior_conditioning_mode,
+    posterior_reference_allocation,
+)
 from revise.backend.ops.topology import get_adjacency_graph
 
 
@@ -77,9 +81,20 @@ class ScSVCSr(BenchmarkSVC):
         adata_spot = st_adata_common.copy()
         X = adata_spot.X if type(adata_spot.X) is np.ndarray else adata_spot.X.toarray()
 
-        Y = cell_contributions[:, np.newaxis, :] * sc_ref_all.values.T
-        Y = Y / (np.sum(Y, axis=2, keepdims=True) + 1e-10)
-        Y = Y * X[:, :, np.newaxis]
+        pc_mode = posterior_conditioning_mode(self.config)
+        pc_beta = getattr(self.config, "posterior_conditioning_beta", 1.0) if pc_mode != "off" else 1.0
+        self.logger.info(
+            "Using posterior-conditioned closed-form reference allocation "
+            "(mode=%s, posterior_key=Level1, beta=%s)",
+            pc_mode,
+            pc_beta,
+        )
+        Y = posterior_reference_allocation(
+            X,
+            cell_contributions,
+            sc_ref_all.values,
+            beta=pc_beta,
+        )
 
         spot_indices = np.array([spot_to_idx[spot] for spot in self.svc_obs['spot_name']])
         missing_types = sorted(set(self.svc_obs["cell_type"]) - set(norm_type_to_idx))
@@ -107,8 +122,20 @@ class ScSVCSr(BenchmarkSVC):
         self.logger.info(f"Shape of raw SVC_X: {SVC_X_raw.shape}")
 
         self.svc["sc_svc_dec"] = self._build_svc_adata(SVC_X_raw, st_adata_common.var_names)
+        self.svc["sc_svc_dec"].uns["posterior_conditioning"] = {
+            "mode": pc_mode,
+            "posterior_key": "Level1",
+            "operator": "closed_form_reference_allocation",
+            "beta": float(pc_beta),
+        }
         if SVC_X_graphagg is not None:
             self.svc["sc_svc_dec_graphagg"] = self._build_svc_adata(SVC_X_graphagg, st_adata_common.var_names)
+            self.svc["sc_svc_dec_graphagg"].uns["posterior_conditioning"] = {
+                "mode": pc_mode,
+                "posterior_key": "Level1",
+                "operator": "closed_form_reference_allocation_plus_graph_aggregation",
+                "beta": float(pc_beta),
+            }
 
     def _build_svc_adata(self, X, var_names):
         svc_adata = sc.AnnData(X)

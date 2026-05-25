@@ -10,19 +10,16 @@ config_path="${CONFIG_PATH:-revise/revise.yaml}"
 
 # Selected resolution for the target cell type.
 select_ct="${SELECT_CT:-Fibroblast}"
-select_resolution="${SELECT_RESOLUTION:-0.8}"
 
 echo "Start sample_name: ${sample_name} ....."
 python -u application_sc_SVC_recon.py \
     --config "${config_path}" \
-    --sample_name "${sample_name}" \
-    --data_type "${data_type}" \
-    --raw_data_path "${raw_data_path}" \
-    --save_path "${save_path}" \
-    --sc_ref_file "${sc_ref_file}" \
-    --select_ct "${select_ct}" \
-    --select_resolution "${select_resolution}" \
-    --legacy_mode \
-    --save_adata_flag
+    --sample-name "${sample_name}" \
+    --st-file "${data_type}.h5ad" \
+    --data-root "${raw_data_path}" \
+    --output-root "${save_path}" \
+    --sc-ref-file "${sc_ref_file}" \
+    --select-ct "${select_ct}" \
+    --compatibility-mode
 
 echo "Finished. Check outputs under ${save_path}."

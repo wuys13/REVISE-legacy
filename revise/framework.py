@@ -159,10 +159,10 @@ class REVISEPipeline:
         write_json(Path(ctx.run_dir) / "merged_config.json", self._export_merged_config(ctx))
 
     def _write_final_metadata(self, ctx: PipelineContext) -> None:
-        legacy_conf = ctx.legacy_config
-        st_file = getattr(legacy_conf, "st_file_path", None)
-        sc_file = getattr(legacy_conf, "sc_ref_file_path", None)
-        gt_file = getattr(legacy_conf, "gt_svc_file_path", None)
+        runner_conf = ctx.runner_config
+        st_file = getattr(runner_conf, "st_file_path", None)
+        sc_file = getattr(runner_conf, "sc_ref_file_path", None)
+        gt_file = getattr(runner_conf, "gt_svc_file_path", None)
         exported_config = self._export_merged_config(ctx)
 
         provenance = {
@@ -197,9 +197,6 @@ class REVISEPipeline:
 
     def _export_merged_config(self, ctx: PipelineContext) -> Dict[str, Any]:
         exported = copy.deepcopy(ctx.merged_config)
-        runtime = exported.get("runtime")
-        if isinstance(runtime, dict):
-            runtime.pop("legacy_mode", None)
         return exported
 
     def _resolve_runtime_plugins(self, merged_config: Dict[str, Any]) -> Dict[str, Any]:

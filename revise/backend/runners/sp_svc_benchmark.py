@@ -6,6 +6,14 @@ from tqdm import tqdm
 
 from revise.backend.runners.benchmark_svc import BenchmarkSVC
 from revise.backend.kernels import SegEvaluateKernel as SegEvaluate
+from revise.backend.ops.posterior_conditioning import (
+    condition_cost_matrix,
+    get_posterior_matrix,
+    neighbor_posterior_affinity,
+    posterior_conditioning_enabled,
+    posterior_conditioning_mode,
+    reference_measure_from_marginals,
+)
 from revise.backend.ops.topology import get_adjacency_graph
 
 
@@ -44,6 +52,10 @@ class SpSVC(BenchmarkSVC):
             svc_candidate_adata = svc_adata_cell_type[svc_adata_cell_type.obs["no_effect"]]
             if svc_replace_adata.shape[0] < 50:
                 self.logger.info(f"cell type: {cell_type} has too few spots, skip OT smoothing")
+                svc_replace_adata.layers["ot_smooth"] = svc_replace_adata.X.copy()
+                cell_type_adata_list.append(svc_replace_adata)
+            elif svc_candidate_adata.shape[0] == 0:
+                self.logger.info(f"cell type: {cell_type} has no candidate cells, skip OT smoothing")
                 svc_replace_adata.layers["ot_smooth"] = svc_replace_adata.X.copy()
                 cell_type_adata_list.append(svc_replace_adata)
             else:
@@ -88,10 +100,61 @@ class SpSVC(BenchmarkSVC):
                 mu = np.ravel(recon_X_csr.mean(axis=1))
                 nu = nu_slots
 
-                cm_max = float(cost_matrix.max())
-                if cm_max <= 0:
+                cost_matrix = np.asarray(cost_matrix, dtype=np.float64)
+                valid_neighbor_mask = cost_matrix > 0
+                posterior_affinity = None
+                pc_mode = posterior_conditioning_mode(self.config)
+                if pc_mode != "off":
+                    posterior_key = getattr(
+                        self.config,
+                        "posterior_conditioning_key",
+                        self.config.cell_type_col,
+                    )
+                    q_replace = get_posterior_matrix(svc_replace_adata, posterior_key)
+                    q_candidate = get_posterior_matrix(svc_candidate_adata, posterior_key)
+                    if (
+                        (q_replace is None or q_candidate is None)
+                        and posterior_key != self.config.cell_type_col
+                    ):
+                        q_replace = get_posterior_matrix(svc_replace_adata, self.config.cell_type_col)
+                        q_candidate = get_posterior_matrix(svc_candidate_adata, self.config.cell_type_col)
+                    if q_replace is None or q_candidate is None:
+                        self.logger.warning(
+                            "Posterior conditioning requested for %s but compatible obsm[%r] is unavailable; "
+                            "falling back to the unconditioned OT objective.",
+                            cell_type,
+                            posterior_key,
+                        )
+                    elif q_replace.shape[1] != q_candidate.shape[1]:
+                        self.logger.warning(
+                            "Posterior conditioning requested for %s but posterior dimensions differ "
+                            "(replace=%s, candidate=%s); falling back to the unconditioned OT objective.",
+                            cell_type,
+                            q_replace.shape[1],
+                            q_candidate.shape[1],
+                        )
+                    else:
+                        posterior_affinity = neighbor_posterior_affinity(
+                            q_replace,
+                            neighbor_idx_matrix,
+                            q_neighbors=q_candidate,
+                            beta=getattr(self.config, "posterior_conditioning_beta", 1.0),
+                            min_affinity=getattr(self.config, "posterior_conditioning_min_affinity", 0.05),
+                        )
+                        if posterior_conditioning_enabled(self.config, "cost"):
+                            cost_matrix = condition_cost_matrix(
+                                cost_matrix,
+                                posterior_affinity,
+                                getattr(self.config, "posterior_conditioning_cost_strength", 0.2),
+                            )
+
+                cm_max = float(np.nanmax(cost_matrix)) if cost_matrix.size else 1.0
+                if not np.isfinite(cm_max) or cm_max <= 0:
                     cm_max = 1.0
 
+                sinkhorn_kwargs = {}
+                if posterior_affinity is not None and posterior_conditioning_enabled(self.config, "reference"):
+                    sinkhorn_kwargs["c"] = reference_measure_from_marginals(nu, mu, posterior_affinity.T)
                 T_transform = ot.unbalanced.sinkhorn_unbalanced(
                     nu,
                     mu,
@@ -100,14 +163,15 @@ class SpSVC(BenchmarkSVC):
                     reg_m=self.config.rec_pot_reg_m,
                     reg_type=self.config.rec_pot_reg_type,
                     verbose=True,
-                    numItermax=5000
+                    numItermax=5000,
+                    **sinkhorn_kwargs,
                 )
                 alpha = float(self.config.rec_alpha)
                 smoothed = scipy.sparse.lil_matrix(recon_X_csr.shape, dtype=recon_X_csr.dtype)
 
                 for i in range(n_recon):
                     idx = neighbor_idx_matrix[i]
-                    valid_mask = cost_matrix[i] > 0
+                    valid_mask = valid_neighbor_mask[i]
                     if not np.any(valid_mask):
                         smoothed[i] = recon_X_csr.getrow(i)
                         continue

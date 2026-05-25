@@ -10,11 +10,19 @@ from tqdm import tqdm
 from revise.backend.runners.application_svc import ApplicationSVC
 from revise.backend.kernels import GraphAggregateKernel as GraphAggregate
 from revise.analysis.metrics import compute_clustering_metrics
+from revise.backend.ops.posterior_conditioning import (
+    condition_cost_matrix,
+    get_posterior_matrix,
+    neighbor_posterior_affinity,
+    posterior_conditioning_enabled,
+    posterior_conditioning_mode,
+    reference_measure_from_marginals,
+)
 from revise.backend.ops.shaver import trim_sp_adata
 from revise.backend.ops.topology import get_adjacency_graph
 
 
-def _legacy_dense_topk(adjacent_matrix, row_index, n_neighbors):
+def _dense_stable_topk(adjacent_matrix, row_index, n_neighbors):
     row = adjacent_matrix[row_index].toarray().ravel()
     if np.count_nonzero(row) == 0:
         return None, None
@@ -60,7 +68,7 @@ def _sparse_exact_topk(adjacent_csr, row_index, n_neighbors):
                 False,
             )
 
-    idx, values = _legacy_dense_topk(adjacent_csr, row_index, n_neighbors)
+    idx, values = _dense_stable_topk(adjacent_csr, row_index, n_neighbors)
     return idx, values, True
 
 
@@ -74,9 +82,7 @@ def _compute_topk_expression(adjacent_matrix, expression_matrix, n_neighbors, dt
 
     if sparse.issparse(expression_matrix):
         expression_csr = expression_matrix.tocsr()
-        row_expr_mean = np.empty(n_obs, dtype=dtype)
-        for i in range(n_obs):
-            row_expr_mean[i] = np.mean(expression_csr[i].toarray(), axis=1).ravel()[0]
+        row_expr_mean = np.asarray(expression_csr.mean(axis=1)).ravel()
     else:
         row_expr_mean = np.mean(np.asarray(expression_matrix), axis=1)
     row_expr_mean = row_expr_mean.astype(dtype, copy=False)
@@ -168,25 +174,70 @@ class SpSVC(ApplicationSVC):
                 if dense_fallback_rows:
                     self.logger.info(
                         f"TopK expression used dense fallback for {dense_fallback_rows}/"
-                        f"{adjacent_matrix.shape[0]} rows to preserve exact legacy ordering."
+                        f"{adjacent_matrix.shape[0]} rows to preserve exact compatibility ordering."
                     )
 
                 mu = np.ravel(svc_recon_adata_cell_type.X.sum(axis=1))
                 nu = neighbor_margin_expr
                 # np.nan_to_num(cost_matrix, cost_matrix.max())
 
-                cost_matrix = 1 - cost_matrix
-                cost_matrix = 1 / cost_matrix
+                posterior_affinity = None
+                pc_mode = posterior_conditioning_mode(self.config)
+                cost_matrix = np.asarray(cost_matrix, dtype=np.float64)
+                cost_matrix = 1.0 - cost_matrix
+                if pc_mode == "off":
+                    cost_matrix = 1.0 / cost_matrix
+                else:
+                    cost_matrix = 1.0 / np.maximum(cost_matrix, 1e-12)
+                if pc_mode != "off":
+                    posterior_key = getattr(
+                        self.config,
+                        "posterior_conditioning_key",
+                        self.config.cell_type_col,
+                    )
+                    q = get_posterior_matrix(svc_recon_adata_cell_type, posterior_key)
+                    if q is None and posterior_key != self.config.cell_type_col:
+                        q = get_posterior_matrix(svc_recon_adata_cell_type, self.config.cell_type_col)
+                    if q is None:
+                        self.logger.warning(
+                            "Posterior conditioning requested for %s but obsm[%r] is unavailable; "
+                            "falling back to the unconditioned OT objective.",
+                            cell_type,
+                            posterior_key,
+                        )
+                    else:
+                        posterior_affinity = neighbor_posterior_affinity(
+                            q,
+                            neighbor_idx_matrix,
+                            beta=getattr(self.config, "posterior_conditioning_beta", 1.0),
+                            min_affinity=getattr(self.config, "posterior_conditioning_min_affinity", 0.05),
+                        )
+                        if posterior_conditioning_enabled(self.config, "cost"):
+                            cost_matrix = condition_cost_matrix(
+                                cost_matrix,
+                                posterior_affinity,
+                                getattr(self.config, "posterior_conditioning_cost_strength", 0.2),
+                            )
 
+                if pc_mode == "off":
+                    cost_max = cost_matrix.max()
+                else:
+                    cost_max = float(np.nanmax(cost_matrix)) if cost_matrix.size else 1.0
+                    if not np.isfinite(cost_max) or cost_max <= 0:
+                        cost_max = 1.0
+                sinkhorn_kwargs = {}
+                if posterior_affinity is not None and posterior_conditioning_enabled(self.config, "reference"):
+                    sinkhorn_kwargs["c"] = reference_measure_from_marginals(nu, mu, posterior_affinity.T)
                 T_transform = ot.unbalanced.sinkhorn_unbalanced(
                     nu,
                     mu,
-                    cost_matrix.T / cost_matrix.max(),
+                    cost_matrix.T / cost_max,
                     reg=self.config.rec_pot_reg,
                     reg_m=self.config.rec_pot_reg_m,
                     reg_type=self.config.rec_pot_reg_type,
                     verbose=True,
-                    numItermax=5000
+                    numItermax=5000,
+                    **sinkhorn_kwargs,
                 )
 
                 # Ensure expressions are unchanged before aggregation

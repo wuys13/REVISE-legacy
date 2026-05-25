@@ -20,24 +20,35 @@ SPOT_SIZES = [20, 50, 100, 200]
 def get_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser("REVISE benchmark (unified interface wrapper)")
     parser.add_argument(
-        "--cf",
+        "--platform",
+        default="sim2real",
+        choices=["sim2real"],
+        help="Benchmark platform route",
+    )
+    parser.add_argument(
+        "--confounding",
         required=True,
         type=str,
+        choices=["segmentation", "bin2cell", "batch_effect", "spot_size", "gene_panel", "gene_dropout"],
         help="Confounding factor: segmentation/bin2cell/batch_effect/spot_size/gene_panel/gene_dropout",
     )
-    parser.add_argument("--raw_data_path", required=True, type=str, help="Benchmark data root path")
-    parser.add_argument("--sample_name", required=True, type=str, help="Sample name (e.g. P2CRC/cut_part1)")
-    parser.add_argument("--task", required=True, type=str, help="Benchmark task directory name")
-    parser.add_argument("--st_file", type=str, help="ST file name (required for segmentation/bin2cell)")
-    parser.add_argument("--gt_svc_file", type=str, help="Ground-truth SVC file name (required for segmentation/bin2cell)")
-    parser.add_argument("--sc_ref_file", type=str, help="sc reference file name (required for segmentation/bin2cell)")
-    parser.add_argument("--save_path", default="results_unified", type=str, help="Output root")
-    parser.add_argument("--log_path", default="logs", type=str, help="(Deprecated) kept for compatibility")
-    parser.add_argument("--sample_size", type=int, default=None, help="Optional subsample size")
+    parser.add_argument("--data-root", required=True, type=str, help="Benchmark data root path")
+    parser.add_argument(
+        "--dataset-task",
+        default=None,
+        type=str,
+        help="Optional dataset task subdirectory under data-root",
+    )
+    parser.add_argument("--sample-name", required=True, type=str, help="Sample name (e.g. P2CRC/cut_part1)")
+    parser.add_argument("--st-file", type=str, help="ST file name for routes that need an override")
+    parser.add_argument("--gt-svc-file", type=str, help="Ground-truth SVC file name for routes that need an override")
+    parser.add_argument("--sc-ref-file", type=str, help="sc reference file name for routes that need an override")
+    parser.add_argument("--output-root", default="results_unified", type=str, help="Output root")
+    parser.add_argument("--sample-size", type=int, default=None, help="Optional subsample size")
     parser.add_argument("--config", default="revise/revise.yaml", help="Path to unified config")
     parser.add_argument("--seed", type=int, default=42, help="Base random seed for reproducibility")
     parser.add_argument(
-        "--seed_scope",
+        "--seed-scope",
         type=str,
         choices=["process", "run"],
         default=None,
@@ -49,6 +60,7 @@ def get_args() -> argparse.Namespace:
 def _run_case(
     pipeline: REVISEPipeline,
     *,
+    platform: str,
     profile: str,
     confounding: str,
     io_overrides: Dict[str, object],
@@ -56,7 +68,7 @@ def _run_case(
 ) -> Dict[str, object]:
     try:
         runtime_cfg = {
-            "platform": "sim2real",
+            "platform": platform,
             "confounding": confounding,
         }
         set_overrides: List[str] = []
@@ -92,8 +104,9 @@ def _run_case(
 
 
 def _base_io(args: argparse.Namespace) -> Dict[str, object]:
-    data_root = os.path.join(args.raw_data_path, args.task)
-    output_root = os.path.join(args.save_path, args.task)
+    data_root = os.path.join(args.data_root, args.dataset_task) if args.dataset_task else args.data_root
+    output_task = args.dataset_task or args.confounding
+    output_root = os.path.join(args.output_root, output_task)
     io_cfg: Dict[str, object] = {
         "data_root": data_root,
         "output_root": output_root,
@@ -155,7 +168,7 @@ def main(args: argparse.Namespace) -> None:
     if seed_scope == "process" and args.seed is not None:
         set_global_seed(seed=args.seed, deterministic=True)
 
-    if args.cf == "segmentation":
+    if args.confounding == "segmentation":
         st_file = args.st_file or "xenium_spot.h5ad"
         gt_svc_file = args.gt_svc_file or "selected_xenium.h5ad"
         sc_ref_file = args.sc_ref_file or "real_sc_ref.h5ad"
@@ -171,6 +184,7 @@ def main(args: argparse.Namespace) -> None:
             )
             run_result = _run_case(
                 pipeline,
+                platform=args.platform,
                 profile="benchmark_seg",
                 confounding="segmentation",
                 io_overrides=io_cfg,
@@ -178,7 +192,7 @@ def main(args: argparse.Namespace) -> None:
             )
             _append_result(results, f"segmentation:{seg_method}", run_result)
 
-    elif args.cf == "bin2cell":
+    elif args.confounding == "bin2cell":
         st_file = args.st_file or "xenium_spot.h5ad"
         gt_svc_file = args.gt_svc_file or "selected_xenium.h5ad"
         sc_ref_file = args.sc_ref_file or "real_sc_ref.h5ad"
@@ -194,6 +208,7 @@ def main(args: argparse.Namespace) -> None:
             )
             run_result = _run_case(
                 pipeline,
+                platform=args.platform,
                 profile="benchmark_bin2cell",
                 confounding="bin2cell",
                 io_overrides=io_cfg,
@@ -201,7 +216,7 @@ def main(args: argparse.Namespace) -> None:
             )
             _append_result(results, f"bin2cell:{seg_method}", run_result)
 
-    elif args.cf == "batch_effect":
+    elif args.confounding == "batch_effect":
         st_file = args.st_file or "xenium_spot.h5ad"
         spot_sizes = _discover_spot_sizes(
             data_root=str(base_io["data_root"]),
@@ -222,6 +237,7 @@ def main(args: argparse.Namespace) -> None:
                 )
                 run_result = _run_case(
                     pipeline,
+                    platform=args.platform,
                     profile="benchmark_sr_batch",
                     confounding="batch_effect",
                     io_overrides=io_cfg,
@@ -229,7 +245,7 @@ def main(args: argparse.Namespace) -> None:
                 )
                 _append_result(results, f"batch_effect:{spot_size}_{batch_num}", run_result)
 
-    elif args.cf == "spot_size":
+    elif args.confounding == "spot_size":
         batch_num = 3
         gt_svc_file = "selected_xenium.h5ad"
         sc_ref_file = "real_sc_ref_all.h5ad"
@@ -245,6 +261,7 @@ def main(args: argparse.Namespace) -> None:
             )
             run_result = _run_case(
                 pipeline,
+                platform=args.platform,
                 profile="benchmark_sr_spot_size",
                 confounding="spot_size",
                 io_overrides=io_cfg,
@@ -252,7 +269,7 @@ def main(args: argparse.Namespace) -> None:
             )
             _append_result(results, f"spot_size:{spot_size}_{batch_num}", run_result)
 
-    elif args.cf == "gene_panel":
+    elif args.confounding == "gene_panel":
         io_cfg = dict(base_io)
         io_cfg.update(
             {
@@ -263,6 +280,7 @@ def main(args: argparse.Namespace) -> None:
         )
         run_result = _run_case(
             pipeline,
+            platform=args.platform,
             profile="benchmark_impute_panel",
             confounding="gene_panel",
             io_overrides=io_cfg,
@@ -270,7 +288,7 @@ def main(args: argparse.Namespace) -> None:
         )
         _append_result(results, "gene_panel", run_result)
 
-    elif args.cf == "gene_dropout":
+    elif args.confounding == "gene_dropout":
         io_cfg = dict(base_io)
         io_cfg.update(
             {
@@ -281,6 +299,7 @@ def main(args: argparse.Namespace) -> None:
         )
         run_result = _run_case(
             pipeline,
+            platform=args.platform,
             profile="benchmark_impute_dropout",
             confounding="gene_dropout",
             io_overrides=io_cfg,
@@ -289,12 +308,14 @@ def main(args: argparse.Namespace) -> None:
         _append_result(results, "gene_dropout", run_result)
 
     else:
-        raise NotImplementedError(f"Unsupported cf: {args.cf}")
+        raise NotImplementedError(f"Unsupported confounding: {args.confounding}")
 
     report = {
-        "cf": args.cf,
+        "platform": args.platform,
+        "confounding": args.confounding,
         "sample_name": args.sample_name,
-        "task": args.task,
+        "dataset_task": args.dataset_task,
+        "output_task": args.dataset_task or args.confounding,
         "seed": args.seed,
         "seed_scope": seed_scope,
         "ok": all(item["ok"] for item in results),
@@ -311,4 +332,4 @@ if __name__ == "__main__":
     cli_args = get_args()
     print(cli_args)
     main(cli_args)
-    print("Done:", cli_args.cf)
+    print("Done:", cli_args.confounding)

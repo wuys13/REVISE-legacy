@@ -12,17 +12,25 @@ from revise.framework import REVISEPipeline
 def get_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser("REVISE application sp-SVC (unified interface wrapper)")
     parser.add_argument("--config", default="revise/revise.yaml", help="Path to unified config")
-    parser.add_argument("--raw_data_path", required=True, type=str, help="Data root path")
-    parser.add_argument("--sample_name", required=True, type=str, help="Sample name of datasets")
-    parser.add_argument("--st_file", required=True, type=str, help="Spatial file name")
-    parser.add_argument("--sc_ref_file", required=True, type=str, help="Single-cell reference file name")
-    parser.add_argument("--patient_key", default="Patient", type=str, help="Patient key in sc_ref_file")
-    parser.add_argument("--sample_size", default=None, type=int, help="Optional ST subsample size")
+    parser.add_argument("--platform", default="hST", choices=["hST"], help="Application platform route")
+    parser.add_argument("--confounding", default="bin2cell", choices=["bin2cell"], help="Route confounding factor")
+    parser.add_argument("--profile", default="application_sp", help="Unified config profile")
+    parser.add_argument("--data-root", required=True, type=str, help="Data root path")
+    parser.add_argument("--sample-name", required=True, type=str, help="Sample name of datasets")
+    parser.add_argument("--st-file", required=True, type=str, help="Spatial file name")
+    parser.add_argument("--sc-ref-file", required=True, type=str, help="Single-cell reference file name")
+    parser.add_argument("--patient-key", default="Patient", type=str, help="Patient key in sc-ref-file")
+    parser.add_argument("--sample-size", default=None, type=int, help="Optional ST subsample size")
     parser.add_argument(
-        "--save_path",
+        "--output-root",
         default="output/sp_SVC_case",
         type=str,
         help="Unified output root path",
+    )
+    parser.add_argument(
+        "--compatibility-mode",
+        action="store_true",
+        help="Also emit notebook-compatible filenames inside the run directory",
     )
     return parser.parse_args()
 
@@ -41,7 +49,7 @@ def _publish_notebook_outputs(args: argparse.Namespace, run_dir: str | None) -> 
         searched = ", ".join(str(path) for path in candidates)
         raise FileNotFoundError(f"sp-SVC output was not found; searched: {searched}")
 
-    dst_dir = Path(args.save_path) / args.sample_name
+    dst_dir = Path(args.output_root) / args.sample_name
     dst_dir.mkdir(parents=True, exist_ok=True)
     dst = dst_dir / "sp_SVC.h5ad"
     shutil.copy2(src, dst)
@@ -51,16 +59,15 @@ def _publish_notebook_outputs(args: argparse.Namespace, run_dir: str | None) -> 
 def main(args: argparse.Namespace) -> None:
     pipeline = REVISEPipeline(config_path=args.config)
     svc = pipeline.run(
-        profile="application_sp",
+        profile=args.profile,
         runtime_overrides={
-            "platform": "hST",
-            "confounding": "bin2cell",
-            # Keep emitting legacy-compatible filenames for this wrapper.
-            "legacy_mode": True,
+            "platform": args.platform,
+            "confounding": args.confounding,
+            "compatibility_mode": bool(args.compatibility_mode),
         },
         io_overrides={
-            "data_root": args.raw_data_path,
-            "output_root": args.save_path,
+            "data_root": args.data_root,
+            "output_root": args.output_root,
             "sample_name": args.sample_name,
             "st_file": args.st_file,
             "sc_ref_file": args.sc_ref_file,

@@ -102,7 +102,7 @@ class UnifiedReconstructionPipeline:
             return
         from revise.analysis.metrics import compute_metric
 
-        outputs = dict(ctx.svc.artifacts.get("legacy_outputs", {})) if ctx.svc else {}
+        outputs = dict(ctx.svc.artifacts.get("outputs", {})) if ctx.svc else {}
         if not outputs:
             ctx.logger.warning("[pipeline] no outputs available for evaluation")
             return
@@ -131,8 +131,8 @@ class UnifiedReconstructionPipeline:
             metrics_df.to_csv(out_file)
             ctx.quality_metrics[key] = metrics_df
 
-            # Backward-compatible sink in legacy mode for non-benchmark runs.
-            if ctx.legacy_mode and not benchmark_mode:
+            # Notebook-compatible sink for non-benchmark runs.
+            if ctx.compatibility_mode and not benchmark_mode:
                 metrics_df.to_csv(Path(ctx.run_dir) / "metrics_normalized.csv")
 
         if ctx.svc is not None:
@@ -144,7 +144,7 @@ class UnifiedReconstructionPipeline:
         if not bool(ctx.merged_config.get("io", {}).get("save_outputs", True)):
             return
 
-        outputs = dict(ctx.svc.artifacts.get("legacy_outputs", {}))
+        outputs = dict(ctx.svc.artifacts.get("outputs", {}))
         if not outputs:
             return
 
@@ -156,15 +156,15 @@ class UnifiedReconstructionPipeline:
             for key, adata in outputs.items():
                 path = artifacts_dir / f"{key}.h5ad"
                 adata.write_h5ad(path)
-        elif not ctx.legacy_mode:
+        elif not ctx.compatibility_mode:
             for key, adata in outputs.items():
                 path = Path(ctx.run_dir) / f"{key}.h5ad"
                 adata.write_h5ad(path)
 
-        if ctx.legacy_mode:
-            self._emit_legacy_files(ctx, outputs)
+        if ctx.compatibility_mode:
+            self._emit_compatibility_files(ctx, outputs)
 
-    def _emit_legacy_files(self, ctx, outputs: Dict[str, Any]) -> None:
+    def _emit_compatibility_files(self, ctx, outputs: Dict[str, Any]) -> None:
         compatibility_map = {
             "sp_svc": "sp_SVC.h5ad",
             "sc_svc_dec": "sc_SVC.h5ad",

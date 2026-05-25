@@ -8,7 +8,7 @@ from typing import Optional
 
 This module is intentionally separate from `revise/revise.yaml`:
 - `revise/revise.yaml` is the external source-of-truth config and routing surface.
-- Dataclasses in this module are internal runner contracts consumed by legacy-style
+- Dataclasses in this module are internal runner contracts consumed by compatibility
   kernels/runners, created in `revise.backend.adapters` from merged YAML config.
 
 Keeping this layer explicit makes route resolution and runner compatibility concerns
@@ -314,6 +314,7 @@ class BenchmarkImputeConf(BaseConf):
     # reconstruct impute
     rec_merge_subcluster_method: str = "mean"
     rec_subcluster_resolution: int = 3
+    rec_in_panel_subcluster_resolution: Optional[int] = None
     rec_impute_prune_flag: bool = True
     rec_impute_n_neighbors: int = 1
     rec_impute_method: str = "mean"

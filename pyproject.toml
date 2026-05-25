@@ -54,6 +54,10 @@ dependencies = [
 
 [project.optional-dependencies]
 annotation = ["tacco>=0.2"]
+spatialdata = [
+  "spatialdata>=0.2",
+  "spatialdata-io>=0.1"
+]
 dev = [
   "black",
   "ruff",

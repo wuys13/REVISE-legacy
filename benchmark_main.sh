@@ -24,11 +24,11 @@ for sample_part in "${sample_parts[@]}"; do
         echo "Start sample=${sample_name}; cf=${cf} ....."
         nohup python -u benchmark_main.py \
             --config "${config_path}" \
-            --cf "${cf}" \
-            --raw_data_path "${raw_data_path}" \
-            --task "${cf}" \
-            --sample_name "${sample_name}" \
-            --save_path "${save_path}" \
+            --confounding "${cf}" \
+            --data-root "${raw_data_path}" \
+            --dataset-task "${cf}" \
+            --sample-name "${sample_name}" \
+            --output-root "${save_path}" \
             > "${record_dir}/${cf}.log" 2>&1 &
     done
 done
