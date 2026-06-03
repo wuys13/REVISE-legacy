@@ -2,9 +2,11 @@ Benchmark Mode
 ==============
 
 Benchmark mode reproduces Sim2Real-ST evaluations. It compares reconstructed
-SVCs against ground-truth SVCs and writes per-gene metrics to
-``metrics_normalized.csv``. The main paper-facing metrics are PCC, SSIM, and
-MSE; NRMSE is retained in the CSV for compatibility with earlier reports.
+SVCs against ground-truth SVCs and writes per-gene metrics under ``metrics/``.
+For compatibility with earlier notebooks, each run also writes
+``metrics_normalized.csv`` for the route's primary output. The main
+paper-facing metrics are PCC, SSIM, and MSE; NRMSE is retained in the CSV for
+compatibility with earlier reports.
 
 Use benchmark mode when you want to evaluate reconstruction behavior under a
 controlled confounding factor. Use :doc:`case` instead when you want to run
@@ -20,14 +22,16 @@ At a Glance
    * - Need
      - Where it is configured
    * - Input data
-     - ``--raw_data_path`` and ``--sample_name`` in ``benchmark_main.py``.
+     - ``--data-root``, optional ``--dataset-task``, and ``--sample-name`` in
+       ``benchmark_main.py``.
    * - Confounding family
-     - ``--cf`` maps to one of the benchmark profiles in
+     - ``--confounding`` maps to one of the benchmark profiles in
        ``revise/revise.yaml``.
    * - Ground truth
      - Resolved from the Sim2Real-ST data layout and ``io.gt_svc_file``.
    * - Output metrics
-     - ``metrics_normalized.csv`` under the resolved route/case directory.
+     - Keyed files under ``metrics/`` plus primary-output
+       ``metrics_normalized.csv`` under the resolved route/case directory.
 
 
 Supported Confounding Factors
@@ -37,7 +41,7 @@ Supported Confounding Factors
    :header-rows: 1
    :widths: 1 2 2
 
-   * - ``--cf``
+   * - ``--confounding``
      - Profile
      - Notes
    * - ``segmentation``
@@ -68,15 +72,46 @@ Run one confounding-factor family:
 .. code-block:: bash
 
    python benchmark_main.py \
-     --cf segmentation \
-     --raw_data_path raw_data/Sim2Real-ST \
-     --sample_name P2CRC/cut_part1 \
-     --task segmentation \
-     --save_path output/benchmark
+     --confounding segmentation \
+     --data-root raw_data/Sim2Real-ST \
+     --sample-name P2CRC/cut_part1 \
+     --dataset-task segmentation \
+     --output-root output/benchmark
 
-``--seed_scope`` controls reproducibility granularity. The default
+``--seed-scope`` controls reproducibility granularity. The default
 ``process`` seeds once for the full script to preserve wrapper parity, while
 ``run`` resets the seed for each individual case.
+
+Posterior-conditioned OT is exposed as a route-independent runtime overlay,
+not as a separate benchmark profile. Use ``--posterior-mode`` to run controlled
+``off``/``cost``/``reference`` ablations while keeping the selected confounding
+profile fixed:
+
+.. code-block:: bash
+
+   python benchmark_main.py \
+     --confounding gene_panel \
+     --data-root raw_data/Sim2Real-ST \
+     --sample-name P2CRC/cut_part1 \
+     --dataset-task gene_panel \
+     --posterior-mode reference \
+     --posterior-strict
+
+For SR routes (``batch_effect`` and ``spot_size``), posterior conditioning acts
+on the optional graph-aggregation OT refinement; the raw SR allocation remains
+fixed across posterior modes. Use the same ``--sr-refinement-preset`` for
+``off``, ``cost``, and ``reference`` runs when comparing posterior modes:
+
+.. code-block:: bash
+
+   python benchmark_main.py \
+     --confounding spot_size \
+     --data-root raw_data/Sim2Real-ST \
+     --sample-name P2CRC/cut_part1 \
+     --dataset-task spot_size \
+     --posterior-mode cost \
+     --posterior-strict \
+     --sr-refinement-preset confidence_anchor
 
 Run all supported confounding-factor families for one or more sample parts:
 
@@ -121,7 +156,7 @@ while each focused launcher starts one family.
 
 Benchmark outputs are organized by task, sample, route, and case leaf. Each
 completed case writes provenance files and, when evaluation is enabled,
-``metrics_normalized.csv``.
+keyed metrics plus a primary-output compatibility metric.
 
 .. code-block:: text
 
@@ -129,10 +164,12 @@ completed case writes provenance files and, when evaluation is enabled,
    ├── merged_config.json
    ├── provenance.json
    ├── metrics_normalized.csv
+   ├── metrics/
+   │   └── <output_key>_metrics_normalized.csv
    └── *.h5ad
 
 Before comparing cases, inspect ``merged_config.json`` and ``provenance.json``
-to confirm the route, seed, input fingerprints, and stage trace.
+to confirm the route, primary output, seed, input fingerprints, and stage trace.
 
 
 Python API

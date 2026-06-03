@@ -22,8 +22,9 @@ class PipelineContext:
     logger: logging.Logger
     dry_run: bool = False
 
-    legacy_config: Any = None
-    legacy_runner: Any = None
+    runner_config: Any = None
+    runner: Any = None
+    input_bundle: Any = None
     st_adata: Optional[AnnData] = None
     sc_ref_adata: Optional[AnnData] = None
     real_st_adata: Optional[AnnData] = None
@@ -43,8 +44,8 @@ class PipelineContext:
         return self.merged_config.get("columns", {})
 
     @property
-    def legacy_mode(self) -> bool:
-        return bool(self.runtime.get("legacy_mode", False))
+    def compatibility_mode(self) -> bool:
+        return bool(self.runtime.get("compatibility_mode", False))
 
     @property
     def route(self) -> Dict[str, Any]:
@@ -58,4 +59,5 @@ class PipelineContext:
             "platform_adapter": self.runtime.get("platform_adapter"),
             "cf_strategy": self.runtime.get("cf_strategy"),
             "ot_solver": self.runtime.get("ot_solver"),
+            "compatibility_mode": self.runtime.get("compatibility_mode"),
         }

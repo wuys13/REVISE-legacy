@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import shutil
 from pathlib import Path
 from typing import List
@@ -10,75 +9,39 @@ from typing import List
 from revise.framework import REVISEPipeline
 
 
-def _parse_resolutions(value: str) -> List[float]:
-    chunks = [chunk.strip() for chunk in value.replace(";", ",").split(",") if chunk.strip()]
-    if not chunks:
-        raise argparse.ArgumentTypeError("resolutions must contain at least one float value")
-    try:
-        return [float(chunk) for chunk in chunks]
-    except ValueError as exc:
-        raise argparse.ArgumentTypeError(f"invalid resolution list: {value}") from exc
-
-
 def get_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser("Run sc-SVC reconstruction pipeline (unified interface wrapper)")
     parser.add_argument("--config", default="revise/revise.yaml", help="Path to unified config")
-    parser.add_argument("--sample_name", required=True, help="Patient/sample ID")
-    parser.add_argument("--data_type", required=True, help="Spatial file stem, e.g. Xenium or HD")
-    parser.add_argument("--raw_data_path", required=True, help="Directory containing input h5ad files")
+    parser.add_argument("--platform", default="iST", choices=["iST", "sST"], help="Application platform route")
+    parser.add_argument("--confounding", default=None, help="Route confounding factor; defaults by platform")
+    parser.add_argument("--profile", default=None, help="Unified config profile; inferred from route when omitted")
+    parser.add_argument("--sample-name", required=True, help="Patient/sample ID")
+    parser.add_argument("--st-file", required=True, help="Spatial h5ad filename")
+    parser.add_argument("--data-root", required=True, help="Directory containing input h5ad files")
     parser.add_argument(
-        "--save_path",
+        "--output-root",
         default="output/sc_SVC_case",
         help="Unified output root directory",
     )
-    parser.add_argument("--sc_ref_file", required=True, help="sc reference h5ad filename")
-    parser.add_argument("--patient_key", default="Patient", help="Patient key in sc reference obs")
-    parser.add_argument("--select_ct", required=True, help="Cell type (Level1) for local refinement")
-    parser.add_argument("--cell_type_col", default="Level1", help="Cell type column name")
-    parser.add_argument("--sub_cell_type_col", default="Level2", help="Sub-cell type column name")
-    parser.add_argument("--st_min_transcripts", type=int, default=60, help="Min transcript counts per ST cell")
-    parser.add_argument("--st_min_cells", type=int, default=100, help="Min ST cells per gene")
-    parser.add_argument("--sc_min_cells", type=int, default=100, help="Min sc cells per gene")
+    parser.add_argument("--sc-ref-file", required=True, help="sc reference h5ad filename")
+    parser.add_argument("--patient-key", default="Patient", help="Patient key in sc reference obs")
+    parser.add_argument("--select-ct", required=True, help="Cell type for local refinement")
+    parser.add_argument("--cell-type-col", default="Level1", help="Cell type column name")
+    parser.add_argument("--sub-cell-type-col", default="Level2", help="Sub-cell type column name")
     parser.add_argument(
-        "--annotate_mode",
-        default="pot",
-        choices=["tacco", "pot"],
-        help="Global annotation mode",
-    )
-    # Kept for backward compatibility; unified config locks OT hyperparameters.
-    parser.add_argument("--annotate_pot_reg", type=float, default=0.1)
-    parser.add_argument("--annotate_pot_reg_m", type=float, default=0.0)
-    parser.add_argument("--annotate_pot_reg_type", type=str, default="entropy")
-    parser.add_argument(
-        "--resolutions",
-        type=_parse_resolutions,
-        default="0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0",
-        help="Comma-separated Leiden resolutions",
-    )
-    parser.add_argument("--select_resolution", default=None, type=float, help="Forced Leiden resolution")
-    parser.add_argument(
-        "--legacy_mode",
+        "--compatibility-mode",
         action="store_true",
-        help="Write legacy-compatible output filenames (sc_SVC_expr.h5ad/sc_SVC_spatial.h5ad)",
+        help="Write notebook-compatible output filenames (sc_SVC_expr.h5ad/sc_SVC_spatial.h5ad)",
     )
-    # Backward-compatible placeholder. Unified pipeline already persists outputs.
-    parser.add_argument("--save_adata_flag", action="store_true", help="(Deprecated) kept for compatibility")
     return parser.parse_args()
 
 
 def _build_set_overrides(args: argparse.Namespace) -> List[str]:
     set_overrides: List[str] = [
-        f"annotate.mode={args.annotate_mode}",
-        f"preprocess.st_min_transcripts={args.st_min_transcripts}",
-        f"preprocess.st_min_cells={args.st_min_cells}",
-        f"preprocess.sc_min_cells={args.sc_min_cells}",
         f"sc.select_ct={args.select_ct}",
-        f"sc.resolutions={json.dumps(list(args.resolutions))}",
         f"columns.cell_type_col={args.cell_type_col}",
         f"columns.sub_cell_type_col={args.sub_cell_type_col}",
     ]
-    if args.select_resolution is not None:
-        set_overrides.append(f"sc.select_resolution={args.select_resolution}")
     return set_overrides
 
 
@@ -110,7 +73,8 @@ def _publish_notebook_outputs(args: argparse.Namespace, run_dir: str | None) -> 
         "sc-SVC spatial",
     )
 
-    dst_dir = Path(args.save_path) / f"{args.sample_name}_{args.data_type}" / args.select_ct
+    data_type = Path(args.st_file).stem
+    dst_dir = Path(args.output_root) / f"{args.sample_name}_{data_type}" / args.select_ct
     dst_dir.mkdir(parents=True, exist_ok=True)
     expr_dst = dst_dir / "sc_SVC_expr.h5ad"
     spatial_dst = dst_dir / "sc_SVC_spatial.h5ad"
@@ -123,32 +87,22 @@ def _publish_notebook_outputs(args: argparse.Namespace, run_dir: str | None) -> 
 
 
 def main(args: argparse.Namespace) -> None:
-    if (
-        args.annotate_pot_reg != 0.1
-        or args.annotate_pot_reg_m != 0.0
-        or args.annotate_pot_reg_type != "entropy"
-    ):
-        print(
-            "Warning: annotate_pot_reg/annotate_pot_reg_m/annotate_pot_reg_type are ignored "
-            "because OT hyperparameters are locked in unified config."
-        )
-    if args.save_adata_flag:
-        print("Info: save_adata_flag is kept for compatibility; unified pipeline already saves outputs.")
+    runtime_overrides = {
+        "platform": args.platform,
+        "compatibility_mode": bool(args.compatibility_mode),
+    }
+    if args.confounding:
+        runtime_overrides["confounding"] = args.confounding
 
-    st_file = f"{args.data_type}.h5ad"
     pipeline = REVISEPipeline(config_path=args.config)
     svc = pipeline.run(
-        profile="application_sc",
-        runtime_overrides={
-            "platform": "iST",
-            "confounding": "segmentation",
-            "legacy_mode": bool(args.legacy_mode),
-        },
+        profile=args.profile,
+        runtime_overrides=runtime_overrides,
         io_overrides={
-            "data_root": args.raw_data_path,
-            "output_root": args.save_path,
+            "data_root": args.data_root,
+            "output_root": args.output_root,
             "sample_name": args.sample_name,
-            "st_file": st_file,
+            "st_file": args.st_file,
             "sc_ref_file": args.sc_ref_file,
             "patient_key": args.patient_key,
         },

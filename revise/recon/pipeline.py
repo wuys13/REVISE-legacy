@@ -102,7 +102,7 @@ class UnifiedReconstructionPipeline:
             return
         from revise.analysis.metrics import compute_metric
 
-        outputs = dict(ctx.svc.artifacts.get("legacy_outputs", {})) if ctx.svc else {}
+        outputs = dict(ctx.svc.artifacts.get("outputs", {})) if ctx.svc else {}
         if not outputs:
             ctx.logger.warning("[pipeline] no outputs available for evaluation")
             return
@@ -111,8 +111,10 @@ class UnifiedReconstructionPipeline:
             ctx.logger.warning("[pipeline] real_st_adata is missing; benchmark evaluation skipped")
             return
 
-        benchmark_mode = str(ctx.runtime.get("mode")) == "benchmark"
+        metrics_dir = Path(ctx.run_dir) / "metrics"
+        metrics_dir.mkdir(parents=True, exist_ok=True)
 
+        computed_metrics: Dict[str, Any] = {}
         for key, adata in outputs.items():
             common_index = adata.obs.index.intersection(ctx.real_st_adata.obs.index)
             if common_index.empty:
@@ -122,18 +124,21 @@ class UnifiedReconstructionPipeline:
             pred = adata[common_index, :].copy()
             gt = ctx.real_st_adata[common_index, :].copy()
             metrics_df = compute_metric(pred, gt, ctx.logger, adata_process=False, gene_list=None, normalize=True)
-            if benchmark_mode:
-                out_file = Path(ctx.run_dir) / "metrics_normalized.csv"
-            else:
-                metrics_dir = Path(ctx.run_dir) / "metrics"
-                metrics_dir.mkdir(parents=True, exist_ok=True)
-                out_file = metrics_dir / f"{key}_metrics_normalized.csv"
+            out_file = metrics_dir / f"{key}_metrics_normalized.csv"
             metrics_df.to_csv(out_file)
             ctx.quality_metrics[key] = metrics_df
+            computed_metrics[key] = metrics_df
 
-            # Backward-compatible sink in legacy mode for non-benchmark runs.
-            if ctx.legacy_mode and not benchmark_mode:
-                metrics_df.to_csv(Path(ctx.run_dir) / "metrics_normalized.csv")
+        # Backward-compatible sink in compatibility mode. If a route exposes
+        # multiple outputs, write the selected primary output explicitly instead
+        # of depending on dictionary iteration order.
+        if ctx.compatibility_mode and computed_metrics:
+            primary_key = None
+            if ctx.svc is not None:
+                primary_key = ctx.svc.provenance.get("primary_output_key")
+            if primary_key not in computed_metrics:
+                primary_key = next(iter(computed_metrics.keys()))
+            computed_metrics[primary_key].to_csv(Path(ctx.run_dir) / "metrics_normalized.csv")
 
         if ctx.svc is not None:
             ctx.svc.quality_metrics = dict(ctx.quality_metrics)
@@ -144,7 +149,7 @@ class UnifiedReconstructionPipeline:
         if not bool(ctx.merged_config.get("io", {}).get("save_outputs", True)):
             return
 
-        outputs = dict(ctx.svc.artifacts.get("legacy_outputs", {}))
+        outputs = dict(ctx.svc.artifacts.get("outputs", {}))
         if not outputs:
             return
 
@@ -156,18 +161,19 @@ class UnifiedReconstructionPipeline:
             for key, adata in outputs.items():
                 path = artifacts_dir / f"{key}.h5ad"
                 adata.write_h5ad(path)
-        elif not ctx.legacy_mode:
+        elif not ctx.compatibility_mode:
             for key, adata in outputs.items():
                 path = Path(ctx.run_dir) / f"{key}.h5ad"
                 adata.write_h5ad(path)
 
-        if ctx.legacy_mode:
-            self._emit_legacy_files(ctx, outputs)
+        if ctx.compatibility_mode:
+            self._emit_compatibility_files(ctx, outputs)
 
-    def _emit_legacy_files(self, ctx, outputs: Dict[str, Any]) -> None:
+    def _emit_compatibility_files(self, ctx, outputs: Dict[str, Any]) -> None:
         compatibility_map = {
             "sp_svc": "sp_SVC.h5ad",
             "sc_svc_dec": "sc_SVC.h5ad",
+            "sc_svc_dec_graphagg": "sc_SVC_graphagg.h5ad",
             "sc_svc_expr": "sc_SVC_expr.h5ad",
             "sc_svc_spatial": "sc_SVC_spatial.h5ad",
             "sc_svc_impute_in_panel": "sc_SVC_impute_in_panel.h5ad",

@@ -14,7 +14,39 @@ from revise.backend.kernels import GeneUncertaintyKernel as GeneUncertainty
 from revise.backend.ops.distance import bhattacharyya_distance
 from revise.backend.ops.meta import get_subcluster
 from revise.backend.ops.meta import merge_subcluster
+from revise.backend.ops.posterior_conditioning import (
+    condition_cost_matrix,
+    get_posterior_matrix,
+    posterior_affinity,
+    posterior_conditioning_enabled,
+    posterior_conditioning_mode,
+    posterior_conditioning_strict,
+    reference_measure_from_marginals,
+)
 from revise.backend.ops.shaver import get_prune_adata
+
+
+def _posterior_columns(adata, key):
+    if adata is None or key not in adata.obsm:
+        return None
+    values = adata.obsm[key]
+    if hasattr(values, "columns"):
+        return [str(col) for col in values.columns]
+    return None
+
+
+def _label_column_index(columns, label):
+    if columns is None:
+        return None
+    label = str(label)
+    candidates = {label, label.replace("/", "_"), label.replace("_", "/")}
+    normalized = {col: idx for idx, col in enumerate(columns)}
+    normalized.update({col.replace("/", "_"): idx for idx, col in enumerate(columns)})
+    normalized.update({col.replace("_", "/"): idx for idx, col in enumerate(columns)})
+    for candidate in candidates:
+        if candidate in normalized:
+            return normalized[candidate]
+    return None
 
 
 class ScSVCImpute(BenchmarkSVC):
@@ -91,8 +123,11 @@ class ScSVCImpute(BenchmarkSVC):
         )
 
         # impute in panel
+        in_panel_resolution = getattr(self.config, "rec_in_panel_subcluster_resolution", None)
+        if in_panel_resolution is None:
+            in_panel_resolution = self.config.rec_subcluster_resolution
         self.svc["sc_svc_impute_in_panel"] = self.local_impute(
-            adata_sc_in_panel, f"leiden_{self.config.rec_subcluster_resolution}"
+            adata_sc_in_panel, f"leiden_{in_panel_resolution}"
         )
         # self.st_adata = self.st_adata[self.svc["sc_svc_impute_in_panel"].obs_name, :]
 
@@ -147,6 +182,69 @@ class ScSVCImpute(BenchmarkSVC):
             self.config.result_dir,
         )
 
+    def _build_impute_posterior_affinity(
+            self,
+            ct_adata_sp,
+            ct_adata_sc,
+            sc_subcluster,
+            subcluster_order,
+            select_ct,
+    ):
+        posterior_key = getattr(
+            self.config,
+            "posterior_conditioning_key",
+            self.config.cell_type_col,
+        )
+        q_spot = get_posterior_matrix(ct_adata_sp, posterior_key)
+        if q_spot is None and posterior_key != self.config.cell_type_col:
+            posterior_key = self.config.cell_type_col
+            q_spot = get_posterior_matrix(ct_adata_sp, posterior_key)
+        if q_spot is None:
+            msg = (
+                "Posterior conditioning requested for impute cell type "
+                f"{select_ct} but obsm[{posterior_key!r}] is unavailable"
+            )
+            if posterior_conditioning_strict(self.config):
+                raise ValueError(msg)
+            self.logger.warning("%s; falling back to the unconditioned OT objective.", msg)
+            return None
+
+        q_type = None
+        q_sc = get_posterior_matrix(ct_adata_sc, posterior_key)
+        if q_sc is not None and q_sc.shape[1] == q_spot.shape[1]:
+            groups = ct_adata_sc.obs[sc_subcluster].astype(str).to_numpy()
+            q_type = np.zeros((len(subcluster_order), q_spot.shape[1]), dtype=np.float64)
+            for i, group in enumerate(subcluster_order):
+                mask = groups == str(group)
+                if np.any(mask):
+                    q_type[i] = q_sc[mask].mean(axis=0)
+            zero_rows = q_type.sum(axis=1) <= 1e-12
+            if np.any(zero_rows):
+                q_type[zero_rows] = 1.0 / q_type.shape[1]
+        else:
+            columns = _posterior_columns(ct_adata_sp, posterior_key)
+            label_idx = _label_column_index(columns, select_ct)
+            if label_idx is not None:
+                q_type = np.zeros((len(subcluster_order), q_spot.shape[1]), dtype=np.float64)
+                q_type[:, label_idx] = 1.0
+
+        if q_type is None:
+            msg = (
+                "Posterior conditioning requested for impute cell type "
+                f"{select_ct} but no compatible target-side posterior can be derived"
+            )
+            if posterior_conditioning_strict(self.config):
+                raise ValueError(msg)
+            self.logger.warning("%s; falling back to the unconditioned OT objective.", msg)
+            return None
+
+        return posterior_affinity(
+            q_spot,
+            q_type,
+            beta=getattr(self.config, "posterior_conditioning_beta", 1.0),
+            min_affinity=getattr(self.config, "posterior_conditioning_min_affinity", 0.05),
+        )
+
     def local_impute(
             self,
             adata_sc,
@@ -198,15 +296,52 @@ class ScSVCImpute(BenchmarkSVC):
             spot_prior /= spot_prior.sum()
             type_prior /= type_prior.sum()
 
+            ot_cost = np.asarray(dist.T, dtype=np.float64)
+            ot_cost = np.nan_to_num(ot_cost, nan=0.0, posinf=0.0, neginf=0.0)
+            posterior_affinity_matrix = None
+            pc_mode = posterior_conditioning_mode(self.config)
+            if pc_mode != "off":
+                posterior_affinity_matrix = self._build_impute_posterior_affinity(
+                    ct_adata_sp_overlap,
+                    ct_adata_sc_overlap,
+                    sc_subcluster,
+                    type_prior.index,
+                    select_ct,
+                )
+                if (
+                    posterior_affinity_matrix is not None
+                    and posterior_conditioning_enabled(self.config, "cost")
+                ):
+                    ot_cost = condition_cost_matrix(
+                        ot_cost,
+                        posterior_affinity_matrix,
+                        getattr(self.config, "posterior_conditioning_cost_strength", 0.2),
+                    )
+
+            dist_max = float(np.nanmax(ot_cost)) if ot_cost.size else 1.0
+            if not np.isfinite(dist_max) or dist_max <= 0:
+                dist_max = 1.0
+            sinkhorn_kwargs = {}
+            if (
+                posterior_affinity_matrix is not None
+                and posterior_conditioning_enabled(self.config, "reference")
+            ):
+                sinkhorn_kwargs["c"] = reference_measure_from_marginals(
+                    spot_prior.values,
+                    type_prior.values,
+                    posterior_affinity_matrix,
+                )
+
             T_matrix = ot.unbalanced.sinkhorn_unbalanced(
                 spot_prior.values,
                 type_prior.values,
-                dist.T / dist.max(),
+                ot_cost / dist_max,
                 reg=self.config.rec_impute_pot_reg,
                 reg_m=self.config.rec_impute_pot_reg_m,
                 reg_type=self.config.rec_impute_pot_reg_type,
                 verbose=True,
-                numItermax=5000
+                numItermax=5000,
+                **sinkhorn_kwargs,
             )
             T_matrix = pd.DataFrame(T_matrix, index=spot_prior.index, columns=type_prior.index)
 

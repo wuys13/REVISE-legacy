@@ -8,6 +8,12 @@ from sklearn.metrics.cluster import adjusted_rand_score, normalized_mutual_info_
 from tqdm import tqdm
 
 from revise.backend.kernels.base import BaseKernel
+from revise.backend.ops.posterior_conditioning import (
+    condition_sparse_graph,
+    get_posterior_matrix,
+    posterior_conditioning_enabled,
+    posterior_conditioning_mode,
+)
 
 
 class GraphClusterKernel(BaseKernel):
@@ -71,17 +77,25 @@ class GraphClusterKernel(BaseKernel):
                 abs_sum = 0.0
             print(f"{name}: nnz={nnz} abs_sum={abs_sum} max_abs={max_abs}")
 
+        if adata.n_obs < 2:
+            raise ValueError("Graph clustering requires at least two spatial cells")
+
         sc.pp.normalize_total(adata)
         sc.pp.log1p(adata)
-        sc.pp.highly_variable_genes(adata, n_top_genes=100)
+        sc.pp.highly_variable_genes(adata, n_top_genes=min(100, adata.n_vars))
+        if not bool(adata.var["highly_variable"].any()):
+            adata.var["highly_variable"] = True
         adata = adata[:, adata.var['highly_variable']]
-        sc.pp.pca(adata, n_comps=30, random_state=random_state)
+        n_pcs = min(30, max(0, adata.n_obs - 1), max(0, adata.n_vars - 1))
+        if n_pcs >= 1:
+            sc.pp.pca(adata, n_comps=n_pcs, random_state=random_state)
+            sc.pp.neighbors(adata, n_pcs=n_pcs, random_state=random_state)
+        else:
+            sc.pp.neighbors(adata, use_rep="X", random_state=random_state)
         print(
             "Preprocess: n_obs=%s n_vars=%s n_hvg=%s n_pcs=%s"
-            % (adata.n_obs, adata.n_vars, int(adata.var['highly_variable'].sum()), 30)
+            % (adata.n_obs, adata.n_vars, int(adata.var['highly_variable'].sum()), n_pcs)
         )
-
-        sc.pp.neighbors(adata, n_pcs=30, random_state=random_state)
         nn_graph_genes = adata.obsp["connectivities"]
         # spatial proximity graph
         sq.gr.spatial_neighbors(adata)
@@ -96,6 +110,39 @@ class GraphClusterKernel(BaseKernel):
             adjacency_graph = joint_graph
         else:
             raise ValueError("neighbors_method must be pca or spatial")
+
+        pc_mode = posterior_conditioning_mode(self.config)
+        if pc_mode != "off":
+            posterior_key = getattr(self.config, "posterior_conditioning_key", label)
+            q = get_posterior_matrix(adata, posterior_key)
+            if q is None and posterior_key != label:
+                q = get_posterior_matrix(adata, label)
+            if q is None:
+                self.logger.warning(
+                    "Posterior conditioning requested for graph clustering but neither obsm[%r] nor obsm[%r] "
+                    "is available; using the unconditioned graph.",
+                    posterior_key,
+                    label,
+                )
+            elif posterior_conditioning_enabled(self.config, "cost"):
+                adjacency_graph = condition_sparse_graph(
+                    adjacency_graph,
+                    q,
+                    beta=getattr(self.config, "posterior_conditioning_beta", 1.0),
+                    min_affinity=getattr(self.config, "posterior_conditioning_min_affinity", 0.05),
+                )
+                adata.obsp["posterior_conditioned_connectivities"] = adjacency_graph
+                self.logger.info(
+                    "Applied posterior-conditioned graph edges with key=%s, mode=%s",
+                    posterior_key if posterior_key in adata.obsm else label,
+                    pc_mode,
+                )
+            elif posterior_conditioning_enabled(self.config, "reference"):
+                self.logger.info(
+                    "posterior_conditioning.mode=%s has no entropic-reference analogue for graph clustering; "
+                    "leaving graph unchanged.",
+                    pc_mode,
+                )
 
         print(
             "Graph config: method=%s alpha=%s resolutions=%s random_state=%s"

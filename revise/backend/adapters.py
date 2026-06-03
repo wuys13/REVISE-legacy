@@ -19,6 +19,7 @@ from revise.config.runner_conf import (
     BenchmarkSegConf,
     BenchmarkSrConf,
 )
+from revise.io import REVISEInputService
 from revise.svc import SVC
 from revise.utils import benchmark_case_leaf, ensure_gseapy_stub
 from revise.utils.sst_input import ensure_all_cells_in_spot
@@ -33,9 +34,21 @@ def _cfg_get(config: Dict[str, Any], *path: str, default: Any = None) -> Any:
     return cur
 
 
+def _attach_posterior_conditioning_conf(conf, cfg: Dict[str, Any]) -> None:
+    pcfg = _cfg_get(cfg, "posterior_conditioning", default={}) or {}
+    conf.posterior_conditioning_enabled = bool(pcfg.get("enabled", False))
+    mode = pcfg.get("mode", "off")
+    conf.posterior_conditioning_mode = "off" if mode is False or mode is None else str(mode)
+    conf.posterior_conditioning_key = str(pcfg.get("posterior_key", conf.cell_type_col))
+    conf.posterior_conditioning_beta = float(pcfg.get("beta", 1.0))
+    conf.posterior_conditioning_min_affinity = float(pcfg.get("min_affinity", 0.05))
+    conf.posterior_conditioning_cost_strength = float(pcfg.get("cost_strength", 0.2))
+    conf.posterior_conditioning_strict = bool(pcfg.get("strict", False))
+
+
 def _resolve_sample_seed(ctx) -> int:
-    """Use legacy-compatible seed when compatibility mode is requested."""
-    if ctx.legacy_mode:
+    """Use parity-compatible seed when compatibility mode is requested."""
+    if ctx.compatibility_mode:
         return 0
     return int(ctx.runtime.get("seed", 42))
 
@@ -69,6 +82,10 @@ def _ensure_transcript_counts(adata) -> None:
         return
     values = np.asarray(adata.X.sum(axis=1)).ravel()
     adata.obs["transcript_counts"] = values
+
+
+def _input_service(ctx) -> REVISEInputService:
+    return REVISEInputService.from_context(ctx)
 
 
 def _inject_sr_spatial_leakage_noise(
@@ -192,15 +209,6 @@ def _inject_sr_spatial_leakage_noise(
     return out
 
 
-def _pick_first(d: Dict[str, Any], prefer_key: str | None = None):
-    if not d:
-        return None
-    if prefer_key and prefer_key in d:
-        return d[prefer_key]
-    first_key = next(iter(d.keys()))
-    return d[first_key]
-
-
 def _extract_probs(adata, key: str) -> pd.DataFrame | None:
     if adata is None or key not in adata.obsm:
         return None
@@ -224,6 +232,33 @@ def _as_float_list(values: Any, default: List[float]) -> List[float]:
     return uniq if uniq else list(default)
 
 
+def _is_all_cell_types(value: Any) -> bool:
+    return isinstance(value, str) and value.strip().lower() in {"all", "*", "__all__", "all_cell_types"}
+
+
+def _prefix_svc_cluster_labels(adata, cell_type: str, cluster_col: str = "SVC_cluster"):
+    if cluster_col not in adata.obs:
+        return adata
+    adata = adata.copy()
+    prefix = str(cell_type).replace("/", "_").replace(" ", "_")
+    adata.obs[cluster_col] = prefix + "_" + adata.obs[cluster_col].astype(str)
+    adata.obs[cluster_col] = adata.obs[cluster_col].astype("category")
+    return adata
+
+
+def _singleton_sc_svc_outputs(runner, cell_type: str, sub_cell_type_col: str):
+    spatial = runner.st_adata[runner.st_adata.obs["Level1"].astype(str) == str(cell_type)].copy()
+    expr = runner.sc_ref_adata[runner.sc_ref_adata.obs["Level1"].astype(str) == str(cell_type)].copy()
+    cluster = f"{str(cell_type).replace('/', '_').replace(' ', '_')}_singleton"
+    for adata in (spatial, expr):
+        adata.obs["SVC_cluster"] = pd.Categorical([cluster] * adata.n_obs)
+        if sub_cell_type_col not in adata.obs:
+            adata.obs[sub_cell_type_col] = adata.obs["Level1"].astype(str)
+        if "Confidence" not in adata.obs:
+            adata.obs["Confidence"] = 1.0
+    return spatial, expr
+
+
 def _build_svc(
     ctx,
     outputs: Dict[str, Any],
@@ -232,7 +267,12 @@ def _build_svc(
     spatial=None,
     extra_provenance: Dict[str, Any] | None = None,
 ) -> SVC:
-    primary = _pick_first(outputs, default_key)
+    primary_key = None
+    if default_key and default_key in outputs:
+        primary_key = default_key
+    elif outputs:
+        primary_key = next(iter(outputs.keys()))
+    primary = outputs.get(primary_key) if primary_key is not None else None
     expr = primary if expr is None else expr
     spatial = primary if spatial is None else spatial
 
@@ -256,7 +296,8 @@ def _build_svc(
         "strategy": ctx.runtime.get("strategy"),
         "route": ctx.route,
         "stage_trace": list(ctx.stage_trace),
-        "legacy_output_keys": sorted(outputs.keys()),
+        "output_keys": sorted(outputs.keys()),
+        "primary_output_key": primary_key,
     }
     if extra_provenance:
         provenance.update(extra_provenance)
@@ -270,16 +311,16 @@ def _build_svc(
         confidence=confidence,
         provenance=provenance,
         quality_metrics=dict(ctx.quality_metrics),
-        artifacts={"legacy_outputs": outputs},
+        artifacts={"outputs": outputs},
     )
 
 
 def _install_safe_topology_patch() -> None:
-    """Patch legacy topology helper with dynamic PCA dims for tiny cohorts.
+    """Patch topology helper with dynamic PCA dims for tiny cohorts.
 
-    Legacy helper hardcodes n_comps=50 (sc) / 30 (sp), which can crash on
+    The original helper hardcodes n_comps=50 (sc) / 30 (sp), which can crash on
     small sampled subsets. We patch the function reference used by
-    `revise.tools.meta.get_subcluster` to cap PCs to valid bounds.
+    `revise.backend.ops.meta.get_subcluster` to cap PCs to valid bounds.
     """
     import revise.backend.ops.meta as meta_mod
     import revise.backend.ops.topology as topo_mod
@@ -352,32 +393,32 @@ def _install_safe_topology_patch() -> None:
     topo_mod._revise_unified_safe_patch = True
 
 
-class BaseLegacyStrategy(LocalRefinementStrategy):
-    strategy_id: str = "BaseLegacyStrategy"
+class RunnerBackedStrategy(LocalRefinementStrategy):
+    strategy_id: str = "RunnerBackedStrategy"
 
     def global_anchoring(self, ctx) -> None:
         # Use backend kernel registry so all algorithm implementations are
         # centrally managed under revise.backend.kernels.
         from revise.backend.kernels import build_kernel
 
-        kernel = build_kernel("global_anchoring", config=ctx.legacy_config, logger=ctx.logger)
-        ctx.legacy_runner.st_adata = kernel.run(
-            ctx.legacy_runner.st_adata,
-            ctx.legacy_runner.sc_ref_adata,
-            **ctx.legacy_config.__dict__,
+        kernel = build_kernel("global_anchoring", config=ctx.runner_config, logger=ctx.logger)
+        ctx.runner.st_adata = kernel.run(
+            ctx.runner.st_adata,
+            ctx.runner.sc_ref_adata,
+            **ctx.runner_config.__dict__,
         )
 
     def solve_ot(self, ctx) -> None:
-        ctx.legacy_runner.local_refinement()
+        ctx.runner.local_refinement()
 
 
-class SpSvcApplicationStrategy(BaseLegacyStrategy):
+class SpSvcApplicationStrategy(RunnerBackedStrategy):
     strategy_id = "SpSvcApplicationStrategy"
 
     def prepare_context(self, ctx) -> None:
         # Import lazily to keep route validation lightweight when a strategy
         # is not selected by current router resolution.
-        from revise.backend.runners.sp_svc_application import SpSVC as LegacySpApp
+        from revise.backend.runners.sp_svc_application import SpSVC as SpAppRunner
 
         cfg = ctx.merged_config
         io_cfg = ctx.io
@@ -414,46 +455,48 @@ class SpSvcApplicationStrategy(BaseLegacyStrategy):
             rec_pot_reg_m=float(_cfg_get(cfg, "ot", "local", "reg_m", default=1.0)),
             rec_pot_reg_type=str(_cfg_get(cfg, "ot", "local", "reg_type", default="kl")),
         )
+        _attach_posterior_conditioning_conf(conf, cfg)
 
-        adata_st = sc.read_h5ad(conf.st_file_path)
+        input_service = _input_service(ctx)
+        adata_st = input_service.read_st_adata(conf.st_file_path)
         sample_size = io_cfg.get("sample_size")
         if sample_size is not None:
-            # Match legacy script behavior when legacy_mode=true.
+            # Match original script behavior when compatibility_mode=true.
             sample_seed = _resolve_sample_seed(ctx)
             sc.pp.subsample(adata_st, n_obs=int(sample_size), random_state=sample_seed)
 
-        # Match legacy application_sp_SVC_recon.py preprocess semantics.
+        # Match application_sp_SVC_recon.py preprocess semantics.
         sc.pp.filter_cells(adata_st, min_counts=conf.prep_st_min_counts)
         sc.pp.filter_genes(adata_st, min_cells=conf.prep_st_min_cells)
 
-        adata_sc = sc.read_h5ad(conf.sc_ref_file_path)
+        adata_sc = input_service.read_sc_ref_adata(conf.sc_ref_file_path)
         patient_key = io_cfg.get("patient_key")
         if patient_key and patient_key in adata_sc.obs:
             adata_sc = adata_sc[adata_sc.obs[patient_key] == io_cfg["sample_name"], :].copy()
 
-        # Legacy script uses min_genes for sc cells and min_cells for genes.
+        # The original script uses min_genes for sc cells and min_cells for genes.
         sc.pp.filter_cells(adata_sc, min_genes=conf.prep_sc_min_counts)
         sc.pp.filter_genes(adata_sc, min_cells=conf.prep_sc_min_cells)
         _replace_slash_labels(adata_sc, ["Level1", "Level2"])
 
-        ctx.legacy_config = conf
+        ctx.runner_config = conf
         ctx.st_adata = adata_st
         ctx.sc_ref_adata = adata_sc
-        ctx.legacy_runner = LegacySpApp(adata_st, adata_sc, conf, ctx.logger)
+        ctx.runner = SpAppRunner(adata_st, adata_sc, conf, ctx.logger)
 
     def finalize_svc(self, ctx) -> SVC:
-        outputs = dict(getattr(ctx.legacy_runner, "svc", {}))
+        outputs = dict(getattr(ctx.runner, "svc", {}))
         return _build_svc(ctx, outputs, default_key="sp_svc")
 
 
-class ScSvcApplicationStrategy(BaseLegacyStrategy):
+class ScSvcApplicationStrategy(RunnerBackedStrategy):
     strategy_id = "ScSvcApplicationStrategy"
 
     def prepare_context(self, ctx) -> None:
         # sc-SVC application path depends on optional downstream analysis deps;
         # stub unresolved optional packages so reconstruction can still run.
         ensure_gseapy_stub()
-        from revise.backend.runners.sc_svc_application import ScSVC as LegacyScApp
+        from revise.backend.runners.sc_svc_application import ScSVC as ScAppRunner
 
         cfg = ctx.merged_config
         io_cfg = ctx.io
@@ -485,13 +528,15 @@ class ScSvcApplicationStrategy(BaseLegacyStrategy):
             rec_pot_reg_type=str(_cfg_get(cfg, "ot", "local", "reg_type", default="entropy")),
             rec_match_spot_sum=bool(_cfg_get(cfg, "sc", "match_spot_sum", default=False)),
         )
+        _attach_posterior_conditioning_conf(conf, cfg)
 
-        adata_sp = sc.read_h5ad(conf.st_file_path)
+        input_service = _input_service(ctx)
+        adata_sp = input_service.read_st_adata(conf.st_file_path)
         _ensure_transcript_counts(adata_sp)
         adata_sp = adata_sp[adata_sp.obs["transcript_counts"] >= conf.prep_st_min_counts, :].copy()
         sc.pp.filter_genes(adata_sp, min_cells=conf.prep_st_min_cells)
 
-        adata_sc = sc.read_h5ad(conf.sc_ref_file_path)
+        adata_sc = input_service.read_sc_ref_adata(conf.sc_ref_file_path)
         patient_key = io_cfg.get("patient_key", "Patient")
         if patient_key in adata_sc.obs:
             adata_sc = adata_sc[adata_sc.obs[patient_key] == io_cfg["sample_name"], :].copy()
@@ -509,47 +554,118 @@ class ScSvcApplicationStrategy(BaseLegacyStrategy):
             raise ValueError("No overlapping genes between spatial and sc reference data")
         adata_sp = adata_sp[:, overlap_genes].copy()
 
-        ctx.legacy_config = conf
+        ctx.runner_config = conf
         ctx.st_adata = adata_sp
         ctx.sc_ref_adata = adata_sc
-        ctx.legacy_runner = LegacyScApp(adata_sp, adata_sc, conf, ctx.logger)
+        ctx.runner = ScAppRunner(adata_sp, adata_sc, conf, ctx.logger)
 
     def solve_ot(self, ctx) -> None:
         sc_cfg = ctx.merged_config.get("sc", {})
         sub_cell_type_col = ctx.columns.get("sub_cell_type_col", "Level2")
 
         select_ct = sc_cfg.get("select_ct")
+        all_cell_types = _is_all_cell_types(select_ct)
         if not select_ct:
-            counts = ctx.legacy_runner.st_adata.obs[ctx.columns.get("cell_type_col", "Level1")].value_counts()
+            counts = ctx.runner.st_adata.obs[ctx.columns.get("cell_type_col", "Level1")].value_counts()
             if counts.empty:
                 raise ValueError("No cell types available after global anchoring")
             select_ct = counts.index[0]
 
         resolutions = list(sc_cfg.get("resolutions", [0.6, 0.7, 0.8]))
         select_res = sc_cfg.get("select_resolution")
-        # Keep legacy behavior: local_refinement returns two adatas and the
-        # unified SVC wrapper standardizes them into expr/spatial fields.
-        sc_svc_spatial, sc_svc_expr = ctx.legacy_runner.local_refinement(
-            select_ct,
-            sub_cell_type_col,
-            resolutions,
-            select_res=select_res,
-        )
-        ctx.artifacts["legacy_outputs"] = {
+        if all_cell_types:
+            cell_type_col = ctx.columns.get("cell_type_col", "Level1")
+            st_counts = ctx.runner.st_adata.obs[cell_type_col].astype(str).value_counts()
+            sc_counts = ctx.runner.sc_ref_adata.obs[cell_type_col].astype(str).value_counts()
+            selected_cell_types: List[str] = []
+            skipped_cell_types: List[Dict[str, Any]] = []
+            fallback_cell_types: List[str] = []
+            spatial_parts = []
+            expr_parts = []
+
+            for candidate in st_counts.index.tolist():
+                st_count = int(st_counts.get(candidate, 0))
+                ref_count = int(sc_counts.get(candidate, 0))
+                if ref_count == 0:
+                    skipped_cell_types.append(
+                        {"cell_type": candidate, "reason": "missing_reference_cells", "spatial_cells": st_count}
+                    )
+                    continue
+                if st_count < 2:
+                    ctx.logger.info(
+                        "[adapter] all-cell-type sc-SVC singleton fallback: cell_type=%s spatial_cells=%s reference_cells=%s",
+                        candidate,
+                        st_count,
+                        ref_count,
+                    )
+                    sc_svc_spatial_part, sc_svc_expr_part = _singleton_sc_svc_outputs(
+                        ctx.runner,
+                        candidate,
+                        sub_cell_type_col,
+                    )
+                    spatial_parts.append(sc_svc_spatial_part)
+                    expr_parts.append(sc_svc_expr_part)
+                    selected_cell_types.append(str(candidate))
+                    fallback_cell_types.append(str(candidate))
+                    continue
+
+                ctx.logger.info(
+                    "[adapter] reconstruct all-cell-type sc-SVC: cell_type=%s spatial_cells=%s reference_cells=%s",
+                    candidate,
+                    st_count,
+                    ref_count,
+                )
+                sc_svc_spatial_part, sc_svc_expr_part = ctx.runner.local_refinement(
+                    candidate,
+                    sub_cell_type_col,
+                    resolutions,
+                    select_res=select_res,
+                )
+                spatial_parts.append(_prefix_svc_cluster_labels(sc_svc_spatial_part, candidate))
+                expr_parts.append(_prefix_svc_cluster_labels(sc_svc_expr_part, candidate))
+                selected_cell_types.append(str(candidate))
+
+            if not spatial_parts or not expr_parts:
+                raise ValueError(
+                    "No cell types could be reconstructed in all-cell-type mode; "
+                    f"skipped={skipped_cell_types}"
+                )
+
+            sc_svc_spatial = sc.concat(spatial_parts, join="outer", merge="same", uns_merge="unique", index_unique=None)
+            sc_svc_expr = sc.concat(expr_parts, join="outer", merge="same", uns_merge="unique", index_unique=None)
+            select_ct = "all"
+            ctx.artifacts["selected_cell_types"] = selected_cell_types
+            ctx.artifacts["skipped_cell_types"] = skipped_cell_types
+            ctx.artifacts["fallback_cell_types"] = fallback_cell_types
+        else:
+            # Keep runner behavior: local_refinement returns two adatas and the
+            # unified SVC wrapper standardizes them into expr/spatial fields.
+            sc_svc_spatial, sc_svc_expr = ctx.runner.local_refinement(
+                select_ct,
+                sub_cell_type_col,
+                resolutions,
+                select_res=select_res,
+            )
+        ctx.artifacts["outputs"] = {
             "sc_svc_spatial": sc_svc_spatial,
             "sc_svc_expr": sc_svc_expr,
         }
         ctx.artifacts["selected_cell_type"] = select_ct
 
     def finalize_svc(self, ctx) -> SVC:
-        outputs = dict(ctx.artifacts.get("legacy_outputs", {}))
+        outputs = dict(ctx.artifacts.get("outputs", {}))
         return _build_svc(
             ctx,
             outputs,
             default_key="sc_svc_expr",
             expr=outputs.get("sc_svc_expr"),
             spatial=outputs.get("sc_svc_spatial"),
-            extra_provenance={"selected_cell_type": ctx.artifacts.get("selected_cell_type")},
+            extra_provenance={
+                "selected_cell_type": ctx.artifacts.get("selected_cell_type"),
+                "selected_cell_types": ctx.artifacts.get("selected_cell_types"),
+                "skipped_cell_types": ctx.artifacts.get("skipped_cell_types"),
+                "fallback_cell_types": ctx.artifacts.get("fallback_cell_types"),
+            },
         )
 
 
@@ -572,7 +688,7 @@ class ScSvcHyperApplicationStrategy(ScSvcApplicationStrategy):
         sub_cell_type_col = ctx.columns.get("sub_cell_type_col", "Level2")
         select_ct = sc_cfg.get("select_ct")
         if not select_ct:
-            counts = ctx.legacy_runner.st_adata.obs[ctx.columns.get("cell_type_col", "Level1")].value_counts()
+            counts = ctx.runner.st_adata.obs[ctx.columns.get("cell_type_col", "Level1")].value_counts()
             if counts.empty:
                 raise ValueError("No cell types available after global anchoring")
             select_ct = counts.index[0]
@@ -592,13 +708,13 @@ class ScSvcHyperApplicationStrategy(ScSvcApplicationStrategy):
             resolutions = _as_float_list(hyper_res_cfg, default=base_res)
 
         select_res = hyper_cfg.get("select_resolution", sc_cfg.get("select_resolution"))
-        sc_svc_spatial, sc_svc_expr = ctx.legacy_runner.local_refinement(
+        sc_svc_spatial, sc_svc_expr = ctx.runner.local_refinement(
             select_ct,
             sub_cell_type_col,
             resolutions,
             select_res=select_res,
         )
-        ctx.artifacts["legacy_outputs"] = {
+        ctx.artifacts["outputs"] = {
             "sc_svc_spatial": sc_svc_spatial,
             "sc_svc_expr": sc_svc_expr,
         }
@@ -616,11 +732,11 @@ class ScSvcHyperApplicationStrategy(ScSvcApplicationStrategy):
         return svc
 
 
-class ScSvcSrApplicationStrategy(BaseLegacyStrategy):
+class ScSvcSrApplicationStrategy(RunnerBackedStrategy):
     strategy_id = "ScSvcSrApplicationStrategy"
 
     def prepare_context(self, ctx) -> None:
-        from revise.backend.runners.sc_svc_sr_application import ScSVCSr as LegacyScSrApp
+        from revise.backend.runners.sc_svc_sr_application import ScSVCSr as ScSrAppRunner
 
         cfg = ctx.merged_config
         io_cfg = ctx.io
@@ -653,32 +769,37 @@ class ScSvcSrApplicationStrategy(BaseLegacyStrategy):
         conf.rec_pot_reg_type = str(_cfg_get(cfg, "ot", "local", "reg_type", default="kl"))
         conf.rec_match_spot_sum = bool(_cfg_get(cfg, "sc", "match_spot_sum", default=False))
         conf.svc_completeness = bool(_cfg_get(cfg, "sc", "svc_completeness", default=True))
+        _attach_posterior_conditioning_conf(conf, cfg)
 
-        adata_st = sc.read_h5ad(conf.st_file_path)
+        input_service = _input_service(ctx)
+        adata_st = input_service.read_st_adata(conf.st_file_path)
         ensure_all_cells_in_spot(adata_st, logger=ctx.logger)
-        adata_sc = sc.read_h5ad(conf.sc_ref_file_path)
+        adata_sc = input_service.read_sc_ref_adata(conf.sc_ref_file_path)
         patient_key = io_cfg.get("patient_key", "Patient")
         if patient_key in adata_sc.obs:
             adata_sc = adata_sc[adata_sc.obs[patient_key] == io_cfg["sample_name"], :].copy()
         _replace_slash_labels(adata_sc, ["Level1", "Level2"])
 
-        ctx.legacy_config = conf
+        ctx.runner_config = conf
         ctx.st_adata = adata_st
         ctx.sc_ref_adata = adata_sc
-        ctx.legacy_runner = LegacyScSrApp(adata_st, adata_sc, conf, ctx.logger)
+        ctx.runner = ScSrAppRunner(adata_st, adata_sc, conf, ctx.logger)
 
     def finalize_svc(self, ctx) -> SVC:
-        outputs = dict(getattr(ctx.legacy_runner, "svc", {}))
-        return _build_svc(ctx, outputs, default_key="sc_svc_dec")
+        outputs = dict(getattr(ctx.runner, "svc", {}))
+        default_key = "sc_svc_dec"
+        if bool(getattr(ctx.runner_config, "rec_graph_agg_enabled", False)) and "sc_svc_dec_graphagg" in outputs:
+            default_key = "sc_svc_dec_graphagg"
+        return _build_svc(ctx, outputs, default_key=default_key)
 
 
-class SpSvcBenchmarkSegStrategy(BaseLegacyStrategy):
+class SpSvcBenchmarkSegStrategy(RunnerBackedStrategy):
     strategy_id = "SpSvcBenchmarkSegStrategy"
 
     def prepare_context(self, ctx) -> None:
         # Benchmark segmentation/bin2cell adapter:
-        # route-level config is translated into legacy dataclass contract.
-        from revise.backend.runners.sp_svc_benchmark import SpSVC as LegacySpBench
+        # route-level config is translated into runner dataclass contract.
+        from revise.backend.runners.sp_svc_benchmark import SpSVC as SpBenchmarkRunner
 
         cfg = ctx.merged_config
         io_cfg = ctx.io
@@ -711,11 +832,13 @@ class SpSvcBenchmarkSegStrategy(BaseLegacyStrategy):
             rec_pot_reg_type=str(_cfg_get(cfg, "ot", "local", "reg_type", default="kl")),
             rec_alpha=float(_cfg_get(cfg, "reconstruct", "alpha", default=1.0)),
         )
+        _attach_posterior_conditioning_conf(conf, cfg)
         os.makedirs(conf.result_dir, exist_ok=True)
 
-        adata_st = sc.read_h5ad(conf.st_file_path)
-        adata_real = sc.read_h5ad(conf.gt_svc_file_path)
-        adata_sc = sc.read_h5ad(conf.sc_ref_file_path)
+        input_service = _input_service(ctx)
+        adata_st = input_service.read_st_adata(conf.st_file_path)
+        adata_real = input_service.read_real_adata(conf.gt_svc_file_path)
+        adata_sc = input_service.read_sc_ref_adata(conf.sc_ref_file_path)
 
         # Optional fast-compare mode: sample benchmark cells while keeping
         # prediction/ground-truth perfectly aligned on obs index.
@@ -728,22 +851,22 @@ class SpSvcBenchmarkSegStrategy(BaseLegacyStrategy):
             adata_st = sampled_st[common, :].copy()
             adata_real = adata_real[common, :].copy()
 
-        ctx.legacy_config = conf
+        ctx.runner_config = conf
         ctx.st_adata = adata_st
         ctx.real_st_adata = adata_real
         ctx.sc_ref_adata = adata_sc
-        ctx.legacy_runner = LegacySpBench(adata_st, adata_sc, conf, adata_real, ctx.logger)
+        ctx.runner = SpBenchmarkRunner(adata_st, adata_sc, conf, adata_real, ctx.logger)
 
     def finalize_svc(self, ctx) -> SVC:
-        outputs = dict(getattr(ctx.legacy_runner, "svc", {}))
+        outputs = dict(getattr(ctx.runner, "svc", {}))
         return _build_svc(ctx, outputs, default_key="sp_svc")
 
 
-class ScSvcSrBenchmarkStrategy(BaseLegacyStrategy):
+class ScSvcSrBenchmarkStrategy(RunnerBackedStrategy):
     strategy_id = "ScSvcSrBenchmarkStrategy"
 
     def prepare_context(self, ctx) -> None:
-        from revise.backend.runners.sc_svc_sr_benchmark import ScSVCSr as LegacyScSrBench
+        from revise.backend.runners.sc_svc_sr_benchmark import ScSVCSr as ScSrBenchmarkRunner
 
         cfg = ctx.merged_config
         io_cfg = ctx.io
@@ -777,6 +900,29 @@ class ScSvcSrBenchmarkStrategy(BaseLegacyStrategy):
             rec_pot_reg_type=str(_cfg_get(cfg, "ot", "local", "reg_type", default="kl")),
             rec_alpha=float(_cfg_get(cfg, "reconstruct", "alpha", default=1.0)),
             rec_graph_agg_enabled=bool(_cfg_get(cfg, "sc", "sr_graph_agg_enabled", default=False)),
+            rec_graph_agg_low_conf_only=bool(_cfg_get(cfg, "sc", "sr_graph_agg_low_conf_only", default=False)),
+            rec_graph_agg_low_conf_quantile=float(
+                _cfg_get(cfg, "sc", "sr_graph_agg_low_conf_quantile", default=0.2)
+            ),
+            rec_graph_agg_anchor_only=bool(_cfg_get(cfg, "sc", "sr_graph_agg_anchor_only", default=False)),
+            rec_graph_agg_anchor_high_conf_quantile=float(
+                _cfg_get(cfg, "sc", "sr_graph_agg_anchor_high_conf_quantile", default=0.8)
+            ),
+            rec_graph_agg_confidence_mode=str(
+                _cfg_get(cfg, "sc", "sr_graph_agg_confidence_mode", default="auto")
+            ),
+            rec_graph_agg_conf_weighted_alpha=bool(
+                _cfg_get(cfg, "sc", "sr_graph_agg_conf_weighted_alpha", default=False)
+            ),
+            rec_graph_agg_conf_alpha_min=float(
+                _cfg_get(cfg, "sc", "sr_graph_agg_conf_alpha_min", default=0.0)
+            ),
+            rec_graph_agg_conf_alpha_max=float(
+                _cfg_get(cfg, "sc", "sr_graph_agg_conf_alpha_max", default=-1.0)
+            ),
+            rec_graph_agg_conf_alpha_power=float(
+                _cfg_get(cfg, "sc", "sr_graph_agg_conf_alpha_power", default=1.0)
+            ),
             sr_noise_enabled=bool(_cfg_get(cfg, "sc", "sr_noise_enabled", default=False)),
             sr_noise_lambda=float(_cfg_get(cfg, "sc", "sr_noise_lambda", default=0.0)),
             sr_noise_k=int(_cfg_get(cfg, "sc", "sr_noise_k", default=4)),
@@ -784,11 +930,13 @@ class ScSvcSrBenchmarkStrategy(BaseLegacyStrategy):
             sr_noise_preserve_total_counts=bool(_cfg_get(cfg, "sc", "sr_noise_preserve_total_counts", default=True)),
             sr_noise_seed=int(_cfg_get(cfg, "sc", "sr_noise_seed", default=42)),
         )
+        _attach_posterior_conditioning_conf(conf, cfg)
         os.makedirs(conf.result_dir, exist_ok=True)
 
-        adata_st = sc.read_h5ad(conf.st_file_path)
-        adata_real = sc.read_h5ad(conf.gt_svc_file_path)
-        adata_sc = sc.read_h5ad(conf.sc_ref_file_path)
+        input_service = _input_service(ctx)
+        adata_st = input_service.read_st_adata(conf.st_file_path)
+        adata_real = input_service.read_real_adata(conf.gt_svc_file_path)
+        adata_sc = input_service.read_sc_ref_adata(conf.sc_ref_file_path)
         ensure_all_cells_in_spot(adata_st, logger=ctx.logger, real_adata=adata_real)
 
         sample_size = io_cfg.get("sample_size")
@@ -805,17 +953,17 @@ class ScSvcSrBenchmarkStrategy(BaseLegacyStrategy):
                 keep_index = pd.Index(np.asarray(keep_cells, dtype=str)).intersection(adata_real.obs_names)
                 adata_real = adata_real[keep_index, :].copy()
 
-        ctx.legacy_config = conf
+        ctx.runner_config = conf
         ctx.st_adata = adata_st
         ctx.real_st_adata = adata_real
         ctx.sc_ref_adata = adata_sc
-        ctx.legacy_runner = LegacyScSrBench(adata_st, adata_sc, conf, adata_real, ctx.logger)
+        ctx.runner = ScSrBenchmarkRunner(adata_st, adata_sc, conf, adata_real, ctx.logger)
 
     def global_anchoring(self, ctx) -> None:
-        conf = ctx.legacy_config
+        conf = ctx.runner_config
         if bool(getattr(conf, "sr_noise_enabled", False)) and float(getattr(conf, "sr_noise_lambda", 0.0)) > 0:
             noisy_st = _inject_sr_spatial_leakage_noise(
-                ctx.legacy_runner.st_adata,
+                ctx.runner.st_adata,
                 leak_ratio=float(conf.sr_noise_lambda),
                 k=int(conf.sr_noise_k),
                 weight_mode=str(conf.sr_noise_weight),
@@ -823,7 +971,7 @@ class ScSvcSrBenchmarkStrategy(BaseLegacyStrategy):
                 seed=int(conf.sr_noise_seed),
                 logger=ctx.logger,
             )
-            ctx.legacy_runner.st_adata = noisy_st
+            ctx.runner.st_adata = noisy_st
             ctx.st_adata = noisy_st
             try:
                 noisy_path = Path(ctx.run_dir) / "st_input_noisy.h5ad"
@@ -847,15 +995,18 @@ class ScSvcSrBenchmarkStrategy(BaseLegacyStrategy):
         super().global_anchoring(ctx)
 
     def finalize_svc(self, ctx) -> SVC:
-        outputs = dict(getattr(ctx.legacy_runner, "svc", {}))
-        return _build_svc(ctx, outputs, default_key="sc_svc_dec")
+        outputs = dict(getattr(ctx.runner, "svc", {}))
+        default_key = "sc_svc_dec"
+        if bool(getattr(ctx.runner_config, "rec_graph_agg_enabled", False)) and "sc_svc_dec_graphagg" in outputs:
+            default_key = "sc_svc_dec_graphagg"
+        return _build_svc(ctx, outputs, default_key=default_key)
 
 
-class ScSvcImputeBenchmarkStrategy(BaseLegacyStrategy):
+class ScSvcImputeBenchmarkStrategy(RunnerBackedStrategy):
     strategy_id = "ScSvcImputeBenchmarkStrategy"
 
     def prepare_context(self, ctx) -> None:
-        from revise.backend.runners.sc_svc_impute_benchmark import ScSVCImpute as LegacyScImputeBench
+        from revise.backend.runners.sc_svc_impute_benchmark import ScSVCImpute as ScImputeBenchmarkRunner
 
         _install_safe_topology_patch()
 
@@ -887,15 +1038,22 @@ class ScSvcImputeBenchmarkStrategy(BaseLegacyStrategy):
             rec_impute_pot_reg_type=str(_cfg_get(cfg, "ot", "impute", "reg_type", default="kl")),
             rec_merge_subcluster_method=str(_cfg_get(cfg, "impute", "merge_subcluster_method", default="mean")),
             rec_subcluster_resolution=int(_cfg_get(cfg, "impute", "subcluster_resolution", default=3)),
+            rec_in_panel_subcluster_resolution=(
+                None
+                if _cfg_get(cfg, "impute", "in_panel_subcluster_resolution", default=None) is None
+                else int(_cfg_get(cfg, "impute", "in_panel_subcluster_resolution", default=None))
+            ),
             rec_impute_prune_flag=bool(_cfg_get(cfg, "impute", "prune", default=True)),
             rec_impute_n_neighbors=int(_cfg_get(cfg, "impute", "n_neighbors", default=1)),
             rec_impute_method=str(_cfg_get(cfg, "impute", "method", default="mean")),
         )
+        _attach_posterior_conditioning_conf(conf, cfg)
         os.makedirs(conf.result_dir, exist_ok=True)
 
-        adata_st = sc.read_h5ad(conf.st_file_path)
-        adata_real = sc.read_h5ad(conf.gt_svc_file_path)
-        adata_sc = sc.read_h5ad(conf.sc_ref_file_path)
+        input_service = _input_service(ctx)
+        adata_st = input_service.read_st_adata(conf.st_file_path)
+        adata_real = input_service.read_real_adata(conf.gt_svc_file_path)
+        adata_sc = input_service.read_sc_ref_adata(conf.sc_ref_file_path)
 
         sample_size = io_cfg.get("sample_size")
         if sample_size is not None:
@@ -925,13 +1083,13 @@ class ScSvcImputeBenchmarkStrategy(BaseLegacyStrategy):
         conf.rec_graph_n_pcs = max_valid_pcs
         ctx.logger.info("[adapter] impute rec_graph_n_pcs adjusted to %s", conf.rec_graph_n_pcs)
 
-        ctx.legacy_config = conf
+        ctx.runner_config = conf
         ctx.st_adata = adata_st
         ctx.real_st_adata = adata_real
         ctx.sc_ref_adata = adata_sc
-        ctx.legacy_runner = LegacyScImputeBench(adata_st, adata_sc, conf, adata_real, ctx.logger)
+        ctx.runner = ScImputeBenchmarkRunner(adata_st, adata_sc, conf, adata_real, ctx.logger)
 
     def finalize_svc(self, ctx) -> SVC:
-        outputs = dict(getattr(ctx.legacy_runner, "svc", {}))
+        outputs = dict(getattr(ctx.runner, "svc", {}))
         preferred = "sc_svc_impute_in_panel" if "sc_svc_impute_in_panel" in outputs else None
         return _build_svc(ctx, outputs, default_key=preferred)

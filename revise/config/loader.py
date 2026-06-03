@@ -30,11 +30,12 @@ DEFAULT_SECTION_KEYS = {
     "benchmark",
     "sc",
     "impute",
+    "posterior_conditioning",
 }
 RUNTIME_KEYS = {
     "seed",
     "deterministic",
-    "legacy_mode",
+    "compatibility_mode",
     "platform",
     "confounding",
     "mode",
@@ -57,6 +58,12 @@ IO_KEYS = {
     "patient_key",
     "sample_size",
     "save_outputs",
+    "input_format",
+    "spatialdata_path",
+    "spatialdata_reader",
+    "spatialdata_table",
+    "spatialdata_spatial_element",
+    "spatialdata_coordinate_system",
 }
 COLUMNS_KEYS = {"cell_type_col", "sub_cell_type_col", "confidence_col", "unknown_key"}
 ANNOTATE_KEYS = {"mode"}
@@ -75,6 +82,15 @@ SC_KEYS = {
     "match_spot_sum",
     "svc_completeness",
     "sr_graph_agg_enabled",
+    "sr_graph_agg_low_conf_only",
+    "sr_graph_agg_low_conf_quantile",
+    "sr_graph_agg_anchor_only",
+    "sr_graph_agg_anchor_high_conf_quantile",
+    "sr_graph_agg_confidence_mode",
+    "sr_graph_agg_conf_weighted_alpha",
+    "sr_graph_agg_conf_alpha_min",
+    "sr_graph_agg_conf_alpha_max",
+    "sr_graph_agg_conf_alpha_power",
     "sr_noise_enabled",
     "sr_noise_lambda",
     "sr_noise_k",
@@ -83,7 +99,23 @@ SC_KEYS = {
     "sr_noise_seed",
 }
 SC_HYPER_KEYS = {"enabled", "strategy", "resolutions", "select_resolution"}
-IMPUTE_KEYS = {"merge_subcluster_method", "subcluster_resolution", "prune", "n_neighbors", "method"}
+IMPUTE_KEYS = {
+    "merge_subcluster_method",
+    "subcluster_resolution",
+    "in_panel_subcluster_resolution",
+    "prune",
+    "n_neighbors",
+    "method",
+}
+POSTERIOR_CONDITIONING_KEYS = {
+    "enabled",
+    "mode",
+    "posterior_key",
+    "beta",
+    "min_affinity",
+    "cost_strength",
+    "strict",
+}
 ROUTE_LEAF_KEYS = {"mode", "task", "svc_kind", "strategy", "platform_adapter", "cf_strategy", "ot_solver"}
 LOCKED_PARAMS_KEYS = {"expose_in_cli", "keys"}
 
@@ -147,6 +179,12 @@ def _validate_sections(section_map: Dict[str, Any], ctx: str) -> None:
             _validate_sc_section(value_map, f"{ctx}.sc")
         elif section == "impute":
             _reject_unknown_keys(value_map, IMPUTE_KEYS, f"{ctx}.impute")
+        elif section == "posterior_conditioning":
+            _reject_unknown_keys(
+                value_map,
+                POSTERIOR_CONDITIONING_KEYS,
+                f"{ctx}.posterior_conditioning",
+            )
 
 
 def _validate_router(router: Dict[str, Any]) -> None:

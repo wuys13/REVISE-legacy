@@ -8,7 +8,7 @@ from typing import Optional
 
 This module is intentionally separate from `revise/revise.yaml`:
 - `revise/revise.yaml` is the external source-of-truth config and routing surface.
-- Dataclasses in this module are internal runner contracts consumed by legacy-style
+- Dataclasses in this module are internal runner contracts consumed by compatibility
   kernels/runners, created in `revise.backend.adapters` from merged YAML config.
 
 Keeping this layer explicit makes route resolution and runner compatibility concerns
@@ -253,6 +253,15 @@ class BenchmarkSrConf(BaseConf):
     rec_pot_reg_type: str = "kl"
     rec_alpha: float = 1.0
     rec_graph_agg_enabled: bool = False
+    rec_graph_agg_low_conf_only: bool = False
+    rec_graph_agg_low_conf_quantile: float = 0.2
+    rec_graph_agg_anchor_only: bool = False
+    rec_graph_agg_anchor_high_conf_quantile: float = 0.8
+    rec_graph_agg_confidence_mode: str = "auto"
+    rec_graph_agg_conf_weighted_alpha: bool = False
+    rec_graph_agg_conf_alpha_min: float = 0.0
+    rec_graph_agg_conf_alpha_max: float = -1.0
+    rec_graph_agg_conf_alpha_power: float = 1.0
 
     # spot-level spatial leakage noise (benchmark stress test)
     sr_noise_enabled: bool = False
@@ -314,6 +323,7 @@ class BenchmarkImputeConf(BaseConf):
     # reconstruct impute
     rec_merge_subcluster_method: str = "mean"
     rec_subcluster_resolution: int = 3
+    rec_in_panel_subcluster_resolution: Optional[int] = None
     rec_impute_prune_flag: bool = True
     rec_impute_n_neighbors: int = 1
     rec_impute_method: str = "mean"

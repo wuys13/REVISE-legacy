@@ -44,13 +44,13 @@ Python code can therefore use ``REVISEPipeline()`` without passing a config
 path. Source-tree scripts still default to ``--config revise/revise.yaml`` for
 backward compatibility.
 
-Useful development checks:
+Useful development checks in a maintainer checkout:
 
 .. code-block:: bash
 
    ruff check revise/
    black revise/
-   python revise/validate_refactor.py
+   python tools/local_validation/validate_refactor.py
 
 After installation, run one of the commands in :doc:`quickstart` to validate
 that your data layout and route selection are correct.

@@ -4,7 +4,7 @@ defaults:
   runtime:
     seed: 42
     deterministic: true
-    legacy_mode: false
+    compatibility_mode: false
     platform: hST
     confounding: bin2cell
     mode: application
@@ -24,6 +24,12 @@ defaults:
     patient_key: Patient
     sample_size: null
     save_outputs: true
+    input_format: h5ad
+    spatialdata_path: null
+    spatialdata_reader: zarr
+    spatialdata_table: null
+    spatialdata_spatial_element: null
+    spatialdata_coordinate_system: global
 
   columns:
     cell_type_col: Level1
@@ -78,6 +84,15 @@ defaults:
     match_spot_sum: false
     svc_completeness: true
     sr_graph_agg_enabled: false
+    sr_graph_agg_low_conf_only: false
+    sr_graph_agg_low_conf_quantile: 0.2
+    sr_graph_agg_anchor_only: false
+    sr_graph_agg_anchor_high_conf_quantile: 0.8
+    sr_graph_agg_confidence_mode: auto
+    sr_graph_agg_conf_weighted_alpha: false
+    sr_graph_agg_conf_alpha_min: 0.0
+    sr_graph_agg_conf_alpha_max: -1.0
+    sr_graph_agg_conf_alpha_power: 1.0
     sr_noise_enabled: false
     sr_noise_lambda: 0.0
     sr_noise_k: 4
@@ -88,9 +103,19 @@ defaults:
   impute:
     merge_subcluster_method: mean
     subcluster_resolution: 3
+    in_panel_subcluster_resolution: null
     prune: true
     n_neighbors: 1
     method: mean
+
+  posterior_conditioning:
+    enabled: false
+    mode: "off"        # off | cost | reference
+    posterior_key: Level1
+    beta: 1.0
+    min_affinity: 0.05
+    cost_strength: 0.2
+    strict: false
 
 router:
   sim2real:
@@ -218,7 +243,7 @@ profiles:
     runtime:
       platform: sim2real
       confounding: segmentation
-      legacy_mode: true
+      compatibility_mode: true
     benchmark:
       evaluate: true
     graph:
@@ -235,7 +260,7 @@ profiles:
     runtime:
       platform: sim2real
       confounding: bin2cell
-      legacy_mode: true
+      compatibility_mode: true
     benchmark:
       evaluate: true
     graph:
@@ -252,7 +277,7 @@ profiles:
     runtime:
       platform: sim2real
       confounding: batch_effect
-      legacy_mode: true
+      compatibility_mode: true
     benchmark:
       evaluate: true
     graph:
@@ -269,7 +294,7 @@ profiles:
     runtime:
       platform: sim2real
       confounding: spot_size
-      legacy_mode: true
+      compatibility_mode: true
     benchmark:
       evaluate: true
     graph:
@@ -286,7 +311,7 @@ profiles:
     runtime:
       platform: sim2real
       confounding: gene_panel
-      legacy_mode: true
+      compatibility_mode: true
     benchmark:
       evaluate: true
     graph:
@@ -303,7 +328,7 @@ profiles:
     runtime:
       platform: sim2real
       confounding: gene_dropout
-      legacy_mode: true
+      compatibility_mode: true
     benchmark:
       evaluate: true
     graph:

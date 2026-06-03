@@ -415,8 +415,15 @@ def preprocess_adata(adata):
     return adata
 
 
-import omicverse as ov
-import scanpy as sc 
+def _require_omicverse():
+    try:
+        import omicverse as ov
+    except ModuleNotFoundError as exc:
+        raise ModuleNotFoundError(
+            "omicverse is required for pathway AUC scoring. Install omicverse "
+            "before using get_pathway_score(...) or plot_pathway(..., 'AUC')."
+        ) from exc
+    return ov
 
 def read_gmt(file_path):
     
@@ -430,6 +437,7 @@ def read_gmt(file_path):
     return pathway_dict
 
 def get_pathway_score(select_adata, pathway_dict, pathway_name):
+    ov = _require_omicverse()
     genes = pathway_dict[pathway_name]
     valid_genes = [gene for gene in genes if gene in select_adata.var_names]
     adata_raw = select_adata.copy()
@@ -469,6 +477,7 @@ def plot_sp(adata_sp, color, size = 40, save_path = None):
 
 def plot_pathway(select_adata, pathway_dict, score_method, save_dir, save_file_format = "png"):
     if score_method == "AUC":
+        ov = _require_omicverse()
 
         for pathway_name, genes in tqdm(pathway_dict.items(), desc = "AUC Plot"):
             try:

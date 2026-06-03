@@ -35,7 +35,6 @@ Choose an Application Route
      - Python API
      - Canonical artifacts under the run directory.
 
-
 Minimum Application Inputs
 --------------------------
 
@@ -64,10 +63,10 @@ bin-to-cell correction are the primary goal.
 .. code-block:: bash
 
    python application_sp_SVC_recon.py \
-     --raw_data_path raw_data/Real_application \
-     --sample_name P1CRC \
-     --st_file HD.h5ad \
-     --sc_ref_file adata_sc_all_reanno.h5ad
+     --data-root raw_data/Real_application \
+     --sample-name P1CRC \
+     --st-file HD.h5ad \
+     --sc-ref-file adata_sc_all_reanno.h5ad
 
 The wrapper defaults to ``output/sp_SVC_case`` and publishes a notebook-friendly
 copy at:
@@ -76,10 +75,9 @@ copy at:
 
    output/sp_SVC_case/<sample_name>/sp_SVC.h5ad
 
-The sp-SVC wrapper enables legacy-compatible filenames so existing case
-notebooks can read the published ``sp_SVC.h5ad`` file directly. Canonical
-unified artifacts and provenance are also retained in the resolved run
-directory.
+The sp-SVC wrapper publishes a notebook-friendly copy so existing case notebooks
+can read ``sp_SVC.h5ad`` directly. Canonical unified artifacts and provenance are
+also retained in the resolved run directory.
 
 
 sc-SVC Application
@@ -91,11 +89,11 @@ used to refine selected cell types and restore molecular completeness.
 .. code-block:: bash
 
    python application_sc_SVC_recon.py \
-     --sample_name P2CRC \
-     --data_type Xenium \
-     --raw_data_path raw_data/Real_application \
-     --sc_ref_file adata_sc_all_reanno.h5ad \
-     --select_ct T
+     --sample-name P2CRC \
+     --st-file Xenium.h5ad \
+     --data-root raw_data/Real_application \
+     --sc-ref-file adata_sc_all_reanno.h5ad \
+     --select-ct T
 
 The wrapper defaults to ``output/sc_SVC_case`` and publishes notebook-friendly
 copies at:
@@ -105,7 +103,7 @@ copies at:
    output/sc_SVC_case/<sample_name>_<data_type>/<select_ct>/sc_SVC_expr.h5ad
    output/sc_SVC_case/<sample_name>_<data_type>/<select_ct>/sc_SVC_spatial.h5ad
 
-Use ``--legacy_mode`` when you also need legacy filenames inside the run
+Use ``--compatibility-mode`` when you also need notebook-compatible filenames inside the run
 directory itself. The published notebook copies are written regardless.
 
 The reconstruction notebooks under ``reproduce/case`` build these files for the

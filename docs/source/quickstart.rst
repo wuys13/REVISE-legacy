@@ -48,10 +48,10 @@ data with bin-to-cell uncertainty.
 .. code-block:: bash
 
    python application_sp_SVC_recon.py \
-     --raw_data_path raw_data/Real_application \
-     --sample_name P1CRC \
-     --st_file HD.h5ad \
-     --sc_ref_file adata_sc_all_reanno.h5ad
+     --data-root raw_data/Real_application \
+     --sample-name P1CRC \
+     --st-file HD.h5ad \
+     --sc-ref-file adata_sc_all_reanno.h5ad
 
 Expected published output:
 
@@ -68,11 +68,11 @@ molecular completion and downstream biological analysis.
 .. code-block:: bash
 
    python application_sc_SVC_recon.py \
-     --sample_name P2CRC \
-     --data_type Xenium \
-     --raw_data_path raw_data/Real_application \
-     --sc_ref_file adata_sc_all_reanno.h5ad \
-     --select_ct T
+     --sample-name P2CRC \
+     --st-file Xenium.h5ad \
+     --data-root raw_data/Real_application \
+     --sc-ref-file adata_sc_all_reanno.h5ad \
+     --select-ct T
 
 Expected published outputs:
 
@@ -90,11 +90,11 @@ per-gene normalized metrics.
 .. code-block:: bash
 
    python benchmark_main.py \
-     --cf segmentation \
-     --raw_data_path raw_data/Sim2Real-ST \
-     --sample_name P2CRC/cut_part1 \
-     --task segmentation \
-     --save_path output/benchmark
+     --confounding segmentation \
+     --data-root raw_data/Sim2Real-ST \
+     --sample-name P2CRC/cut_part1 \
+     --dataset-task segmentation \
+     --output-root output/benchmark
 
 Expected metric file:
 
@@ -145,13 +145,15 @@ Validate a Development Checkout
 -------------------------------
 
 Run the smallest structural check first, then choose the benchmark or
-regression command that matches the files you changed.
+regression command that matches the files you changed. These local validator
+scripts are maintainer-only files and are not shipped as part of the
+``revise`` package.
 
 .. code-block:: bash
 
-   python revise/validate_refactor.py
-   python revise/validate_all_benchmarks.py --sample-size 800
-   python revise/validate_full_regression.py --output-root results_unified/full_regression_latest
+   python tools/local_validation/validate_refactor.py
+   python tools/local_validation/validate_all_benchmarks.py --sample-size 800
+   python tools/local_validation/validate_full_regression.py --output-root results_unified/full_regression_latest
    cd docs && make html
 
 Next Steps

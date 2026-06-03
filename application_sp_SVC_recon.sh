@@ -12,11 +12,11 @@ for sample_patient in "${sample_patients[@]}"; do
     echo "Start sample_name: ${sample_patient} ....."
     python -u application_sp_SVC_recon.py \
         --config "${config_path}" \
-        --raw_data_path "${raw_data_path}" \
-        --sample_name "${sample_patient}" \
-        --st_file "${data_type}.h5ad" \
-        --sc_ref_file "adata_sc_all_reanno.h5ad" \
-        --save_path "${save_path}" \
+        --data-root "${raw_data_path}" \
+        --sample-name "${sample_patient}" \
+        --st-file "${data_type}.h5ad" \
+        --sc-ref-file "adata_sc_all_reanno.h5ad" \
+        --output-root "${save_path}" \
         > "0_records/${sample_patient}_application/sp_SVC.log" 2>&1 &
 done
 

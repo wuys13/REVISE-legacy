@@ -15,11 +15,11 @@ for sample_part in "${sample_parts[@]}"; do
     mkdir -p 0_records/${sample_patient}_${sample_part}
     echo "Start patient_id: ${sample_patient}; part ${sample_part}; task ${cf} ....."
     nohup python -u benchmark_main.py --config "${config_path}" \
-                             --cf ${cf} \
-                             --raw_data_path "${raw_data_path}" \
-                             --task ${cf} \
-                             --sample_name "${sample_patient}/cut_${sample_part}" \
-                             --save_path "${save_path}" \
+                             --confounding ${cf} \
+                             --data-root "${raw_data_path}" \
+                             --dataset-task ${cf} \
+                             --sample-name "${sample_patient}/cut_${sample_part}" \
+                             --output-root "${save_path}" \
                              > "0_records/${sample_patient}_${sample_part}/${cf}.log" 2>&1 &
 done
 wait

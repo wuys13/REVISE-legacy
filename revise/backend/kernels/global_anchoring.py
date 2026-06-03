@@ -39,7 +39,7 @@ class GlobalAnchoringKernel(BaseKernel):
             profiles = sc_ref_adata_overlap.X.T @ dums.to_numpy()
             profiles = pd.DataFrame(profiles, index=sc_ref_adata_overlap.var.index, columns=dums.columns)
             sc_ref_adata_overlap.varm[self.cell_type_col] = profiles
-            # Keep legacy numerical path: force dense ST matrix before
+            # Keep parity numerical path: force dense ST matrix before
             # Bhattacharyya distance computation.
             st_dense = st_adata_overlap.X.toarray() if hasattr(st_adata_overlap.X, "toarray") else st_adata_overlap.X
             dist = bhattacharyya_distance(profiles.values.T, st_dense)

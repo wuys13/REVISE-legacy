@@ -15,62 +15,243 @@ SEG_METHODS = ["seg_1", "seg_2", "seg_3", "seg_4"]
 BIN2CELL_METHODS = ["bin2cell"]
 BATCH_NUMS = [1, 2, 3, 4]
 SPOT_SIZES = [20, 50, 100, 200]
+SR_CONFOUNDINGS = {"batch_effect", "spot_size"}
+POSTERIOR_MODES = ["off", "cost", "reference"]
+
+SR_REFINEMENT_PRESETS = {
+    "none": {
+        "sc.sr_graph_agg_enabled": "false",
+        "sc.sr_graph_agg_low_conf_only": "false",
+        "sc.sr_graph_agg_anchor_only": "false",
+        "sc.sr_graph_agg_conf_weighted_alpha": "false",
+    },
+    "confidence_anchor": {
+        "sc.sr_graph_agg_enabled": "true",
+        "sc.sr_graph_agg_low_conf_only": "true",
+        "sc.sr_graph_agg_low_conf_quantile": "0.1",
+        "sc.sr_graph_agg_anchor_only": "true",
+        "sc.sr_graph_agg_anchor_high_conf_quantile": "0.9",
+        "sc.sr_graph_agg_confidence_mode": "auto",
+        "sc.sr_graph_agg_conf_weighted_alpha": "true",
+        "sc.sr_graph_agg_conf_alpha_min": "0.0",
+        "sc.sr_graph_agg_conf_alpha_max": "0.25",
+        "sc.sr_graph_agg_conf_alpha_power": "1.0",
+    },
+}
 
 
 def get_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser("REVISE benchmark (unified interface wrapper)")
     parser.add_argument(
-        "--cf",
+        "--platform",
+        default="sim2real",
+        choices=["sim2real"],
+        help="Benchmark platform route",
+    )
+    parser.add_argument(
+        "--confounding",
         required=True,
         type=str,
+        choices=[
+            "segmentation",
+            "bin2cell",
+            "batch_effect",
+            "spot_size",
+            "gene_panel",
+            "gene_dropout",
+        ],
         help="Confounding factor: segmentation/bin2cell/batch_effect/spot_size/gene_panel/gene_dropout",
     )
-    parser.add_argument("--raw_data_path", required=True, type=str, help="Benchmark data root path")
-    parser.add_argument("--sample_name", required=True, type=str, help="Sample name (e.g. P2CRC/cut_part1)")
-    parser.add_argument("--task", required=True, type=str, help="Benchmark task directory name")
-    parser.add_argument("--st_file", type=str, help="ST file name (required for segmentation/bin2cell)")
-    parser.add_argument("--gt_svc_file", type=str, help="Ground-truth SVC file name (required for segmentation/bin2cell)")
-    parser.add_argument("--sc_ref_file", type=str, help="sc reference file name (required for segmentation/bin2cell)")
-    parser.add_argument("--save_path", default="results_unified", type=str, help="Output root")
-    parser.add_argument("--log_path", default="logs", type=str, help="(Deprecated) kept for compatibility")
-    parser.add_argument("--sample_size", type=int, default=None, help="Optional subsample size")
+    parser.add_argument("--data-root", required=True, type=str, help="Benchmark data root path")
+    parser.add_argument(
+        "--dataset-task",
+        default=None,
+        type=str,
+        help="Optional dataset task subdirectory under data-root",
+    )
+    parser.add_argument("--sample-name", required=True, type=str, help="Sample name (e.g. P2CRC/cut_part1)")
+    parser.add_argument("--st-file", type=str, help="ST file name for routes that need an override")
+    parser.add_argument(
+        "--gt-svc-file",
+        type=str,
+        help="Ground-truth SVC file name for routes that need an override",
+    )
+    parser.add_argument(
+        "--sc-ref-file",
+        type=str,
+        help="sc reference file name for routes that need an override",
+    )
+    parser.add_argument("--output-root", default="results_unified", type=str, help="Output root")
+    parser.add_argument("--sample-size", type=int, default=None, help="Optional subsample size")
     parser.add_argument("--config", default="revise/revise.yaml", help="Path to unified config")
     parser.add_argument("--seed", type=int, default=42, help="Base random seed for reproducibility")
     parser.add_argument(
-        "--seed_scope",
+        "--seed-scope",
         type=str,
         choices=["process", "run"],
         default=None,
         help="Seed once for the whole script (`process`) or reset per case (`run`)",
     )
+    parser.add_argument(
+        "--posterior-mode",
+        choices=POSTERIOR_MODES,
+        default=None,
+        help="Unified posterior-conditioning mode for every confounding route",
+    )
+    parser.add_argument(
+        "--posterior-key",
+        default=None,
+        help="AnnData obsm key for posterior probabilities",
+    )
+    parser.add_argument(
+        "--posterior-beta",
+        type=float,
+        default=None,
+        help="Posterior affinity sharpness",
+    )
+    parser.add_argument(
+        "--posterior-min-affinity",
+        type=float,
+        default=None,
+        help="Posterior affinity floor",
+    )
+    parser.add_argument(
+        "--posterior-cost-strength",
+        type=float,
+        default=None,
+        help="Cost penalty strength for mode=cost",
+    )
+    parser.add_argument(
+        "--posterior-strict",
+        action="store_true",
+        help="Fail if an active posterior mode cannot be applied to the local OT problem",
+    )
+    parser.add_argument(
+        "--sr-refinement-preset",
+        choices=sorted(SR_REFINEMENT_PRESETS),
+        default=None,
+        help="SR-only graph refinement preset; use confidence_anchor for controlled SR posterior-OT ablations",
+    )
+    parser.add_argument(
+        "--set",
+        dest="set_overrides",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="Forward a dotted config override to REVISEPipeline.run(); may be repeated",
+    )
     return parser.parse_args()
+
+
+def _set_override_keys(overrides: List[str] | None) -> set[str]:
+    keys: set[str] = set()
+    for item in overrides or []:
+        if "=" not in item:
+            continue
+        key = item.split("=", 1)[0].strip()
+        if key:
+            keys.add(key)
+    return keys
+
+
+def _set_override_value(overrides: List[str] | None, dotted_key: str) -> str | None:
+    for item in overrides or []:
+        if "=" not in item:
+            continue
+        key, value = item.split("=", 1)
+        if key.strip() == dotted_key:
+            return value.strip().lower()
+    return None
+
+
+def _build_posterior_overrides(args: argparse.Namespace) -> Dict[str, str]:
+    overrides: Dict[str, str] = {}
+    if args.posterior_mode is not None:
+        overrides["posterior_conditioning.enabled"] = (
+            "false" if args.posterior_mode == "off" else "true"
+        )
+        overrides["posterior_conditioning.mode"] = args.posterior_mode
+    if args.posterior_key is not None:
+        overrides["posterior_conditioning.posterior_key"] = args.posterior_key
+    if args.posterior_beta is not None:
+        overrides["posterior_conditioning.beta"] = str(args.posterior_beta)
+    if args.posterior_min_affinity is not None:
+        overrides["posterior_conditioning.min_affinity"] = str(args.posterior_min_affinity)
+    if args.posterior_cost_strength is not None:
+        overrides["posterior_conditioning.cost_strength"] = str(args.posterior_cost_strength)
+    if args.posterior_strict:
+        overrides["posterior_conditioning.strict"] = "true"
+    return overrides
+
+
+def _build_sr_refinement_overrides(args: argparse.Namespace) -> Dict[str, str]:
+    if args.sr_refinement_preset is None:
+        return {}
+    if args.confounding not in SR_CONFOUNDINGS and args.sr_refinement_preset != "none":
+        raise ValueError(
+            "--sr-refinement-preset is only valid for batch_effect and spot_size benchmark routes"
+        )
+    return dict(SR_REFINEMENT_PRESETS[args.sr_refinement_preset])
+
+
+def _build_cli_set_overrides(args: argparse.Namespace) -> List[str]:
+    high_level = {}
+    high_level.update(_build_posterior_overrides(args))
+    high_level.update(_build_sr_refinement_overrides(args))
+
+    user_set_keys = _set_override_keys(args.set_overrides)
+    conflicts = sorted(set(high_level) & user_set_keys)
+    if conflicts:
+        raise ValueError(
+            "Conflicting high-level CLI option and --set override for: "
+            + ", ".join(conflicts)
+        )
+
+    graphagg_enabled = _set_override_value(args.set_overrides, "sc.sr_graph_agg_enabled") == "true"
+    if (
+        args.posterior_mode in {"cost", "reference"}
+        and args.confounding in SR_CONFOUNDINGS
+        and args.sr_refinement_preset != "confidence_anchor"
+        and not graphagg_enabled
+    ):
+        raise ValueError(
+            "posterior-mode=cost/reference on SR benchmark routes requires "
+            "--sr-refinement-preset confidence_anchor or --set sc.sr_graph_agg_enabled=true"
+        )
+
+    return [f"{key}={value}" for key, value in high_level.items()] + list(
+        args.set_overrides or []
+    )
 
 
 def _run_case(
     pipeline: REVISEPipeline,
     *,
+    platform: str,
     profile: str,
     confounding: str,
     io_overrides: Dict[str, object],
     runtime_seed: int | None,
+    set_overrides: List[str] | None = None,
 ) -> Dict[str, object]:
     try:
         runtime_cfg = {
-            "platform": "sim2real",
+            "platform": platform,
             "confounding": confounding,
         }
-        set_overrides: List[str] = []
+        run_set_overrides: List[str] = []
         if runtime_seed is None:
             # merge_unified_config ignores None runtime overrides, so use
             # dotted-key override to explicitly disable per-run reseeding.
-            set_overrides.append("runtime.seed=null")
+            run_set_overrides.append("runtime.seed=null")
         else:
             runtime_cfg["seed"] = runtime_seed
+        run_set_overrides.extend(set_overrides or [])
         svc = pipeline.run(
             profile=profile,
             runtime_overrides=runtime_cfg,
             io_overrides=io_overrides,
-            set_overrides=set_overrides,
+            set_overrides=run_set_overrides,
             dry_run=False,
         )
         summary = svc.summary()
@@ -92,8 +273,9 @@ def _run_case(
 
 
 def _base_io(args: argparse.Namespace) -> Dict[str, object]:
-    data_root = os.path.join(args.raw_data_path, args.task)
-    output_root = os.path.join(args.save_path, args.task)
+    data_root = os.path.join(args.data_root, args.dataset_task) if args.dataset_task else args.data_root
+    output_task = args.dataset_task or args.confounding
+    output_root = os.path.join(args.output_root, output_task)
     io_cfg: Dict[str, object] = {
         "data_root": data_root,
         "output_root": output_root,
@@ -152,10 +334,14 @@ def main(args: argparse.Namespace) -> None:
     base_io = _base_io(args)
     seed_scope = _resolve_seed_scope(args)
     runtime_seed = args.seed if seed_scope == "run" else None
+    try:
+        cli_set_overrides = _build_cli_set_overrides(args)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
     if seed_scope == "process" and args.seed is not None:
         set_global_seed(seed=args.seed, deterministic=True)
 
-    if args.cf == "segmentation":
+    if args.confounding == "segmentation":
         st_file = args.st_file or "xenium_spot.h5ad"
         gt_svc_file = args.gt_svc_file or "selected_xenium.h5ad"
         sc_ref_file = args.sc_ref_file or "real_sc_ref.h5ad"
@@ -171,14 +357,16 @@ def main(args: argparse.Namespace) -> None:
             )
             run_result = _run_case(
                 pipeline,
+                platform=args.platform,
                 profile="benchmark_seg",
                 confounding="segmentation",
                 io_overrides=io_cfg,
                 runtime_seed=runtime_seed,
+                set_overrides=cli_set_overrides,
             )
             _append_result(results, f"segmentation:{seg_method}", run_result)
 
-    elif args.cf == "bin2cell":
+    elif args.confounding == "bin2cell":
         st_file = args.st_file or "xenium_spot.h5ad"
         gt_svc_file = args.gt_svc_file or "selected_xenium.h5ad"
         sc_ref_file = args.sc_ref_file or "real_sc_ref.h5ad"
@@ -194,14 +382,16 @@ def main(args: argparse.Namespace) -> None:
             )
             run_result = _run_case(
                 pipeline,
+                platform=args.platform,
                 profile="benchmark_bin2cell",
                 confounding="bin2cell",
                 io_overrides=io_cfg,
                 runtime_seed=runtime_seed,
+                set_overrides=cli_set_overrides,
             )
             _append_result(results, f"bin2cell:{seg_method}", run_result)
 
-    elif args.cf == "batch_effect":
+    elif args.confounding == "batch_effect":
         st_file = args.st_file or "xenium_spot.h5ad"
         spot_sizes = _discover_spot_sizes(
             data_root=str(base_io["data_root"]),
@@ -222,14 +412,16 @@ def main(args: argparse.Namespace) -> None:
                 )
                 run_result = _run_case(
                     pipeline,
+                    platform=args.platform,
                     profile="benchmark_sr_batch",
                     confounding="batch_effect",
                     io_overrides=io_cfg,
                     runtime_seed=runtime_seed,
+                    set_overrides=cli_set_overrides,
                 )
                 _append_result(results, f"batch_effect:{spot_size}_{batch_num}", run_result)
 
-    elif args.cf == "spot_size":
+    elif args.confounding == "spot_size":
         batch_num = 3
         gt_svc_file = "selected_xenium.h5ad"
         sc_ref_file = "real_sc_ref_all.h5ad"
@@ -245,14 +437,16 @@ def main(args: argparse.Namespace) -> None:
             )
             run_result = _run_case(
                 pipeline,
+                platform=args.platform,
                 profile="benchmark_sr_spot_size",
                 confounding="spot_size",
                 io_overrides=io_cfg,
                 runtime_seed=runtime_seed,
+                set_overrides=cli_set_overrides,
             )
             _append_result(results, f"spot_size:{spot_size}_{batch_num}", run_result)
 
-    elif args.cf == "gene_panel":
+    elif args.confounding == "gene_panel":
         io_cfg = dict(base_io)
         io_cfg.update(
             {
@@ -263,14 +457,16 @@ def main(args: argparse.Namespace) -> None:
         )
         run_result = _run_case(
             pipeline,
+            platform=args.platform,
             profile="benchmark_impute_panel",
             confounding="gene_panel",
             io_overrides=io_cfg,
             runtime_seed=runtime_seed,
+            set_overrides=cli_set_overrides,
         )
         _append_result(results, "gene_panel", run_result)
 
-    elif args.cf == "gene_dropout":
+    elif args.confounding == "gene_dropout":
         io_cfg = dict(base_io)
         io_cfg.update(
             {
@@ -281,22 +477,30 @@ def main(args: argparse.Namespace) -> None:
         )
         run_result = _run_case(
             pipeline,
+            platform=args.platform,
             profile="benchmark_impute_dropout",
             confounding="gene_dropout",
             io_overrides=io_cfg,
             runtime_seed=runtime_seed,
+            set_overrides=cli_set_overrides,
         )
         _append_result(results, "gene_dropout", run_result)
 
     else:
-        raise NotImplementedError(f"Unsupported cf: {args.cf}")
+        raise NotImplementedError(f"Unsupported confounding: {args.confounding}")
 
     report = {
-        "cf": args.cf,
+        "platform": args.platform,
+        "confounding": args.confounding,
         "sample_name": args.sample_name,
-        "task": args.task,
+        "dataset_task": args.dataset_task,
+        "output_task": args.dataset_task or args.confounding,
         "seed": args.seed,
         "seed_scope": seed_scope,
+        "posterior_mode": args.posterior_mode or "off",
+        "posterior_strict": bool(args.posterior_strict),
+        "sr_refinement_preset": args.sr_refinement_preset,
+        "set_overrides": cli_set_overrides,
         "ok": all(item["ok"] for item in results),
         "total_runs": len(results),
         "passed_runs": sum(1 for item in results if item["ok"]),
@@ -311,4 +515,4 @@ if __name__ == "__main__":
     cli_args = get_args()
     print(cli_args)
     main(cli_args)
-    print("Done:", cli_args.cf)
+    print("Done:", cli_args.confounding)

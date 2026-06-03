@@ -11,7 +11,7 @@ class Logger:
     _lock = threading.Lock()
 
     def __new__(cls, log_name: str = "GlobalLogger", log_file: str = "app.log", level=logging.INFO, **kwargs):
-        # Keep compatibility with legacy constructor keyword: `name=...`.
+        # Keep compatibility with the original constructor keyword: `name=...`.
         if "name" in kwargs and (not log_name or log_name == "GlobalLogger"):
             log_name = str(kwargs["name"])
         name = log_name or "GlobalLogger"
