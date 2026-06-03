@@ -20,6 +20,7 @@ from revise.backend.ops.posterior_conditioning import (
     posterior_affinity,
     posterior_conditioning_enabled,
     posterior_conditioning_mode,
+    posterior_conditioning_strict,
     reference_measure_from_marginals,
 )
 from revise.backend.ops.shaver import get_prune_adata
@@ -199,12 +200,13 @@ class ScSVCImpute(BenchmarkSVC):
             posterior_key = self.config.cell_type_col
             q_spot = get_posterior_matrix(ct_adata_sp, posterior_key)
         if q_spot is None:
-            self.logger.warning(
-                "Posterior conditioning requested for impute cell type %s but obsm[%r] is unavailable; "
-                "falling back to the unconditioned OT objective.",
-                select_ct,
-                posterior_key,
+            msg = (
+                "Posterior conditioning requested for impute cell type "
+                f"{select_ct} but obsm[{posterior_key!r}] is unavailable"
             )
+            if posterior_conditioning_strict(self.config):
+                raise ValueError(msg)
+            self.logger.warning("%s; falling back to the unconditioned OT objective.", msg)
             return None
 
         q_type = None
@@ -227,11 +229,13 @@ class ScSVCImpute(BenchmarkSVC):
                 q_type[:, label_idx] = 1.0
 
         if q_type is None:
-            self.logger.warning(
-                "Posterior conditioning requested for impute cell type %s but no compatible target-side "
-                "posterior can be derived; falling back to the unconditioned OT objective.",
-                select_ct,
+            msg = (
+                "Posterior conditioning requested for impute cell type "
+                f"{select_ct} but no compatible target-side posterior can be derived"
             )
+            if posterior_conditioning_strict(self.config):
+                raise ValueError(msg)
+            self.logger.warning("%s; falling back to the unconditioned OT objective.", msg)
             return None
 
         return posterior_affinity(

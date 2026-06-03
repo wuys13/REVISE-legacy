@@ -49,7 +49,7 @@ def compute_metric(
 ):
     """Compute per-gene expression reconstruction metrics.
 
-    This preserves the legacy metric contract (PCC/SSIM/MSE/NRMSE) so parity
+    This preserves the compatibility metric contract (PCC/SSIM/MSE/NRMSE) so parity
     reports and benchmark evaluation outputs remain directly comparable.
     """
     adata_gt = adata_gt.copy()

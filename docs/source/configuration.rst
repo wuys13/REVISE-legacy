@@ -177,6 +177,30 @@ Run a dry route validation without importing heavy reconstruction strategies:
        dry_run=True,
    )
 
+Apply posterior-conditioned OT through the same config overlay on any benchmark
+route:
+
+.. code-block:: python
+
+   svc = pipeline.run(
+       profile="benchmark_impute_panel",
+       runtime_overrides={"platform": "sim2real", "confounding": "gene_panel"},
+       io_overrides={"data_root": "raw_data/Sim2Real-ST", "sample_name": "P2CRC/cut_part1"},
+       set_overrides=[
+           "posterior_conditioning.enabled=true",
+           "posterior_conditioning.mode=cost",
+           "posterior_conditioning.posterior_key=Level1",
+           "posterior_conditioning.strict=true",
+       ],
+       dry_run=True,
+   )
+
+For ``batch_effect`` and ``spot_size`` routes, posterior conditioning targets
+the SR graph-aggregation OT refinement. The raw SR allocation is fixed across
+posterior modes, and graph aggregation becomes the primary output when it is
+enabled. Keep the graph refinement settings fixed across ``off``, ``cost``,
+and ``reference`` ablations.
+
 
 Locked Parameters
 -----------------
@@ -202,7 +226,8 @@ Unified runs write canonical artifacts under the resolved ``run_dir``:
        ├── sc_svc_expr.h5ad
        └── sc_svc_spatial.h5ad
 
-Benchmark routes write ``metrics_normalized.csv`` when evaluation is enabled.
-Application wrappers additionally publish notebook-compatible copies such as
-``sp_SVC.h5ad``, ``sc_SVC_expr.h5ad``, and ``sc_SVC_spatial.h5ad`` under
-``output/``.
+Benchmark routes write keyed metrics under ``metrics/`` when evaluation is
+enabled, plus a primary-output ``metrics_normalized.csv`` for compatibility
+with earlier notebooks. Application wrappers additionally publish
+notebook-compatible copies such as ``sp_SVC.h5ad``, ``sc_SVC_expr.h5ad``, and
+``sc_SVC_spatial.h5ad`` under ``output/``.

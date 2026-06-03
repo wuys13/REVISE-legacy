@@ -82,6 +82,15 @@ SC_KEYS = {
     "match_spot_sum",
     "svc_completeness",
     "sr_graph_agg_enabled",
+    "sr_graph_agg_low_conf_only",
+    "sr_graph_agg_low_conf_quantile",
+    "sr_graph_agg_anchor_only",
+    "sr_graph_agg_anchor_high_conf_quantile",
+    "sr_graph_agg_confidence_mode",
+    "sr_graph_agg_conf_weighted_alpha",
+    "sr_graph_agg_conf_alpha_min",
+    "sr_graph_agg_conf_alpha_max",
+    "sr_graph_agg_conf_alpha_power",
     "sr_noise_enabled",
     "sr_noise_lambda",
     "sr_noise_k",
@@ -105,6 +114,7 @@ POSTERIOR_CONDITIONING_KEYS = {
     "beta",
     "min_affinity",
     "cost_strength",
+    "strict",
 }
 ROUTE_LEAF_KEYS = {"mode", "task", "svc_kind", "strategy", "platform_adapter", "cf_strategy", "ot_solver"}
 LOCKED_PARAMS_KEYS = {"expose_in_cli", "keys"}

@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 import tempfile
 from dataclasses import asdict
 from dataclasses import dataclass
@@ -11,6 +12,10 @@ from typing import Dict
 from typing import Iterable
 from typing import List
 from typing import Tuple
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 # Keep scientific stack caches in writable temp paths so this script can run
 # in restricted environments (CI/sandbox/notebook terminals).
@@ -24,8 +29,8 @@ import scanpy as sc
 from scipy import sparse
 
 from revise.analysis.metrics import compute_metric
-from revise.backend.runners import SpSVCApplication as LegacySpApplication
-from revise.backend.runners import SpSVCBenchmark as LegacySpBenchmark
+from revise.backend.runners.sp_svc_application import SpSVC as LegacySpApplication
+from revise.backend.runners.sp_svc_benchmark import SpSVC as LegacySpBenchmark
 from revise.config.runner_conf import ApplicationSpConf
 from revise.config.runner_conf import BenchmarkSegConf
 from revise.framework import REVISEPipeline
@@ -205,7 +210,7 @@ def run_application_hst_bin2cell(
     pipeline = REVISEPipeline(config_path="revise/revise.yaml")
     unified_svc = pipeline.run(
         profile="application_sp",
-        runtime_overrides={"platform": "hST", "confounding": "bin2cell", "legacy_mode": True},
+        runtime_overrides={"platform": "hST", "confounding": "bin2cell", "compatibility_mode": True},
         io_overrides={
             "data_root": str(data_root),
             "sample_name": sample_name,
@@ -308,7 +313,7 @@ def run_benchmark_sim2real_bin2cell(
     pipeline = REVISEPipeline(config_path="revise/revise.yaml")
     unified_svc = pipeline.run(
         profile="benchmark_bin2cell",
-        runtime_overrides={"platform": "sim2real", "confounding": "bin2cell", "legacy_mode": True},
+        runtime_overrides={"platform": "sim2real", "confounding": "bin2cell", "compatibility_mode": True},
         io_overrides={
             "data_root": str(data_root),
             "sample_name": sample_name,

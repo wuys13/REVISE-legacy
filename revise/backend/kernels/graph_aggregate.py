@@ -16,7 +16,7 @@ class GraphAggregateKernel(BaseKernel):
     def __init__(self, config, logger):
         super().__init__(config, logger)
 
-    def run(self, adata: AnnData, neighbor_idx_matrix, coupling_matrix):
+    def run(self, adata: AnnData, neighbor_idx_matrix, coupling_matrix, alpha_override=None):
         """
         Aggregate neighbor expressions using OT coupling weights.
         
@@ -72,14 +72,35 @@ class GraphAggregateKernel(BaseKernel):
 
         assert np.allclose(np.asarray(W.sum(axis=1)).ravel(), 1.0), "Weight matrix not correctly normalized"
 
-        # Compute neighbor weighted average, then fuse with original expression
+        # Compute neighbor weighted average, then fuse with original expression.
+        # `alpha_override` can be a scalar or a per-row vector to support
+        # confidence-weighted smoothing in benchmark experiments.
         X = adata.X
+        alpha_row = None
+        if alpha_override is not None:
+            alpha_arr = np.asarray(alpha_override, dtype=np.float64)
+            if alpha_arr.ndim == 0:
+                alpha_arr = np.full((n_spot,), float(alpha_arr), dtype=np.float64)
+            if alpha_arr.shape[0] != n_spot:
+                raise ValueError("alpha_override length must match number of observations")
+            alpha_arr = np.clip(alpha_arr, 0.0, 1.0)
+            alpha_row = alpha_arr[:, None]
+
         if sparse.issparse(X):
             X_nb = W @ X
-            X_smooth = (1 - self.config.rec_alpha) * raw_X + self.config.rec_alpha * X_nb
+            if alpha_row is None:
+                X_smooth = (1 - self.config.rec_alpha) * raw_X + self.config.rec_alpha * X_nb
+            else:
+                raw_dense = raw_X.toarray() if sparse.issparse(raw_X) else np.asarray(raw_X)
+                nb_dense = X_nb.toarray() if sparse.issparse(X_nb) else np.asarray(X_nb)
+                X_smooth = (1 - alpha_row) * raw_dense + alpha_row * nb_dense
         else:
             X_nb = W @ np.asarray(X)
-            X_smooth = (1 - self.config.rec_alpha) * np.asarray(raw_X) + self.config.rec_alpha * X_nb
+            raw_arr = np.asarray(raw_X)
+            if alpha_row is None:
+                X_smooth = (1 - self.config.rec_alpha) * raw_arr + self.config.rec_alpha * X_nb
+            else:
+                X_smooth = (1 - alpha_row) * raw_arr + alpha_row * X_nb
 
         adata.X = X_smooth
 

@@ -123,9 +123,10 @@ results:
        |-- sc_svc_expr.h5ad
        `-- sc_svc_spatial.h5ad
 
-Benchmark routes additionally write ``metrics_normalized.csv`` when evaluation
-is enabled. Application wrappers publish notebook-compatible copies under
-``output/`` while keeping canonical artifacts in the resolved run directory.
+Benchmark routes additionally write keyed metrics under ``metrics/`` when
+evaluation is enabled, plus ``metrics_normalized.csv`` for the primary output.
+Application wrappers publish notebook-compatible copies under ``output/`` while
+keeping canonical artifacts in the resolved run directory.
 
 Extension Checklist
 -------------------

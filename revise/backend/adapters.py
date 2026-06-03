@@ -43,6 +43,7 @@ def _attach_posterior_conditioning_conf(conf, cfg: Dict[str, Any]) -> None:
     conf.posterior_conditioning_beta = float(pcfg.get("beta", 1.0))
     conf.posterior_conditioning_min_affinity = float(pcfg.get("min_affinity", 0.05))
     conf.posterior_conditioning_cost_strength = float(pcfg.get("cost_strength", 0.2))
+    conf.posterior_conditioning_strict = bool(pcfg.get("strict", False))
 
 
 def _resolve_sample_seed(ctx) -> int:
@@ -208,15 +209,6 @@ def _inject_sr_spatial_leakage_noise(
     return out
 
 
-def _pick_first(d: Dict[str, Any], prefer_key: str | None = None):
-    if not d:
-        return None
-    if prefer_key and prefer_key in d:
-        return d[prefer_key]
-    first_key = next(iter(d.keys()))
-    return d[first_key]
-
-
 def _extract_probs(adata, key: str) -> pd.DataFrame | None:
     if adata is None or key not in adata.obsm:
         return None
@@ -275,7 +267,12 @@ def _build_svc(
     spatial=None,
     extra_provenance: Dict[str, Any] | None = None,
 ) -> SVC:
-    primary = _pick_first(outputs, default_key)
+    primary_key = None
+    if default_key and default_key in outputs:
+        primary_key = default_key
+    elif outputs:
+        primary_key = next(iter(outputs.keys()))
+    primary = outputs.get(primary_key) if primary_key is not None else None
     expr = primary if expr is None else expr
     spatial = primary if spatial is None else spatial
 
@@ -300,6 +297,7 @@ def _build_svc(
         "route": ctx.route,
         "stage_trace": list(ctx.stage_trace),
         "output_keys": sorted(outputs.keys()),
+        "primary_output_key": primary_key,
     }
     if extra_provenance:
         provenance.update(extra_provenance)
@@ -789,7 +787,10 @@ class ScSvcSrApplicationStrategy(RunnerBackedStrategy):
 
     def finalize_svc(self, ctx) -> SVC:
         outputs = dict(getattr(ctx.runner, "svc", {}))
-        return _build_svc(ctx, outputs, default_key="sc_svc_dec")
+        default_key = "sc_svc_dec"
+        if bool(getattr(ctx.runner_config, "rec_graph_agg_enabled", False)) and "sc_svc_dec_graphagg" in outputs:
+            default_key = "sc_svc_dec_graphagg"
+        return _build_svc(ctx, outputs, default_key=default_key)
 
 
 class SpSvcBenchmarkSegStrategy(RunnerBackedStrategy):
@@ -899,6 +900,29 @@ class ScSvcSrBenchmarkStrategy(RunnerBackedStrategy):
             rec_pot_reg_type=str(_cfg_get(cfg, "ot", "local", "reg_type", default="kl")),
             rec_alpha=float(_cfg_get(cfg, "reconstruct", "alpha", default=1.0)),
             rec_graph_agg_enabled=bool(_cfg_get(cfg, "sc", "sr_graph_agg_enabled", default=False)),
+            rec_graph_agg_low_conf_only=bool(_cfg_get(cfg, "sc", "sr_graph_agg_low_conf_only", default=False)),
+            rec_graph_agg_low_conf_quantile=float(
+                _cfg_get(cfg, "sc", "sr_graph_agg_low_conf_quantile", default=0.2)
+            ),
+            rec_graph_agg_anchor_only=bool(_cfg_get(cfg, "sc", "sr_graph_agg_anchor_only", default=False)),
+            rec_graph_agg_anchor_high_conf_quantile=float(
+                _cfg_get(cfg, "sc", "sr_graph_agg_anchor_high_conf_quantile", default=0.8)
+            ),
+            rec_graph_agg_confidence_mode=str(
+                _cfg_get(cfg, "sc", "sr_graph_agg_confidence_mode", default="auto")
+            ),
+            rec_graph_agg_conf_weighted_alpha=bool(
+                _cfg_get(cfg, "sc", "sr_graph_agg_conf_weighted_alpha", default=False)
+            ),
+            rec_graph_agg_conf_alpha_min=float(
+                _cfg_get(cfg, "sc", "sr_graph_agg_conf_alpha_min", default=0.0)
+            ),
+            rec_graph_agg_conf_alpha_max=float(
+                _cfg_get(cfg, "sc", "sr_graph_agg_conf_alpha_max", default=-1.0)
+            ),
+            rec_graph_agg_conf_alpha_power=float(
+                _cfg_get(cfg, "sc", "sr_graph_agg_conf_alpha_power", default=1.0)
+            ),
             sr_noise_enabled=bool(_cfg_get(cfg, "sc", "sr_noise_enabled", default=False)),
             sr_noise_lambda=float(_cfg_get(cfg, "sc", "sr_noise_lambda", default=0.0)),
             sr_noise_k=int(_cfg_get(cfg, "sc", "sr_noise_k", default=4)),
@@ -972,7 +996,10 @@ class ScSvcSrBenchmarkStrategy(RunnerBackedStrategy):
 
     def finalize_svc(self, ctx) -> SVC:
         outputs = dict(getattr(ctx.runner, "svc", {}))
-        return _build_svc(ctx, outputs, default_key="sc_svc_dec")
+        default_key = "sc_svc_dec"
+        if bool(getattr(ctx.runner_config, "rec_graph_agg_enabled", False)) and "sc_svc_dec_graphagg" in outputs:
+            default_key = "sc_svc_dec_graphagg"
+        return _build_svc(ctx, outputs, default_key=default_key)
 
 
 class ScSvcImputeBenchmarkStrategy(RunnerBackedStrategy):

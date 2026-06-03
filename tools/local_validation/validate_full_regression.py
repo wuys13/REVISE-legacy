@@ -17,6 +17,10 @@ from typing import List
 from typing import Optional
 from typing import Tuple
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
 # Keep scientific stack caches writable in restricted terminals.
 os.environ.setdefault("NUMBA_CACHE_DIR", os.path.join(tempfile.gettempdir(), "numba_cache"))
 os.environ.setdefault("NUMBA_DISABLE_JIT", "1")
@@ -45,16 +49,38 @@ if "gseapy" not in sys.modules:
     gp.enrichment_map = _enrichment_map
     sys.modules["gseapy"] = gp
 
-import revise_legacy.application as legacy_application
-import revise_legacy.benchmark as legacy_benchmark
 from revise.framework import REVISEPipeline
 from revise.utils import set_global_seed
-from revise_legacy.conf.application_sc_conf import ApplicationScConf
-from revise_legacy.conf.application_sp_conf import ApplicationSpConf
-from revise_legacy.conf.benchmark_impute_conf import BenchmarkImputeConf
-from revise_legacy.conf.benchmark_seg_conf import BenchmarkSegConf
-from revise_legacy.conf.benchmark_sr_conf import BenchmarkSrConf
-from revise_legacy.tools.log import Logger as LegacyLogger
+
+try:
+    import revise_legacy.application as legacy_application
+    import revise_legacy.benchmark as legacy_benchmark
+    from revise_legacy.conf.application_sc_conf import ApplicationScConf
+    from revise_legacy.conf.application_sp_conf import ApplicationSpConf
+    from revise_legacy.conf.benchmark_impute_conf import BenchmarkImputeConf
+    from revise_legacy.conf.benchmark_seg_conf import BenchmarkSegConf
+    from revise_legacy.conf.benchmark_sr_conf import BenchmarkSrConf
+    from revise_legacy.tools.log import Logger as LegacyLogger
+    _REVISE_LEGACY_IMPORT_ERROR = None
+except ModuleNotFoundError as exc:
+    legacy_application = None
+    legacy_benchmark = None
+    ApplicationScConf = None
+    ApplicationSpConf = None
+    BenchmarkImputeConf = None
+    BenchmarkSegConf = None
+    BenchmarkSrConf = None
+    LegacyLogger = None
+    _REVISE_LEGACY_IMPORT_ERROR = exc
+
+
+def _require_revise_legacy() -> None:
+    if _REVISE_LEGACY_IMPORT_ERROR is None:
+        return
+    raise ModuleNotFoundError(
+        "validate_full_regression.py requires the external revise_legacy package. "
+        "Install or expose revise_legacy on PYTHONPATH before running this local maintenance validator."
+    ) from _REVISE_LEGACY_IMPORT_ERROR
 
 
 SEG_METHODS = ["seg_1", "seg_2", "seg_3", "seg_4"]
@@ -579,7 +605,7 @@ def _run_unified_benchmark_case(pipeline: REVISEPipeline, case: BenchmarkCase, o
 
     svc = pipeline.run(
         profile=case.profile,
-        runtime_overrides={"platform": "sim2real", "confounding": case.cf, "legacy_mode": True},
+        runtime_overrides={"platform": "sim2real", "confounding": case.cf, "compatibility_mode": True},
         io_overrides=io_overrides,
         set_overrides=["runtime.seed=null"],
         dry_run=False,
@@ -749,7 +775,7 @@ def _run_application_sp_regression(
     set_global_seed(42, deterministic=True)
     svc = pipeline.run(
         profile="application_sp",
-        runtime_overrides={"platform": "hST", "confounding": "bin2cell", "legacy_mode": True},
+        runtime_overrides={"platform": "hST", "confounding": "bin2cell", "compatibility_mode": True},
         io_overrides={
             "data_root": data_root,
             "output_root": str(new_root),
@@ -851,7 +877,7 @@ def _run_application_sc_case(
     set_global_seed(42, deterministic=True)
     svc = pipeline.run(
         profile="application_sc",
-        runtime_overrides={"platform": "iST", "confounding": "segmentation", "legacy_mode": True},
+        runtime_overrides={"platform": "iST", "confounding": "segmentation", "compatibility_mode": True},
         io_overrides={
             "data_root": data_root,
             "output_root": str(new_root),
@@ -984,6 +1010,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
+    _require_revise_legacy()
     args = parse_args()
     output_root = Path(args.output_root)
     output_root.mkdir(parents=True, exist_ok=True)

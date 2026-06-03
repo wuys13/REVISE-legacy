@@ -6,7 +6,7 @@ import numpy as np
 from scipy import sparse
 
 
-_VALID_MODES = {"off", "cost", "reference", "both"}
+_VALID_MODES = {"off", "cost", "reference"}
 
 
 def posterior_conditioning_mode(config: Any) -> str:
@@ -30,10 +30,15 @@ def posterior_conditioning_enabled(config: Any, kind: str) -> bool:
     """Check whether a conditioning component is active."""
     mode = posterior_conditioning_mode(config)
     if kind == "cost":
-        return mode in {"cost", "both"}
+        return mode == "cost"
     if kind == "reference":
-        return mode in {"reference", "both"}
+        return mode == "reference"
     raise ValueError(f"Unknown posterior-conditioning kind: {kind!r}")
+
+
+def posterior_conditioning_strict(config: Any) -> bool:
+    """Return whether requested posterior conditioning must fail instead of fallback."""
+    return bool(getattr(config, "posterior_conditioning_strict", False))
 
 
 def get_posterior_matrix(adata, key: str, eps: float = 1e-12) -> np.ndarray | None:

@@ -12,6 +12,7 @@ from revise.backend.ops.posterior_conditioning import (
     neighbor_posterior_affinity,
     posterior_conditioning_enabled,
     posterior_conditioning_mode,
+    posterior_conditioning_strict,
     reference_measure_from_marginals,
 )
 from revise.backend.ops.topology import get_adjacency_graph
@@ -119,20 +120,25 @@ class SpSVC(BenchmarkSVC):
                         q_replace = get_posterior_matrix(svc_replace_adata, self.config.cell_type_col)
                         q_candidate = get_posterior_matrix(svc_candidate_adata, self.config.cell_type_col)
                     if q_replace is None or q_candidate is None:
+                        msg = (
+                            "Posterior conditioning requested for "
+                            f"{cell_type} but compatible obsm[{posterior_key!r}] is unavailable"
+                        )
+                        if posterior_conditioning_strict(self.config):
+                            raise ValueError(msg)
                         self.logger.warning(
-                            "Posterior conditioning requested for %s but compatible obsm[%r] is unavailable; "
-                            "falling back to the unconditioned OT objective.",
-                            cell_type,
-                            posterior_key,
+                            "%s; falling back to the unconditioned OT objective.",
+                            msg,
                         )
                     elif q_replace.shape[1] != q_candidate.shape[1]:
-                        self.logger.warning(
-                            "Posterior conditioning requested for %s but posterior dimensions differ "
-                            "(replace=%s, candidate=%s); falling back to the unconditioned OT objective.",
-                            cell_type,
-                            q_replace.shape[1],
-                            q_candidate.shape[1],
+                        msg = (
+                            "Posterior conditioning requested for "
+                            f"{cell_type} but posterior dimensions differ "
+                            f"(replace={q_replace.shape[1]}, candidate={q_candidate.shape[1]})"
                         )
+                        if posterior_conditioning_strict(self.config):
+                            raise ValueError(msg)
+                        self.logger.warning("%s; falling back to the unconditioned OT objective.", msg)
                     else:
                         posterior_affinity = neighbor_posterior_affinity(
                             q_replace,

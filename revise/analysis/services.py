@@ -30,7 +30,7 @@ class ScSVCAnalysisService:
         self.cluster_col = cluster_col
         self.sc_SVC_adata_spatial = svc.spatial
         self.sc_SVC_adata_expr = svc.expr
-        # Keep legacy notebook contract: precomputed DEG table on init.
+        # Keep notebook contract: precomputed DEG table on init.
         self.sc_SVC_degs = get_degs(self.sc_SVC_adata_expr, groupby=self.cluster_col, method="t-test", fc_threshold=None)
 
     def get_cm_df(self, sub_cell_type_col: str):

@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from types import SimpleNamespace
 
 from revise.backend.ops.posterior_conditioning import (
@@ -6,6 +7,7 @@ from revise.backend.ops.posterior_conditioning import (
     get_posterior_matrix,
     neighbor_posterior_affinity,
     posterior_conditioning_mode,
+    posterior_conditioning_strict,
     posterior_reference_allocation,
     reference_measure_from_marginals,
 )
@@ -121,3 +123,18 @@ def test_posterior_conditioning_mode_treats_yaml_false_as_off():
     )
 
     assert posterior_conditioning_mode(config) == "off"
+
+
+def test_posterior_conditioning_strict_defaults_false_and_reads_config():
+    assert posterior_conditioning_strict(SimpleNamespace()) is False
+    assert posterior_conditioning_strict(SimpleNamespace(posterior_conditioning_strict=True)) is True
+
+
+def test_posterior_conditioning_mode_rejects_combined_both_mode():
+    config = SimpleNamespace(
+        posterior_conditioning_enabled=True,
+        posterior_conditioning_mode="both",
+    )
+
+    with pytest.raises(ValueError, match="posterior_conditioning_mode must be one of"):
+        posterior_conditioning_mode(config)

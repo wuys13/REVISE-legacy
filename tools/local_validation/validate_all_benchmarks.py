@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import time
 from dataclasses import asdict
 from dataclasses import dataclass
@@ -9,6 +10,10 @@ from pathlib import Path
 from typing import Dict
 from typing import List
 from typing import Optional
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 from revise.framework import REVISEPipeline
 
@@ -45,7 +50,7 @@ def _build_route_cases(
         BenchmarkCase(
             case_id="sim2real_segmentation",
             profile="benchmark_seg",
-            runtime_overrides={"platform": "sim2real", "confounding": "segmentation", "legacy_mode": True},
+            runtime_overrides={"platform": "sim2real", "confounding": "segmentation", "compatibility_mode": True},
             io_overrides={
                 "data_root": "raw_data/Sim2Real-ST/segmentation",
                 "output_root": output_root,
@@ -60,7 +65,7 @@ def _build_route_cases(
         BenchmarkCase(
             case_id="sim2real_bin2cell",
             profile="benchmark_bin2cell",
-            runtime_overrides={"platform": "sim2real", "confounding": "bin2cell", "legacy_mode": True},
+            runtime_overrides={"platform": "sim2real", "confounding": "bin2cell", "compatibility_mode": True},
             io_overrides={
                 "data_root": "raw_data/Sim2Real-ST/bin2cell",
                 "output_root": output_root,
@@ -75,7 +80,7 @@ def _build_route_cases(
         BenchmarkCase(
             case_id="sim2real_batch_effect",
             profile="benchmark_sr_batch",
-            runtime_overrides={"platform": "sim2real", "confounding": "batch_effect", "legacy_mode": True},
+            runtime_overrides={"platform": "sim2real", "confounding": "batch_effect", "compatibility_mode": True},
             io_overrides={
                 "data_root": "raw_data/Sim2Real-ST/batch_effect",
                 "output_root": output_root,
@@ -90,7 +95,7 @@ def _build_route_cases(
         BenchmarkCase(
             case_id="sim2real_spot_size",
             profile="benchmark_sr_spot_size",
-            runtime_overrides={"platform": "sim2real", "confounding": "spot_size", "legacy_mode": True},
+            runtime_overrides={"platform": "sim2real", "confounding": "spot_size", "compatibility_mode": True},
             io_overrides={
                 "data_root": "raw_data/Sim2Real-ST/spot_size",
                 "output_root": output_root,
@@ -105,7 +110,7 @@ def _build_route_cases(
         BenchmarkCase(
             case_id="sim2real_gene_panel",
             profile="benchmark_impute_panel",
-            runtime_overrides={"platform": "sim2real", "confounding": "gene_panel", "legacy_mode": True},
+            runtime_overrides={"platform": "sim2real", "confounding": "gene_panel", "compatibility_mode": True},
             io_overrides={
                 "data_root": "raw_data/Sim2Real-ST/gene_panel",
                 "output_root": output_root,
@@ -119,7 +124,7 @@ def _build_route_cases(
         BenchmarkCase(
             case_id="sim2real_gene_dropout",
             profile="benchmark_impute_dropout",
-            runtime_overrides={"platform": "sim2real", "confounding": "gene_dropout", "legacy_mode": True},
+            runtime_overrides={"platform": "sim2real", "confounding": "gene_dropout", "compatibility_mode": True},
             io_overrides={
                 "data_root": "raw_data/Sim2Real-ST/gene_dropout",
                 "output_root": output_root,

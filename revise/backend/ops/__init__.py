@@ -16,6 +16,7 @@ _OPS_EXPORTS = {
     "posterior_affinity": ("revise.backend.ops.posterior_conditioning", "posterior_affinity"),
     "posterior_conditioning_enabled": ("revise.backend.ops.posterior_conditioning", "posterior_conditioning_enabled"),
     "posterior_conditioning_mode": ("revise.backend.ops.posterior_conditioning", "posterior_conditioning_mode"),
+    "posterior_conditioning_strict": ("revise.backend.ops.posterior_conditioning", "posterior_conditioning_strict"),
     "posterior_reference_allocation": (
         "revise.backend.ops.posterior_conditioning",
         "posterior_reference_allocation",

@@ -15,6 +15,29 @@ SEG_METHODS = ["seg_1", "seg_2", "seg_3", "seg_4"]
 BIN2CELL_METHODS = ["bin2cell"]
 BATCH_NUMS = [1, 2, 3, 4]
 SPOT_SIZES = [20, 50, 100, 200]
+SR_CONFOUNDINGS = {"batch_effect", "spot_size"}
+POSTERIOR_MODES = ["off", "cost", "reference"]
+
+SR_REFINEMENT_PRESETS = {
+    "none": {
+        "sc.sr_graph_agg_enabled": "false",
+        "sc.sr_graph_agg_low_conf_only": "false",
+        "sc.sr_graph_agg_anchor_only": "false",
+        "sc.sr_graph_agg_conf_weighted_alpha": "false",
+    },
+    "confidence_anchor": {
+        "sc.sr_graph_agg_enabled": "true",
+        "sc.sr_graph_agg_low_conf_only": "true",
+        "sc.sr_graph_agg_low_conf_quantile": "0.1",
+        "sc.sr_graph_agg_anchor_only": "true",
+        "sc.sr_graph_agg_anchor_high_conf_quantile": "0.9",
+        "sc.sr_graph_agg_confidence_mode": "auto",
+        "sc.sr_graph_agg_conf_weighted_alpha": "true",
+        "sc.sr_graph_agg_conf_alpha_min": "0.0",
+        "sc.sr_graph_agg_conf_alpha_max": "0.25",
+        "sc.sr_graph_agg_conf_alpha_power": "1.0",
+    },
+}
 
 
 def get_args() -> argparse.Namespace:
@@ -29,7 +52,14 @@ def get_args() -> argparse.Namespace:
         "--confounding",
         required=True,
         type=str,
-        choices=["segmentation", "bin2cell", "batch_effect", "spot_size", "gene_panel", "gene_dropout"],
+        choices=[
+            "segmentation",
+            "bin2cell",
+            "batch_effect",
+            "spot_size",
+            "gene_panel",
+            "gene_dropout",
+        ],
         help="Confounding factor: segmentation/bin2cell/batch_effect/spot_size/gene_panel/gene_dropout",
     )
     parser.add_argument("--data-root", required=True, type=str, help="Benchmark data root path")
@@ -41,8 +71,16 @@ def get_args() -> argparse.Namespace:
     )
     parser.add_argument("--sample-name", required=True, type=str, help="Sample name (e.g. P2CRC/cut_part1)")
     parser.add_argument("--st-file", type=str, help="ST file name for routes that need an override")
-    parser.add_argument("--gt-svc-file", type=str, help="Ground-truth SVC file name for routes that need an override")
-    parser.add_argument("--sc-ref-file", type=str, help="sc reference file name for routes that need an override")
+    parser.add_argument(
+        "--gt-svc-file",
+        type=str,
+        help="Ground-truth SVC file name for routes that need an override",
+    )
+    parser.add_argument(
+        "--sc-ref-file",
+        type=str,
+        help="sc reference file name for routes that need an override",
+    )
     parser.add_argument("--output-root", default="results_unified", type=str, help="Output root")
     parser.add_argument("--sample-size", type=int, default=None, help="Optional subsample size")
     parser.add_argument("--config", default="revise/revise.yaml", help="Path to unified config")
@@ -54,7 +92,136 @@ def get_args() -> argparse.Namespace:
         default=None,
         help="Seed once for the whole script (`process`) or reset per case (`run`)",
     )
+    parser.add_argument(
+        "--posterior-mode",
+        choices=POSTERIOR_MODES,
+        default=None,
+        help="Unified posterior-conditioning mode for every confounding route",
+    )
+    parser.add_argument(
+        "--posterior-key",
+        default=None,
+        help="AnnData obsm key for posterior probabilities",
+    )
+    parser.add_argument(
+        "--posterior-beta",
+        type=float,
+        default=None,
+        help="Posterior affinity sharpness",
+    )
+    parser.add_argument(
+        "--posterior-min-affinity",
+        type=float,
+        default=None,
+        help="Posterior affinity floor",
+    )
+    parser.add_argument(
+        "--posterior-cost-strength",
+        type=float,
+        default=None,
+        help="Cost penalty strength for mode=cost",
+    )
+    parser.add_argument(
+        "--posterior-strict",
+        action="store_true",
+        help="Fail if an active posterior mode cannot be applied to the local OT problem",
+    )
+    parser.add_argument(
+        "--sr-refinement-preset",
+        choices=sorted(SR_REFINEMENT_PRESETS),
+        default=None,
+        help="SR-only graph refinement preset; use confidence_anchor for controlled SR posterior-OT ablations",
+    )
+    parser.add_argument(
+        "--set",
+        dest="set_overrides",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="Forward a dotted config override to REVISEPipeline.run(); may be repeated",
+    )
     return parser.parse_args()
+
+
+def _set_override_keys(overrides: List[str] | None) -> set[str]:
+    keys: set[str] = set()
+    for item in overrides or []:
+        if "=" not in item:
+            continue
+        key = item.split("=", 1)[0].strip()
+        if key:
+            keys.add(key)
+    return keys
+
+
+def _set_override_value(overrides: List[str] | None, dotted_key: str) -> str | None:
+    for item in overrides or []:
+        if "=" not in item:
+            continue
+        key, value = item.split("=", 1)
+        if key.strip() == dotted_key:
+            return value.strip().lower()
+    return None
+
+
+def _build_posterior_overrides(args: argparse.Namespace) -> Dict[str, str]:
+    overrides: Dict[str, str] = {}
+    if args.posterior_mode is not None:
+        overrides["posterior_conditioning.enabled"] = (
+            "false" if args.posterior_mode == "off" else "true"
+        )
+        overrides["posterior_conditioning.mode"] = args.posterior_mode
+    if args.posterior_key is not None:
+        overrides["posterior_conditioning.posterior_key"] = args.posterior_key
+    if args.posterior_beta is not None:
+        overrides["posterior_conditioning.beta"] = str(args.posterior_beta)
+    if args.posterior_min_affinity is not None:
+        overrides["posterior_conditioning.min_affinity"] = str(args.posterior_min_affinity)
+    if args.posterior_cost_strength is not None:
+        overrides["posterior_conditioning.cost_strength"] = str(args.posterior_cost_strength)
+    if args.posterior_strict:
+        overrides["posterior_conditioning.strict"] = "true"
+    return overrides
+
+
+def _build_sr_refinement_overrides(args: argparse.Namespace) -> Dict[str, str]:
+    if args.sr_refinement_preset is None:
+        return {}
+    if args.confounding not in SR_CONFOUNDINGS and args.sr_refinement_preset != "none":
+        raise ValueError(
+            "--sr-refinement-preset is only valid for batch_effect and spot_size benchmark routes"
+        )
+    return dict(SR_REFINEMENT_PRESETS[args.sr_refinement_preset])
+
+
+def _build_cli_set_overrides(args: argparse.Namespace) -> List[str]:
+    high_level = {}
+    high_level.update(_build_posterior_overrides(args))
+    high_level.update(_build_sr_refinement_overrides(args))
+
+    user_set_keys = _set_override_keys(args.set_overrides)
+    conflicts = sorted(set(high_level) & user_set_keys)
+    if conflicts:
+        raise ValueError(
+            "Conflicting high-level CLI option and --set override for: "
+            + ", ".join(conflicts)
+        )
+
+    graphagg_enabled = _set_override_value(args.set_overrides, "sc.sr_graph_agg_enabled") == "true"
+    if (
+        args.posterior_mode in {"cost", "reference"}
+        and args.confounding in SR_CONFOUNDINGS
+        and args.sr_refinement_preset != "confidence_anchor"
+        and not graphagg_enabled
+    ):
+        raise ValueError(
+            "posterior-mode=cost/reference on SR benchmark routes requires "
+            "--sr-refinement-preset confidence_anchor or --set sc.sr_graph_agg_enabled=true"
+        )
+
+    return [f"{key}={value}" for key, value in high_level.items()] + list(
+        args.set_overrides or []
+    )
 
 
 def _run_case(
@@ -65,24 +232,26 @@ def _run_case(
     confounding: str,
     io_overrides: Dict[str, object],
     runtime_seed: int | None,
+    set_overrides: List[str] | None = None,
 ) -> Dict[str, object]:
     try:
         runtime_cfg = {
             "platform": platform,
             "confounding": confounding,
         }
-        set_overrides: List[str] = []
+        run_set_overrides: List[str] = []
         if runtime_seed is None:
             # merge_unified_config ignores None runtime overrides, so use
             # dotted-key override to explicitly disable per-run reseeding.
-            set_overrides.append("runtime.seed=null")
+            run_set_overrides.append("runtime.seed=null")
         else:
             runtime_cfg["seed"] = runtime_seed
+        run_set_overrides.extend(set_overrides or [])
         svc = pipeline.run(
             profile=profile,
             runtime_overrides=runtime_cfg,
             io_overrides=io_overrides,
-            set_overrides=set_overrides,
+            set_overrides=run_set_overrides,
             dry_run=False,
         )
         summary = svc.summary()
@@ -165,6 +334,10 @@ def main(args: argparse.Namespace) -> None:
     base_io = _base_io(args)
     seed_scope = _resolve_seed_scope(args)
     runtime_seed = args.seed if seed_scope == "run" else None
+    try:
+        cli_set_overrides = _build_cli_set_overrides(args)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
     if seed_scope == "process" and args.seed is not None:
         set_global_seed(seed=args.seed, deterministic=True)
 
@@ -189,6 +362,7 @@ def main(args: argparse.Namespace) -> None:
                 confounding="segmentation",
                 io_overrides=io_cfg,
                 runtime_seed=runtime_seed,
+                set_overrides=cli_set_overrides,
             )
             _append_result(results, f"segmentation:{seg_method}", run_result)
 
@@ -213,6 +387,7 @@ def main(args: argparse.Namespace) -> None:
                 confounding="bin2cell",
                 io_overrides=io_cfg,
                 runtime_seed=runtime_seed,
+                set_overrides=cli_set_overrides,
             )
             _append_result(results, f"bin2cell:{seg_method}", run_result)
 
@@ -242,6 +417,7 @@ def main(args: argparse.Namespace) -> None:
                     confounding="batch_effect",
                     io_overrides=io_cfg,
                     runtime_seed=runtime_seed,
+                    set_overrides=cli_set_overrides,
                 )
                 _append_result(results, f"batch_effect:{spot_size}_{batch_num}", run_result)
 
@@ -266,6 +442,7 @@ def main(args: argparse.Namespace) -> None:
                 confounding="spot_size",
                 io_overrides=io_cfg,
                 runtime_seed=runtime_seed,
+                set_overrides=cli_set_overrides,
             )
             _append_result(results, f"spot_size:{spot_size}_{batch_num}", run_result)
 
@@ -285,6 +462,7 @@ def main(args: argparse.Namespace) -> None:
             confounding="gene_panel",
             io_overrides=io_cfg,
             runtime_seed=runtime_seed,
+            set_overrides=cli_set_overrides,
         )
         _append_result(results, "gene_panel", run_result)
 
@@ -304,6 +482,7 @@ def main(args: argparse.Namespace) -> None:
             confounding="gene_dropout",
             io_overrides=io_cfg,
             runtime_seed=runtime_seed,
+            set_overrides=cli_set_overrides,
         )
         _append_result(results, "gene_dropout", run_result)
 
@@ -318,6 +497,10 @@ def main(args: argparse.Namespace) -> None:
         "output_task": args.dataset_task or args.confounding,
         "seed": args.seed,
         "seed_scope": seed_scope,
+        "posterior_mode": args.posterior_mode or "off",
+        "posterior_strict": bool(args.posterior_strict),
+        "sr_refinement_preset": args.sr_refinement_preset,
+        "set_overrides": cli_set_overrides,
         "ok": all(item["ok"] for item in results),
         "total_runs": len(results),
         "passed_runs": sum(1 for item in results if item["ok"]),

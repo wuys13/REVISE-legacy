@@ -16,6 +16,7 @@ from revise.backend.ops.posterior_conditioning import (
     neighbor_posterior_affinity,
     posterior_conditioning_enabled,
     posterior_conditioning_mode,
+    posterior_conditioning_strict,
     reference_measure_from_marginals,
 )
 from revise.backend.ops.shaver import trim_sp_adata
@@ -199,12 +200,13 @@ class SpSVC(ApplicationSVC):
                     if q is None and posterior_key != self.config.cell_type_col:
                         q = get_posterior_matrix(svc_recon_adata_cell_type, self.config.cell_type_col)
                     if q is None:
-                        self.logger.warning(
-                            "Posterior conditioning requested for %s but obsm[%r] is unavailable; "
-                            "falling back to the unconditioned OT objective.",
-                            cell_type,
-                            posterior_key,
+                        msg = (
+                            "Posterior conditioning requested for "
+                            f"{cell_type} but obsm[{posterior_key!r}] is unavailable"
                         )
+                        if posterior_conditioning_strict(self.config):
+                            raise ValueError(msg)
+                        self.logger.warning("%s; falling back to the unconditioned OT objective.", msg)
                     else:
                         posterior_affinity = neighbor_posterior_affinity(
                             q,
