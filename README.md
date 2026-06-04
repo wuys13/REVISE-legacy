@@ -185,6 +185,36 @@ Recommended but not required fields:
   have nuclei segmentation, histology-derived cell counts, or curated
   spot-to-cell assignments.
 
+### Optional Histology Preprocessing
+
+When matched histology and a labeled segmentation mask are available, build the
+spot-to-cell prior before running REVISE:
+
+```bash
+python scripts/build_histology_priors.py \
+  --st-h5ad raw_data/sample/st.h5ad \
+  --image raw_data/sample/histology.png \
+  --mask raw_data/sample/segmentation_mask.tif \
+  --out-h5ad raw_data/sample/st_with_histology_prior.h5ad \
+  --spot-radius 55 \
+  --report-json output/sample/histology_prior_report.json
+```
+
+The preprocessor directly reads the histology image and segmentation mask,
+extracts segmented-cell centroids, areas, and optional image intensities, maps
+cells to spot coordinates, and writes the standardized
+`st_adata.uns["all_cells_in_spot"]` prior consumed by the reconstruction engine.
+If `--spots` is omitted, spot coordinates are read from
+`st_adata.obsm["spatial"]` or `obs[["x", "y"]]`; otherwise the CSV can use
+Visium-style `pxl_col_in_fullres` and `pxl_row_in_fullres` columns. Spots not
+covered by segmentation receive the existing deterministic virtual-cell
+fallback, and this is recorded in `st_adata.uns["revise_histology_prior"]`.
+
+Use the generated H5AD as the application `--st-file` when you want the optional
+histology-derived prior path. When matched or high-quality histology is not
+available, the same REVISE pipeline can still run from ST coordinates and
+transcript counts using the fallback described above.
+
 Quick input check:
 
 ```python
