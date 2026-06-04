@@ -109,8 +109,8 @@ defaults:
     method: mean
 
   posterior_conditioning:
-    enabled: false
-    mode: "off"        # off | cost | reference
+    enabled: true
+    mode: "cost"       # off | cost | reference
     posterior_key: Level1
     beta: 1.0
     min_affinity: 0.05
@@ -282,6 +282,17 @@ profiles:
       evaluate: true
     graph:
       alpha: 0.2
+    sc:
+      sr_graph_agg_enabled: true
+      sr_graph_agg_low_conf_only: true
+      sr_graph_agg_low_conf_quantile: 0.1
+      sr_graph_agg_anchor_only: true
+      sr_graph_agg_anchor_high_conf_quantile: 0.9
+      sr_graph_agg_confidence_mode: auto
+      sr_graph_agg_conf_weighted_alpha: true
+      sr_graph_agg_conf_alpha_min: 0.0
+      sr_graph_agg_conf_alpha_max: 0.25
+      sr_graph_agg_conf_alpha_power: 1.0
     ot:
       global: {reg: 0.01, reg_m: 0.0001, reg_type: kl}
     io:
@@ -299,6 +310,17 @@ profiles:
       evaluate: true
     graph:
       alpha: 0.2
+    sc:
+      sr_graph_agg_enabled: true
+      sr_graph_agg_low_conf_only: true
+      sr_graph_agg_low_conf_quantile: 0.1
+      sr_graph_agg_anchor_only: true
+      sr_graph_agg_anchor_high_conf_quantile: 0.9
+      sr_graph_agg_confidence_mode: auto
+      sr_graph_agg_conf_weighted_alpha: true
+      sr_graph_agg_conf_alpha_min: 0.0
+      sr_graph_agg_conf_alpha_max: 0.25
+      sr_graph_agg_conf_alpha_power: 1.0
     ot:
       global: {reg: 0.01, reg_m: 0.0001, reg_type: kl}
     io:

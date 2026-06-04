@@ -8,7 +8,7 @@ from benchmark_main import _build_cli_set_overrides
 def _args(**overrides):
     base = {
         "confounding": "segmentation",
-        "posterior_mode": None,
+        "posterior_mode": "cost",
         "posterior_key": None,
         "posterior_beta": None,
         "posterior_min_affinity": None,
@@ -19,6 +19,13 @@ def _args(**overrides):
     }
     base.update(overrides)
     return SimpleNamespace(**base)
+
+
+def test_default_posterior_mode_is_cost():
+    overrides = _build_cli_set_overrides(_args())
+
+    assert "posterior_conditioning.enabled=true" in overrides
+    assert "posterior_conditioning.mode=cost" in overrides
 
 
 def test_posterior_mode_builds_unified_overrides_for_any_confounding():
@@ -57,9 +64,25 @@ def test_sr_confidence_anchor_preset_is_sr_only_and_expands_to_graphagg_override
     assert "sc.sr_graph_agg_conf_alpha_max=0.25" in overrides
 
 
-def test_active_sr_posterior_mode_requires_graphagg_local_ot():
-    with pytest.raises(ValueError, match="requires --sr-refinement-preset confidence_anchor"):
-        _build_cli_set_overrides(_args(confounding="batch_effect", posterior_mode="reference"))
+def test_active_sr_posterior_mode_uses_profile_default_graphagg():
+    overrides = _build_cli_set_overrides(_args(confounding="batch_effect", posterior_mode="reference"))
+
+    assert "posterior_conditioning.enabled=true" in overrides
+    assert "posterior_conditioning.mode=reference" in overrides
+
+
+def test_active_sr_posterior_mode_rejects_explicit_graphagg_disable():
+    with pytest.raises(ValueError, match="requires graph aggregation"):
+        _build_cli_set_overrides(_args(confounding="batch_effect", posterior_mode="reference", sr_refinement_preset="none"))
+
+    with pytest.raises(ValueError, match="requires graph aggregation"):
+        _build_cli_set_overrides(
+            _args(
+                confounding="batch_effect",
+                posterior_mode="cost",
+                set_overrides=["sc.sr_graph_agg_enabled=false"],
+            )
+        )
 
 
 def test_sr_refinement_preset_rejects_non_sr_confounding():

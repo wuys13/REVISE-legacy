@@ -178,7 +178,8 @@ Run a dry route validation without importing heavy reconstruction strategies:
    )
 
 Apply posterior-conditioned OT through the same config overlay on any benchmark
-route:
+route. The default benchmark profile uses ``posterior_conditioning.mode=cost``;
+set ``posterior_conditioning.mode=off`` only for ablation runs:
 
 .. code-block:: python
 
@@ -196,10 +197,12 @@ route:
    )
 
 For ``batch_effect`` and ``spot_size`` routes, posterior conditioning targets
-the SR graph-aggregation OT refinement. The raw SR allocation is fixed across
-posterior modes, and graph aggregation becomes the primary output when it is
-enabled. Keep the graph refinement settings fixed across ``off``, ``cost``,
-and ``reference`` ablations.
+the SR graph-aggregation OT refinement. The SR benchmark profiles enable the
+confidence-anchor graph refinement by default, making the graph-aggregated
+SVC the primary benchmark output under the default ``cost`` mode. The raw SR
+allocation is still emitted as a fixed reference output. Keep the graph
+refinement settings fixed across ``off``, ``cost``, and ``reference``
+ablations.
 
 
 Locked Parameters

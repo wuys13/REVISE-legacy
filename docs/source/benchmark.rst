@@ -83,9 +83,10 @@ Run one confounding-factor family:
 ``run`` resets the seed for each individual case.
 
 Posterior-conditioned OT is exposed as a route-independent runtime overlay,
-not as a separate benchmark profile. Use ``--posterior-mode`` to run controlled
-``off``/``cost``/``reference`` ablations while keeping the selected confounding
-profile fixed:
+not as a separate benchmark profile. The benchmark default is
+``--posterior-mode cost``. Use ``--posterior-mode off`` or
+``--posterior-mode reference`` to run controlled ablations while keeping the
+selected confounding profile fixed:
 
 .. code-block:: bash
 
@@ -98,9 +99,12 @@ profile fixed:
      --posterior-strict
 
 For SR routes (``batch_effect`` and ``spot_size``), posterior conditioning acts
-on the optional graph-aggregation OT refinement; the raw SR allocation remains
-fixed across posterior modes. Use the same ``--sr-refinement-preset`` for
-``off``, ``cost``, and ``reference`` runs when comparing posterior modes:
+on the graph-aggregation OT refinement; the raw SR allocation remains fixed
+across posterior modes. The SR benchmark profiles enable the confidence-anchor
+graph refinement by default so the default ``cost`` mode has the same active
+posterior-conditioned local-OT path as the other benchmark families. When
+comparing posterior modes, keep the same SR refinement settings across
+``off``, ``cost``, and ``reference`` runs:
 
 .. code-block:: bash
 
@@ -110,8 +114,7 @@ fixed across posterior modes. Use the same ``--sr-refinement-preset`` for
      --sample-name P2CRC/cut_part1 \
      --dataset-task spot_size \
      --posterior-mode cost \
-     --posterior-strict \
-     --sr-refinement-preset confidence_anchor
+     --posterior-strict
 
 Run all supported confounding-factor families for one or more sample parts:
 

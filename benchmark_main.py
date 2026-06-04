@@ -17,6 +17,7 @@ BATCH_NUMS = [1, 2, 3, 4]
 SPOT_SIZES = [20, 50, 100, 200]
 SR_CONFOUNDINGS = {"batch_effect", "spot_size"}
 POSTERIOR_MODES = ["off", "cost", "reference"]
+DEFAULT_POSTERIOR_MODE = "cost"
 
 SR_REFINEMENT_PRESETS = {
     "none": {
@@ -95,8 +96,8 @@ def get_args() -> argparse.Namespace:
     parser.add_argument(
         "--posterior-mode",
         choices=POSTERIOR_MODES,
-        default=None,
-        help="Unified posterior-conditioning mode for every confounding route",
+        default=DEFAULT_POSTERIOR_MODE,
+        help="Unified posterior-conditioning mode for every confounding route (default: cost)",
     )
     parser.add_argument(
         "--posterior-key",
@@ -207,16 +208,17 @@ def _build_cli_set_overrides(args: argparse.Namespace) -> List[str]:
             + ", ".join(conflicts)
         )
 
-    graphagg_enabled = _set_override_value(args.set_overrides, "sc.sr_graph_agg_enabled") == "true"
+    graphagg_value = _set_override_value(args.set_overrides, "sc.sr_graph_agg_enabled")
+    graphagg_disabled = graphagg_value == "false"
     if (
         args.posterior_mode in {"cost", "reference"}
         and args.confounding in SR_CONFOUNDINGS
-        and args.sr_refinement_preset != "confidence_anchor"
-        and not graphagg_enabled
+        and (args.sr_refinement_preset == "none" or graphagg_disabled)
     ):
         raise ValueError(
-            "posterior-mode=cost/reference on SR benchmark routes requires "
-            "--sr-refinement-preset confidence_anchor or --set sc.sr_graph_agg_enabled=true"
+            "posterior-mode=cost/reference on SR benchmark routes requires graph aggregation; "
+            "use the profile default, --sr-refinement-preset confidence_anchor, "
+            "or --set sc.sr_graph_agg_enabled=true"
         )
 
     return [f"{key}={value}" for key, value in high_level.items()] + list(
@@ -497,7 +499,7 @@ def main(args: argparse.Namespace) -> None:
         "output_task": args.dataset_task or args.confounding,
         "seed": args.seed,
         "seed_scope": seed_scope,
-        "posterior_mode": args.posterior_mode or "off",
+        "posterior_mode": args.posterior_mode,
         "posterior_strict": bool(args.posterior_strict),
         "sr_refinement_preset": args.sr_refinement_preset,
         "set_overrides": cli_set_overrides,
