@@ -38,6 +38,7 @@ dependencies = [
   "numpy>=1.22",
   "pandas>=1.5",
   "POT==0.9.5",
+  "PyYAML>=6.0",
   "scanpy>=1.9",
   "statsmodels>=0.14.1",
   "scikit-image>=0.20",

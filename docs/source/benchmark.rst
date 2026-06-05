@@ -8,6 +8,15 @@ For compatibility with earlier notebooks, each run also writes
 paper-facing metrics are PCC, SSIM, and MSE; NRMSE is retained in the CSV for
 compatibility with earlier reports.
 
+Biology-facing guardrail metrics are available as a post-reconstruction
+evaluation layer rather than a required reconstruction stage. After any raw or
+reconstructed ``.h5ad`` has been produced, run
+``scripts/compute_biological_metrics.py`` to compute conditional Moran's I
+metrics (``MISC`` within same cell types and ``MIDC`` across different cell
+types), local label entropy for over-smoothing diagnostics, ASW for identity
+separability, optional ARI/NMI when reference and predicted labels are both
+available, and optional TMP/MER marker specificity scores.
+
 Use benchmark mode when you want to evaluate reconstruction behavior under a
 controlled confounding factor. Use :doc:`case` instead when you want to run
 REVISE on real application data without ground-truth SVCs.
@@ -77,6 +86,25 @@ Run one confounding-factor family:
      --sample-name P2CRC/cut_part1 \
      --dataset-task segmentation \
      --output-root output/benchmark
+
+Compute biology-facing metrics for a produced H5AD:
+
+.. code-block:: bash
+
+   python scripts/compute_biological_metrics.py \
+     --input-h5ad output/benchmark/P2CRC/cut_part1/sp_SVC.h5ad \
+     --output-dir output/benchmark/P2CRC/cut_part1/biological_metrics \
+     --label-col Level1 \
+     --true-label-col true_cell_type \
+     --pred-label-col predicted_cell_type \
+     --marker-yaml /path/to/markers.yaml
+
+The script writes ``conditional_moran.csv``,
+``conditional_moran_summary.csv``, ``local_label_entropy.csv``,
+``local_label_entropy_summary.csv``, and ``identity_metrics.csv``. The identity
+file always contains ASW and also contains ARI/NMI when ``--true-label-col`` and
+``--pred-label-col`` are supplied. When marker genes are supplied, the script
+also writes ``tmp_mer.csv`` plus ``tmp_mer_macro.csv``.
 
 ``--seed-scope`` controls reproducibility granularity. The default
 ``process`` seeds once for the full script to preserve wrapper parity, while
