@@ -1,13 +1,22 @@
 # REVISE
 
+<p align="center">
+  <img src="./logo/REVISE.png" alt="REVISE logo" height="240" />
+  <img src="./logo/Sim2Real-ST.png" alt="Sim2Real-ST logo" height="240" />
+  <img src="./logo/SVC.png" alt="SVC logo" height="240" />
+</p>
+
 [![PyPI](https://img.shields.io/pypi/v/revise-svc.svg)](https://pypi.org/project/revise-svc/)
 [![Documentation Status](https://readthedocs.org/projects/revise-svc/badge/?version=latest)](https://revise-svc.readthedocs.io/en/latest/?badge=latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 REVISE (REconstruction via Vision-integrated Spatial Estimation) reconstructs
 **Spatially-inferred Virtual Cells (SVCs)** from spatial transcriptomics data
-by integrating ST measurements, histological images, and matched single-cell
-RNA-seq references.
+by integrating ST measurements, spatial or morphology-derived priors such as
+segmentation mappings when available, and matched single-cell RNA-seq
+references. The current public input layer consumes AnnData/H5AD by default
+and optional SpatialData Zarr for ST tables; it does not require raw histology
+image files.
 
 The current codebase is organized around one configuration-driven engine,
 `REVISEPipeline`, and two user-facing modes:
@@ -31,11 +40,19 @@ transcriptomics platform types:
 - Spatially homogeneous factors: spot size, batch effect, gene panel
   limitation, and gene dropout.
 
+![Spatial transcriptomics limitations](png/ST_limitations.png)
+
+<p align="center">Confounding factors that limit current spatial transcriptomics technologies</p>
+
 REVISE reconstructs two complementary SVC types:
 
 - `sp-SVC`: spatial refinement for hST platforms such as Visium HD.
 - `sc-SVC`: molecular completion and cell-state refinement for iST/sST
   platforms such as Xenium and Visium.
+
+![REVISE overview](png/REVISE_overview.png)
+
+<p align="center">Overview of the REVISE framework</p>
 
 ## Architecture
 
@@ -50,6 +67,10 @@ Modern runs flow through:
 global anchoring, local unit preparation, graph construction, OT problem
 construction, OT solving, expression update, SVC finalization, and optional
 benchmark evaluation.
+
+![REVISE workflow](png/revise-svc.png)
+
+<p align="center">Configuration-driven REVISE workflow</p>
 
 Compatibility runner classes are kept under `revise/backend/runners/` for
 notebook compatibility and parity checks. New code should prefer
@@ -67,6 +88,12 @@ Optional annotation support:
 
 ```bash
 pip install "revise-svc[annotation]"
+```
+
+Optional SpatialData input support:
+
+```bash
+pip install "revise-svc[spatialdata]"
 ```
 
 Development install:
@@ -118,6 +145,10 @@ bash benchmark_main.sh
 Application scripts default to `output/` subdirectories so notebook analysis can
 load the reconstructed SVC files directly.
 
+![SVC applications](png/SVC_applications.png)
+
+<p align="center">Biological insights enabled by SVC reconstruction</p>
+
 For hST / Visium HD style sp-SVC reconstruction:
 
 ```bash
@@ -154,9 +185,12 @@ output/sc_SVC_case/<sample_name>_<data_type>/<select_ct>/sc_SVC_spatial.h5ad
 
 ### Minimal Input Format
 
-For the simplest use, prepare only two `.h5ad` files. Both files should use
-raw or count-like expression in `X`; REVISE will do the route-specific
-normalization internally.
+For the default path, prepare two `.h5ad` files. Both files should use raw or
+count-like expression in `X`; REVISE will do the route-specific normalization
+internally. REVISE also supports optional SpatialData Zarr input for the ST
+file; the selected SpatialData table is normalized into the same AnnData
+contract before reconstruction. The single-cell reference and benchmark ground
+truth inputs remain AnnData/H5AD inputs.
 
 | File | Required fields | Meaning |
 | --- | --- | --- |
@@ -230,12 +264,31 @@ assert "Level1" in sc_ref_adata.obs
 assert len(st_adata.var_names.intersection(sc_ref_adata.var_names)) > 0
 ```
 
+SpatialData ST input is enabled through config overrides:
+
+```bash
+python application_sp_SVC_recon.py \
+  --data-root raw_data/Real_application \
+  --sample-name P1CRC \
+  --st-file HD.h5ad \
+  --sc-ref-file adata_sc_all_reanno.h5ad \
+  --set io.input_format=spatialdata \
+  --set io.spatialdata_path=/path/to/sample.zarr \
+  --set io.spatialdata_table=table
+```
+
+Only SpatialData Zarr stores are supported in the current service layer. If
+`io.input_format=auto`, `.zarr` ST paths are treated as SpatialData stores.
+Use `io.spatialdata_table` when a store contains multiple tables, and
+`io.spatialdata_spatial_element` when coordinates must be inferred from linked
+spatial elements.
+
 ### Python API
 
 ```python
 from revise.framework import REVISEPipeline
 
-pipeline = REVISEPipeline(config_path="revise/revise.yaml")
+pipeline = REVISEPipeline()
 svc = pipeline.run(
     profile="application_sc",
     runtime_overrides={"platform": "iST", "confounding": "segmentation"},
@@ -248,6 +301,26 @@ svc = pipeline.run(
         "patient_key": "Patient",
     },
     set_overrides=["sc.select_ct=T"],
+)
+```
+
+SpatialData can also be selected through the Python API:
+
+```python
+svc = pipeline.run(
+    profile="application_sp",
+    io_overrides={
+        "data_root": "raw_data/Real_application",
+        "output_root": "output/sp_SVC_case",
+        "sample_name": "P1CRC",
+        "st_file": "HD.h5ad",
+        "sc_ref_file": "adata_sc_all_reanno.h5ad",
+    },
+    set_overrides=[
+        "io.input_format=spatialdata",
+        "io.spatialdata_path=/path/to/sample.zarr",
+        "io.spatialdata_table=table",
+    ],
 )
 ```
 
