@@ -64,6 +64,7 @@ class ApplicationSpConf(BaseConf):
     rec_pot_reg: float = 0.05
     rec_pot_reg_m: float = 1.0
     rec_pot_reg_type: str = "kl"
+    rec_ot_method: str = "pot"
     rec_alpha = 0.5
 
     @property
@@ -151,6 +152,7 @@ class ApplicationScSrConf(BaseConf):
     rec_pot_reg = 0.05
     rec_pot_reg_m = 1.0
     rec_pot_reg_type = "kl"
+    rec_ot_method: str = "pot"
     rec_alpha = 1.0
     rec_match_spot_sum = False
 

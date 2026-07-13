@@ -2,7 +2,6 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
-import ot
 import scanpy as sc
 from scipy import sparse
 from tqdm import tqdm
@@ -19,6 +18,7 @@ from revise.backend.ops.posterior_conditioning import (
     posterior_conditioning_strict,
     reference_measure_from_marginals,
 )
+from revise.backend.ops.local_ot import solve_local_ot
 from revise.backend.ops.shaver import trim_sp_adata
 from revise.backend.ops.topology import get_adjacency_graph
 
@@ -151,7 +151,10 @@ class SpSVC(ApplicationSVC):
             svc_recon_adata_cell_type = svc_recon_adata[svc_recon_adata.obs[self.config.cell_type_col] == cell_type]
             raw_st_adata_cell_type = svc_recon_adata_cell_type.copy()
             self.logger.info(f"begin OT smoothing for cell type: {cell_type}, adata shape: {svc_recon_adata_cell_type.shape}")
-            if svc_recon_adata_cell_type.shape[0] < 50:
+            # The graph path uses ARPACK PCA with up to 50 components, which
+            # requires n_components < n_samples. Keep exactly-50 groups on the
+            # established no-smoothing fallback instead of failing in PCA.
+            if svc_recon_adata_cell_type.shape[0] <= 50:
                 self.logger.info(f"cell type: {cell_type}, has too few spots, skip OT smoothing")
                 cell_type_adata_list.append(svc_recon_adata_cell_type)
             else:
@@ -227,19 +230,20 @@ class SpSVC(ApplicationSVC):
                     cost_max = float(np.nanmax(cost_matrix)) if cost_matrix.size else 1.0
                     if not np.isfinite(cost_max) or cost_max <= 0:
                         cost_max = 1.0
-                sinkhorn_kwargs = {}
+                reference_measure = None
                 if posterior_affinity is not None and posterior_conditioning_enabled(self.config, "reference"):
-                    sinkhorn_kwargs["c"] = reference_measure_from_marginals(nu, mu, posterior_affinity.T)
-                T_transform = ot.unbalanced.sinkhorn_unbalanced(
+                    reference_measure = reference_measure_from_marginals(nu, mu, posterior_affinity.T)
+                T_transform = solve_local_ot(
                     nu,
                     mu,
                     cost_matrix.T / cost_max,
-                    reg=self.config.rec_pot_reg,
-                    reg_m=self.config.rec_pot_reg_m,
-                    reg_type=self.config.rec_pot_reg_type,
-                    verbose=True,
-                    numItermax=5000,
-                    **sinkhorn_kwargs,
+                    method=self.config.rec_ot_method,
+                    pot_reg=self.config.rec_pot_reg,
+                    pot_reg_m=self.config.rec_pot_reg_m,
+                    pot_reg_type=self.config.rec_pot_reg_type,
+                    pot_verbose=True,
+                    pot_num_iter_max=5000,
+                    reference_measure=reference_measure,
                 )
 
                 # Ensure expressions are unchanged before aggregation

@@ -31,6 +31,7 @@ DEFAULT_SECTION_KEYS = {
     "sc",
     "impute",
     "posterior_conditioning",
+    "local_ot",
 }
 RUNTIME_KEYS = {
     "seed",
@@ -116,6 +117,7 @@ POSTERIOR_CONDITIONING_KEYS = {
     "cost_strength",
     "strict",
 }
+LOCAL_OT_KEYS = {"method"}
 ROUTE_LEAF_KEYS = {"mode", "task", "svc_kind", "strategy", "platform_adapter", "cf_strategy", "ot_solver"}
 LOCKED_PARAMS_KEYS = {"expose_in_cli", "keys"}
 
@@ -185,6 +187,8 @@ def _validate_sections(section_map: Dict[str, Any], ctx: str) -> None:
                 POSTERIOR_CONDITIONING_KEYS,
                 f"{ctx}.posterior_conditioning",
             )
+        elif section == "local_ot":
+            _reject_unknown_keys(value_map, LOCAL_OT_KEYS, f"{ctx}.local_ot")
 
 
 def _validate_router(router: Dict[str, Any]) -> None:

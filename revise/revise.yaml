@@ -40,6 +40,9 @@ defaults:
   annotate:
     mode: pot
 
+  local_ot:
+    method: pot
+
   preprocess:
     st_min_counts: 20
     st_min_cells: 30
