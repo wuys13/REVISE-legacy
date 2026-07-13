@@ -454,6 +454,7 @@ class SpSvcApplicationStrategy(RunnerBackedStrategy):
             rec_pot_reg=float(_cfg_get(cfg, "ot", "local", "reg", default=0.05)),
             rec_pot_reg_m=float(_cfg_get(cfg, "ot", "local", "reg_m", default=1.0)),
             rec_pot_reg_type=str(_cfg_get(cfg, "ot", "local", "reg_type", default="kl")),
+            rec_ot_method=str(_cfg_get(cfg, "local_ot", "method", default="pot")),
         )
         _attach_posterior_conditioning_conf(conf, cfg)
 
@@ -767,6 +768,7 @@ class ScSvcSrApplicationStrategy(RunnerBackedStrategy):
         conf.rec_pot_reg = float(_cfg_get(cfg, "ot", "local", "reg", default=0.05))
         conf.rec_pot_reg_m = float(_cfg_get(cfg, "ot", "local", "reg_m", default=1.0))
         conf.rec_pot_reg_type = str(_cfg_get(cfg, "ot", "local", "reg_type", default="kl"))
+        conf.rec_ot_method = str(_cfg_get(cfg, "local_ot", "method", default="pot"))
         conf.rec_match_spot_sum = bool(_cfg_get(cfg, "sc", "match_spot_sum", default=False))
         conf.svc_completeness = bool(_cfg_get(cfg, "sc", "svc_completeness", default=True))
         _attach_posterior_conditioning_conf(conf, cfg)

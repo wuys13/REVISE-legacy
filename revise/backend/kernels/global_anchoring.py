@@ -98,8 +98,6 @@ class GlobalAnchoringKernel(BaseKernel):
                 sc_ref_adata,
                 self.cell_type_col,
                 result_key=self.cell_type_col,
-                multi_center=1,
-                lamb=1e-3,
             )
             st_adata.obsm = st_adata_raw.obsm.copy()
             cell_type_ot = st_adata_raw.obsm.get("PD_of_ST_unit")

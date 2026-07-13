@@ -1,5 +1,4 @@
 import numpy as np
-import ot
 import scanpy as sc
 
 from revise.backend.runners.application_svc import ApplicationSVC
@@ -7,6 +6,7 @@ from revise.backend.kernels import GraphAggregateKernel as GraphAggregate
 from revise.backend.kernels import SpotSrKernel as SpotSr
 from revise.backend.ops.meta import construct_sc_ref
 from revise.backend.ops.meta import get_sc_obs
+from revise.backend.ops.local_ot import solve_local_ot
 from revise.backend.ops.topology import get_adjacency_graph
 
 
@@ -160,15 +160,16 @@ class ScSVCSr(ApplicationSVC):
                     cm_max = float(cost_matrix.max())
                     if cm_max <= 0:
                         cm_max = 1.0
-                    T_transform = ot.unbalanced.sinkhorn_unbalanced(
+                    T_transform = solve_local_ot(
                         nu,
                         mu,
                         cost_matrix.T / cm_max,
-                        reg=self.config.rec_pot_reg,
-                        reg_m=self.config.rec_pot_reg_m,
-                        reg_type=self.config.rec_pot_reg_type,
-                        verbose=False,
-                        numItermax=5000
+                        method=self.config.rec_ot_method,
+                        pot_reg=self.config.rec_pot_reg,
+                        pot_reg_m=self.config.rec_pot_reg_m,
+                        pot_reg_type=self.config.rec_pot_reg_type,
+                        pot_verbose=False,
+                        pot_num_iter_max=5000,
                     )
                     adata_cell = self.graph_aggregate.run(
                         adata=adata_cell,
