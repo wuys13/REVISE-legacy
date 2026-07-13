@@ -48,9 +48,9 @@ Useful development checks in a maintainer checkout:
 
 .. code-block:: bash
 
+   python -m compileall -q benchmark_main.py revise
    ruff check revise/
-   black revise/
-   python tools/local_validation/validate_refactor.py
+   black --check revise/
 
 After installation, run one of the commands in :doc:`quickstart` to validate
 that your data layout and route selection are correct.

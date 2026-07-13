@@ -141,19 +141,16 @@ dry runs, and programmatic workflows.
        set_overrides=["sc.select_ct=T"],
    )
 
-Validate a Development Checkout
--------------------------------
+Validate a Source Checkout
+--------------------------
 
-Run the smallest structural check first, then choose the benchmark or
-regression command that matches the files you changed. These local validator
-scripts are maintainer-only files and are not shipped as part of the
-``revise`` package.
+Run lightweight source and documentation checks before starting a data-backed
+benchmark or application run.
 
 .. code-block:: bash
 
-   python tools/local_validation/validate_refactor.py
-   python tools/local_validation/validate_all_benchmarks.py --sample-size 800
-   python tools/local_validation/validate_full_regression.py --output-root results_unified/full_regression_latest
+   python -m compileall -q benchmark_main.py revise
+   ruff check revise/
    cd docs && make html
 
 Next Steps

@@ -8,6 +8,11 @@ raw_data/*.zip
 AGENTS.md
 CLAUDE.md
 
+# Local-only reviewer/development material
+SMI/
+tests/
+tools/local_validation/
+
 plot/
 results/
 results_unified/

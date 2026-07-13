@@ -331,7 +331,6 @@ svc = pipeline.run(
 | Benchmark | `reproduce/benchmark/seg_benchmark.ipynb`, `spot_benchmark.ipynb`, `batch_benchmark.ipynb`, `imputation_benchmark.ipynb` | Inspect Sim2Real-ST benchmark outputs and PCC/SSIM/MSE trends |
 | Application reconstruction | `reproduce/case/*_recon.ipynb`, `reproduce/case/sp_SVC_case.ipynb` | Rebuild paper application cases from raw inputs |
 | Application analysis | `reproduce/case/*_analysis.ipynb`, `application_sc_SVC_analysis_case.ipynb` | Analyze SVC outputs, cell states, pathways, spatial patterns, and downstream figures |
-| SMI case | `SMI/CosMx-SMI-REVISE_spSVC.ipynb` | CosMx SMI sp-SVC application example |
 
 ReadTheDocs links the maintained benchmark and case notebooks through
 `docs/benchmark/` and `docs/case/`.
