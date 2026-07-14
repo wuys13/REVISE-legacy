@@ -1,5 +1,27 @@
 #!/usr/bin/env python3
-"""Unified package-backed entry point for hST, iST, and sST reconstruction."""
+"""REVISE 统一重建脚本。
+
+本脚本通过 ``revise-svc`` 提供的 :class:`REVISEPipeline`，使用同一套命令行
+接口处理三类空间转录组输入：
+
+* hST（高分辨率 ST）：执行 sp-SVC 重建，输出 ``hST-SVC.h5ad``；
+* iST（成像型 ST）：执行 sc-SVC 重建，并将空间结果与表达结果合并为单个
+  ``iST-SVC.h5ad``；
+* sST（spot-based ST）：执行超分辨率 sc-SVC 重建，输出 ``sST-SVC.h5ad``。
+
+``--ot-method`` 同时控制全局注释和局部重建所使用的 OT 实现，可选 ``pot``
+或 ``tacco``。POT 是默认模式；TACCO 直接使用其默认参数。
+
+iST 的内部流程会生成空间和表达两个 AnnData。最终文件严格遵循以下规则：
+
+1. 行数、``obs``、``obsm`` 和 ``obsp`` 来自空间结果；
+2. 基因、``var``、``varm`` 和 ``varp`` 来自表达结果；
+3. 两侧 ``SVC_cluster`` 集合必须完全一致，否则立即报错；
+4. 表达映射可使用同 cluster 均值（默认）或带随机种子的随机单细胞表达。
+
+最终文件写入 ``<output-root>/<sample-name>/<platform>-SVC.h5ad``。Pipeline
+自身的中间 H5AD 持久化会被关闭，但运行日志和 provenance 仍由 REVISE 保存。
+"""
 
 from __future__ import annotations
 
@@ -18,11 +40,15 @@ from anndata import AnnData
 from scipy import sparse
 
 
+# 每个平台对应：配置 profile、confounding route、Pipeline 主要输出 artifact。
+# iST 的第三项为 None，因为它需要同时读取 spatial/expr 两个 artifact 并合并。
 ROUTES = {
     "hST": ("application_sp", "bin2cell", "sp_svc"),
     "iST": ("application_sc", "segmentation", None),
     "sST": ("application_sc_sst", "spot_size", "sc_svc_dec"),
 }
+# 这些配置由高层 CLI 参数统一管理。用户不能再通过 --set 覆盖它们，避免
+# 命令行显示使用 POT、实际配置却被改成 TACCO 一类的歧义。
 MANAGED_SET_KEYS = {
     "annotate.mode",
     "local_ot.method",
@@ -37,10 +63,12 @@ IST_MANAGED_SET_KEYS = {
 
 
 def _copy_value(value):
+    """复制 AnnData 轴元数据，避免输出与 Pipeline 内部对象共享可变状态。"""
     return value.copy() if hasattr(value, "copy") else copy.deepcopy(value)
 
 
 def _cluster_labels(adata: AnnData, cluster_col: str, source: str) -> np.ndarray:
+    """读取 cluster 标签，并在进入映射前拒绝缺失列或空标签。"""
     if cluster_col not in adata.obs:
         raise KeyError(f"{source} is missing required obs column {cluster_col!r}")
     labels = adata.obs[cluster_col]
@@ -55,10 +83,12 @@ def _cluster_key(label) -> tuple[type, object]:
 
 
 def _cluster_keys(labels: np.ndarray) -> list[tuple[type, object]]:
+    """将标签转换为同时包含类型和值的比较键。"""
     return [_cluster_key(label) for label in labels]
 
 
 def _matching_indices(keys: list[tuple[type, object]], cluster) -> np.ndarray:
+    """返回指定 typed cluster 在表达矩阵中的全部行号。"""
     return np.fromiter(
         (index for index, key in enumerate(keys) if key == cluster),
         dtype=np.int64,
@@ -69,6 +99,7 @@ def _cluster_set_mismatch_message(
     spatial_labels: np.ndarray,
     expr_labels: np.ndarray,
 ) -> str | None:
+    """比较空间侧和表达侧的完整 cluster 集合并生成可诊断错误信息。"""
     spatial_set = set(_cluster_keys(spatial_labels))
     expr_set = set(_cluster_keys(expr_labels))
     if spatial_set == expr_set:
@@ -84,8 +115,10 @@ def _cluster_set_mismatch_message(
 
 
 def _mean_rows_by_cluster(matrix, labels, clusters):
+    """按 cluster 计算表达均值，同时保留稀疏矩阵表示。"""
     rows = []
     if sparse.issparse(matrix):
+        # 对稀疏输入逐 cluster 求和，避免先把全部 single-cell 表达转成稠密矩阵。
         matrix = matrix.tocsr()
         for cluster in clusters:
             mask = _matching_indices(labels, cluster)
@@ -106,7 +139,29 @@ def merge_ist_svc(
     seed: int = 42,
     cluster_col: str = "SVC_cluster",
 ) -> AnnData:
-    """Map expression rows onto spatial rows using an exact cluster contract."""
+    """将 iST 表达结果映射到空间行，生成唯一的最终 AnnData。
+
+    Parameters
+    ----------
+    spatial_adata
+        决定最终细胞行、空间坐标和细胞级元数据的 sc-SVC spatial 结果。
+    expr_adata
+        提供完整基因表达、基因注释及 cluster 候选细胞的 sc-SVC expr 结果。
+    mode
+        ``mean`` 为每个空间细胞赋予同 cluster 的平均表达；``random`` 为每个
+        空间细胞独立抽取一个同 cluster 的表达行。
+    seed
+        ``random`` 模式使用的 NumPy 随机种子，保证结果可复现。
+    cluster_col
+        两个输入中用于建立映射的 ``obs`` 列，默认 ``SVC_cluster``。
+
+    Returns
+    -------
+    AnnData
+        行轴来自 spatial、列轴来自 expr 的合并结果。
+    """
+    # 先检查模式和基因轴。重复 gene name 会导致 AnnData 列语义不唯一，不能
+    # 等到写文件时再静默接受。
     if mode not in {"mean", "random"}:
         raise ValueError("iST mapping mode must be one of ['mean', 'random']")
     if not expr_adata.var_names.is_unique:
@@ -116,6 +171,8 @@ def merge_ist_svc(
             f"{duplicates[:10].tolist()}"
         )
 
+    # cluster 不仅要求显示值一致，也要求类型一致。例如整数 1 不等于字符串
+    # "1"，从而避免不同数据源编码错误被静默合并。
     spatial_labels = _cluster_labels(spatial_adata, cluster_col, "spatial SVC")
     expr_labels = _cluster_labels(expr_adata, cluster_col, "expression SVC")
     mismatch = _cluster_set_mismatch_message(spatial_labels, expr_labels)
@@ -128,10 +185,14 @@ def merge_ist_svc(
         set(expr_keys), key=lambda item: (item[0].__name__, repr(item[1]))
     )
     if mode == "mean":
+        # 先生成 cluster × gene 均值矩阵，再按照每个空间行的 cluster 展开。
+        # 这样最终行数严格等于 spatial_adata.n_obs。
         cluster_means = _mean_rows_by_cluster(expr_adata.X, expr_keys, clusters)
         cluster_index = {cluster: index for index, cluster in enumerate(clusters)}
         X = cluster_means[[cluster_index[key] for key in spatial_keys]]
     else:
+        # 每个空间行独立抽取一个同 cluster 表达行；default_rng 避免修改全局
+        # NumPy RNG 状态，并使相同 seed 下的映射可复现。
         rng = np.random.default_rng(seed)
         candidates = {
             cluster: _matching_indices(expr_keys, cluster) for cluster in clusters
@@ -143,10 +204,13 @@ def merge_ist_svc(
         )
         X = expr_adata.X[selected].copy()
 
+    # H5AD 可以写入 NaN/Inf，但下游分析会产生隐蔽错误，因此在组装前明确拒绝。
     values = X.data if sparse.issparse(X) else np.asarray(X)
     if not np.all(np.isfinite(values)):
         raise ValueError("mapped iST expression contains non-finite values")
 
+    # X 的行来自 cluster 映射，obs/空间图来自 spatial，var/基因图来自 expr。
+    # 不复制 spatial.X 或 expr.obs，因为它们分别不属于最终结果对应的轴语义。
     merged = AnnData(
         X=X,
         obs=spatial_adata.obs.copy(),
@@ -164,6 +228,7 @@ def merge_ist_svc(
     for key, value in expr_adata.varp.items():
         merged.varp[key] = _copy_value(value)
 
+    # 写入足够的映射 provenance，便于结果文件脱离运行目录后仍可追溯。
     merged.uns["revise_reconstruction"] = {
         "platform": "iST",
         "mapping_mode": mode,
@@ -178,6 +243,7 @@ def merge_ist_svc(
 
 
 def _override_keys(overrides: Iterable[str]) -> set[str]:
+    """从重复的 ``--set KEY=VALUE`` 参数中提取 dotted config key。"""
     return {
         item.split("=", 1)[0].strip()
         for item in overrides
@@ -186,6 +252,7 @@ def _override_keys(overrides: Iterable[str]) -> set[str]:
 
 
 def _build_set_overrides(args: argparse.Namespace) -> list[str]:
+    """构造 Pipeline 配置覆盖，并阻止高层参数与 --set 相互冲突。"""
     managed = set(MANAGED_SET_KEYS)
     values = [
         f"annotate.mode={args.ot_method}",
@@ -193,6 +260,7 @@ def _build_set_overrides(args: argparse.Namespace) -> list[str]:
         "io.save_outputs=false",
     ]
     if args.platform == "iST":
+        # iST 默认重建全部 cell type，同时把用户指定的列名传给 package。
         managed.update(IST_MANAGED_SET_KEYS)
         values.extend(
             [
@@ -202,6 +270,8 @@ def _build_set_overrides(args: argparse.Namespace) -> list[str]:
             ]
         )
     user_keys = _override_keys(args.set_overrides)
+    # 同时检查完全相同、父级和子级 key。例如 local_ot={...} 也会覆盖
+    # local_ot.method，因此必须和直接写 local_ot.method 一样被拒绝。
     conflicts = sorted(
         user_key
         for user_key in user_keys
@@ -221,8 +291,12 @@ def _build_set_overrides(args: argparse.Namespace) -> list[str]:
 
 
 def reconstruct(args: argparse.Namespace) -> tuple[AnnData, Path, dict]:
+    """运行选定平台的 REVISE Pipeline，整理并写出唯一的最终 H5AD。"""
+    # ROUTES 是本脚本唯一的平台分派表，避免在后续流程重复判断 profile/route。
     profile, confounding, output_key = ROUTES[args.platform]
     pipeline = REVISEPipeline(config_path=args.config)
+    # 配置解析顺序仍由 package 负责：defaults -> profile -> runtime/io -> --set。
+    # save_outputs=false 只关闭中间 H5AD；本函数会在末尾自行写出规范文件名。
     svc = pipeline.run(
         profile=profile,
         runtime_overrides={
@@ -241,9 +315,11 @@ def reconstruct(args: argparse.Namespace) -> tuple[AnnData, Path, dict]:
         },
         set_overrides=_build_set_overrides(args),
     )
+    # 所有平台都从 SVC 标准载体的 artifacts 取结果，不依赖 run_dir 中的临时文件。
     outputs = dict(svc.artifacts.get("outputs", {}))
 
     if args.platform == "iST":
+        # iST 必须同时有空间与表达结果；缺少任一项时不能生成语义完整的文件。
         required = {"sc_svc_spatial", "sc_svc_expr"}
         missing = sorted(required - outputs.keys())
         if missing:
@@ -258,6 +334,7 @@ def reconstruct(args: argparse.Namespace) -> tuple[AnnData, Path, dict]:
             seed=args.seed,
         )
     else:
+        # hST/sST 已由对应 strategy 生成单一主要 AnnData，只需校验并复制。
         if output_key not in outputs:
             raise RuntimeError(
                 f"{args.platform} pipeline did not return required output {output_key!r}; "
@@ -270,6 +347,7 @@ def reconstruct(args: argparse.Namespace) -> tuple[AnnData, Path, dict]:
             "seed": int(args.seed),
         }
 
+    # 三个平台统一补充运行模式和 package run_dir，方便从结果反查完整日志。
     provenance = result.uns.setdefault("revise_reconstruction", {})
     provenance.update(
         {
@@ -278,6 +356,7 @@ def reconstruct(args: argparse.Namespace) -> tuple[AnnData, Path, dict]:
             "run_dir": svc.provenance.get("run_dir"),
         }
     )
+    # 对外只发布一个规范文件；平台名保留大小写以匹配论文和应用脚本命名。
     output_dir = Path(args.output_root) / args.sample_name
     output_dir.mkdir(parents=True, exist_ok=True)
     output_path = output_dir / f"{args.platform}-SVC.h5ad"
@@ -286,6 +365,7 @@ def reconstruct(args: argparse.Namespace) -> tuple[AnnData, Path, dict]:
 
 
 def get_args() -> argparse.Namespace:
+    """定义统一 CLI；平台专用参数在不适用的平台上会被安全忽略。"""
     parser = argparse.ArgumentParser(
         description="Reconstruct one hST-, iST-, or sST-SVC through revise-svc"
     )
@@ -315,6 +395,7 @@ def get_args() -> argparse.Namespace:
 
 
 def main() -> None:
+    """CLI 入口：执行重建并向终端打印机器可读的运行摘要。"""
     args = get_args()
     result, output_path, pipeline_summary = reconstruct(args)
     print(
