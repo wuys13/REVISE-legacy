@@ -3,7 +3,6 @@ import os.path
 import shutil
 
 import numpy as np
-import ot
 import pandas as pd
 import scanpy as sc
 from tqdm import tqdm
@@ -12,6 +11,7 @@ from revise.backend.runners.benchmark_svc import BenchmarkSVC
 from revise.backend.kernels import GeneImputeKernel as GeneImpute
 from revise.backend.kernels import GeneUncertaintyKernel as GeneUncertainty
 from revise.backend.ops.distance import bhattacharyya_distance
+from revise.backend.ops.local_ot import solve_local_ot
 from revise.backend.ops.meta import get_subcluster
 from revise.backend.ops.meta import merge_subcluster
 from revise.backend.ops.posterior_conditioning import (
@@ -332,18 +332,23 @@ class ScSVCImpute(BenchmarkSVC):
                     posterior_affinity_matrix,
                 )
 
-            T_matrix = ot.unbalanced.sinkhorn_unbalanced(
+            T_values = solve_local_ot(
                 spot_prior.values,
                 type_prior.values,
                 ot_cost / dist_max,
-                reg=self.config.rec_impute_pot_reg,
-                reg_m=self.config.rec_impute_pot_reg_m,
-                reg_type=self.config.rec_impute_pot_reg_type,
-                verbose=True,
-                numItermax=5000,
-                **sinkhorn_kwargs,
+                method=self.config.rec_ot_method,
+                pot_reg=self.config.rec_impute_pot_reg,
+                pot_reg_m=self.config.rec_impute_pot_reg_m,
+                pot_reg_type=self.config.rec_impute_pot_reg_type,
+                pot_verbose=True,
+                pot_num_iter_max=5000,
+                reference_measure=sinkhorn_kwargs.get("c"),
             )
-            T_matrix = pd.DataFrame(T_matrix, index=spot_prior.index, columns=type_prior.index)
+            T_matrix = pd.DataFrame(
+                T_values,
+                index=spot_prior.index,
+                columns=type_prior.index,
+            )
 
             ct_adata_sc = merge_subcluster(
                 ct_adata_sc,
