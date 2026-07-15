@@ -1,11 +1,12 @@
 import numpy as np
-import ot
 import scanpy as sc
 import scipy
 from tqdm import tqdm
 
 from revise.backend.runners.benchmark_svc import BenchmarkSVC
 from revise.backend.kernels import SegEvaluateKernel as SegEvaluate
+from revise.backend.ops.distance import similarity_to_distance
+from revise.backend.ops.local_ot import solve_local_ot, stabilize_local_ot_support
 from revise.backend.ops.posterior_conditioning import (
     condition_cost_matrix,
     get_posterior_matrix,
@@ -76,24 +77,40 @@ class SpSVC(BenchmarkSVC):
                 cross_adj = adjacent_matrix_all[:n_recon, n_recon:n_recon + n_cand].tocsr()
                 svc_replace_adata.obsm["cross_connectivities"] = cross_adj
 
-                cost_matrix = np.zeros((n_recon, self.config.rec_graph_n_neighbors), dtype=svc_replace_adata.X.dtype)
+                similarity_matrix = np.zeros(
+                    (n_recon, self.config.rec_graph_n_neighbors),
+                    dtype=np.float64,
+                )
                 neighbor_idx_matrix = np.zeros((n_recon, self.config.rec_graph_n_neighbors), dtype=np.int32)
+                valid_neighbor_mask = np.zeros(
+                    (n_recon, self.config.rec_graph_n_neighbors),
+                    dtype=bool,
+                )
 
-                nu_slots = np.zeros(self.config.rec_graph_n_neighbors, dtype=svc_replace_adata.X.dtype)
+                nu_slots = np.zeros(self.config.rec_graph_n_neighbors, dtype=np.float64)
                 cand_X_csr = svc_candidate_adata.X.tocsr()
                 recon_X_csr = svc_replace_adata.X.tocsr()
 
                 for i in tqdm(range(n_recon), desc="TopK expression"):
                     row = cross_adj.getrow(i).toarray().ravel()
-                    if np.count_nonzero(row) == 0:
+                    positive_idx = np.flatnonzero(row > 0)
+                    if positive_idx.size == 0:
                         continue
 
-                    take = min(self.config.rec_graph_n_neighbors, row.size)
-                    idx = np.argpartition(-row, kth=take - 1)[:take]
+                    take = min(self.config.rec_graph_n_neighbors, positive_idx.size)
+                    if positive_idx.size > take:
+                        local_idx = np.argpartition(
+                            -row[positive_idx],
+                            kth=take - 1,
+                        )[:take]
+                        idx = positive_idx[local_idx]
+                    else:
+                        idx = positive_idx
                     idx = idx[np.argsort(-row[idx])]
 
-                    cost_matrix[i, :take] = row[idx].copy()
+                    similarity_matrix[i, :take] = row[idx].copy()
                     neighbor_idx_matrix[i, :take] = idx.astype(np.int32)
+                    valid_neighbor_mask[i, :take] = True
 
                     slot_expr = cand_X_csr[idx].toarray().mean(axis=1).ravel()
                     nu_slots[:take] += slot_expr
@@ -101,8 +118,25 @@ class SpSVC(BenchmarkSVC):
                 mu = np.ravel(recon_X_csr.mean(axis=1))
                 nu = nu_slots
 
-                cost_matrix = np.asarray(cost_matrix, dtype=np.float64)
-                valid_neighbor_mask = cost_matrix > 0
+                source_idx, target_idx, active_support = stabilize_local_ot_support(
+                    nu,
+                    mu,
+                    valid_neighbor_mask.T,
+                )
+                if source_idx.size == 0 or target_idx.size == 0:
+                    self.logger.info(
+                        f"cell type: {cell_type}, skip OT smoothing due to empty active support"
+                    )
+                    svc_replace_adata.layers["ot_smooth"] = svc_replace_adata.X.copy()
+                    cell_type_adata_list.append(svc_replace_adata)
+                    continue
+                stable_support = np.zeros(valid_neighbor_mask.T.shape, dtype=bool)
+                stable_support[np.ix_(source_idx, target_idx)] = active_support
+                valid_neighbor_mask = stable_support.T
+                distance_matrix = similarity_to_distance(
+                    similarity_matrix,
+                    valid_neighbor_mask,
+                )
                 posterior_affinity = None
                 pc_mode = posterior_conditioning_mode(self.config)
                 if pc_mode != "off":
@@ -148,29 +182,32 @@ class SpSVC(BenchmarkSVC):
                             min_affinity=getattr(self.config, "posterior_conditioning_min_affinity", 0.05),
                         )
                         if posterior_conditioning_enabled(self.config, "cost"):
-                            cost_matrix = condition_cost_matrix(
-                                cost_matrix,
+                            distance_matrix = condition_cost_matrix(
+                                distance_matrix,
                                 posterior_affinity,
                                 getattr(self.config, "posterior_conditioning_cost_strength", 0.2),
                             )
 
-                cm_max = float(np.nanmax(cost_matrix)) if cost_matrix.size else 1.0
-                if not np.isfinite(cm_max) or cm_max <= 0:
-                    cm_max = 1.0
-
-                sinkhorn_kwargs = {}
+                distance_matrix[~valid_neighbor_mask] = np.inf
+                reference_measure = None
                 if posterior_affinity is not None and posterior_conditioning_enabled(self.config, "reference"):
-                    sinkhorn_kwargs["c"] = reference_measure_from_marginals(nu, mu, posterior_affinity.T)
-                T_transform = ot.unbalanced.sinkhorn_unbalanced(
+                    reference_measure = reference_measure_from_marginals(
+                        nu,
+                        mu,
+                        posterior_affinity.T,
+                    )
+                T_transform = solve_local_ot(
                     nu,
                     mu,
-                    cost_matrix.T / cm_max,
-                    reg=self.config.rec_pot_reg,
-                    reg_m=self.config.rec_pot_reg_m,
-                    reg_type=self.config.rec_pot_reg_type,
-                    verbose=True,
-                    numItermax=5000,
-                    **sinkhorn_kwargs,
+                    distance_matrix.T,
+                    method=self.config.rec_ot_method,
+                    pot_reg=self.config.rec_pot_reg,
+                    pot_reg_m=self.config.rec_pot_reg_m,
+                    pot_reg_type=self.config.rec_pot_reg_type,
+                    pot_verbose=True,
+                    pot_num_iter_max=5000,
+                    reference_measure=reference_measure,
+                    valid_support_mask=valid_neighbor_mask.T,
                 )
                 alpha = float(self.config.rec_alpha)
                 smoothed = scipy.sparse.lil_matrix(recon_X_csr.shape, dtype=recon_X_csr.dtype)
@@ -185,8 +222,10 @@ class SpSVC(BenchmarkSVC):
                     idx = idx[valid_mask]
                     w = T_transform[valid_mask, i]
                     w_sum = w.sum()
-                    if w_sum > 0:
-                        w = w / w_sum
+                    if w_sum <= 0:
+                        smoothed[i] = recon_X_csr.getrow(i)
+                        continue
+                    w = w / w_sum
 
                     neigh_expr = cand_X_csr[idx]
                     weighted = (neigh_expr.T @ w)

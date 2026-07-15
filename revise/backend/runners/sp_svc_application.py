@@ -9,6 +9,7 @@ from tqdm import tqdm
 from revise.backend.runners.application_svc import ApplicationSVC
 from revise.backend.kernels import GraphAggregateKernel as GraphAggregate
 from revise.analysis.metrics import compute_clustering_metrics
+from revise.backend.ops.distance import similarity_to_distance
 from revise.backend.ops.posterior_conditioning import (
     condition_cost_matrix,
     get_posterior_matrix,
@@ -18,17 +19,22 @@ from revise.backend.ops.posterior_conditioning import (
     posterior_conditioning_strict,
     reference_measure_from_marginals,
 )
-from revise.backend.ops.local_ot import solve_local_ot
+from revise.backend.ops.local_ot import solve_local_ot, stabilize_local_ot_support
 from revise.backend.ops.shaver import trim_sp_adata
 from revise.backend.ops.topology import get_adjacency_graph
 
 
 def _dense_stable_topk(adjacent_matrix, row_index, n_neighbors):
     row = adjacent_matrix[row_index].toarray().ravel()
-    if np.count_nonzero(row) == 0:
+    positive_idx = np.flatnonzero(row > 0)
+    if positive_idx.size == 0:
         return None, None
-    take = min(n_neighbors, row.size)
-    idx = np.argpartition(-row, kth=take - 1)[:n_neighbors]
+    take = min(n_neighbors, positive_idx.size)
+    if positive_idx.size > take:
+        local_idx = np.argpartition(-row[positive_idx], kth=take - 1)[:take]
+        idx = positive_idx[local_idx]
+    else:
+        idx = positive_idx
     idx = idx[np.argsort(-row[idx])]
     return idx.astype(np.int32, copy=False), row[idx].copy()
 
@@ -42,15 +48,15 @@ def _sparse_exact_topk(adjacent_csr, row_index, n_neighbors):
     if row_data.size == 0:
         return None, None, False
 
-    nonzero_mask = row_data != 0
-    if not np.all(nonzero_mask):
-        row_indices = row_indices[nonzero_mask]
-        row_data = row_data[nonzero_mask]
+    positive_mask = row_data > 0
+    if not np.all(positive_mask):
+        row_indices = row_indices[positive_mask]
+        row_data = row_data[positive_mask]
         if row_data.size == 0:
             return None, None, False
 
-    take = min(n_neighbors, adjacent_csr.shape[1])
-    if row_data.size >= take and np.all(row_data > 0):
+    take = min(n_neighbors, row_data.size)
+    if take > 0:
         local_idx = np.argpartition(-row_data, kth=take - 1)[:take]
         selected_data = row_data[local_idx]
         # Tied selected weights can change neighbor order versus the dense
@@ -77,16 +83,17 @@ def _compute_topk_expression(adjacent_matrix, expression_matrix, n_neighbors, dt
     adjacent_csr = adjacent_matrix.tocsr()
     n_obs = adjacent_csr.shape[0]
 
-    cost_matrix = np.zeros((n_obs, n_neighbors), dtype=dtype)
-    neighbor_margin_expr = np.zeros(n_neighbors, dtype=dtype)
+    similarity_matrix = np.zeros((n_obs, n_neighbors), dtype=np.float64)
+    neighbor_margin_expr = np.zeros(n_neighbors, dtype=np.float64)
     neighbor_idx_matrix = np.zeros((n_obs, n_neighbors), dtype=np.int32)
+    valid_neighbor_mask = np.zeros((n_obs, n_neighbors), dtype=bool)
 
     if sparse.issparse(expression_matrix):
         expression_csr = expression_matrix.tocsr()
         row_expr_mean = np.asarray(expression_csr.mean(axis=1)).ravel()
     else:
         row_expr_mean = np.mean(np.asarray(expression_matrix), axis=1)
-    row_expr_mean = row_expr_mean.astype(dtype, copy=False)
+    row_expr_mean = row_expr_mean.astype(np.float64, copy=False)
 
     dense_fallback_rows = 0
     iterator = range(n_obs)
@@ -99,11 +106,19 @@ def _compute_topk_expression(adjacent_matrix, expression_matrix, n_neighbors, dt
         if used_dense_fallback:
             dense_fallback_rows += 1
 
-        neighbor_margin_expr += row_expr_mean[idx]
-        cost_matrix[i] = values.astype(dtype, copy=False)
-        neighbor_idx_matrix[i] = idx
+        take = idx.size
+        neighbor_margin_expr[:take] += row_expr_mean[idx]
+        similarity_matrix[i, :take] = values.astype(np.float64, copy=False)
+        neighbor_idx_matrix[i, :take] = idx
+        valid_neighbor_mask[i, :take] = True
 
-    return cost_matrix, neighbor_margin_expr, neighbor_idx_matrix, dense_fallback_rows
+    return (
+        similarity_matrix,
+        neighbor_margin_expr,
+        neighbor_idx_matrix,
+        valid_neighbor_mask,
+        dense_fallback_rows,
+    )
 
 
 class SpSVC(ApplicationSVC):
@@ -168,7 +183,13 @@ class SpSVC(ApplicationSVC):
                 )
                 svc_recon_adata_cell_type.obsp["joint_connectivities"] = adjacent_matrix
 
-                cost_matrix, neighbor_margin_expr, neighbor_idx_matrix, dense_fallback_rows = _compute_topk_expression(
+                (
+                    similarity_matrix,
+                    neighbor_margin_expr,
+                    neighbor_idx_matrix,
+                    valid_neighbor_mask,
+                    dense_fallback_rows,
+                ) = _compute_topk_expression(
                     adjacent_matrix=adjacent_matrix,
                     expression_matrix=svc_recon_adata_cell_type.X,
                     n_neighbors=self.config.rec_graph_n_neighbors,
@@ -183,16 +204,28 @@ class SpSVC(ApplicationSVC):
 
                 mu = np.ravel(svc_recon_adata_cell_type.X.sum(axis=1))
                 nu = neighbor_margin_expr
-                # np.nan_to_num(cost_matrix, cost_matrix.max())
+
+                source_idx, target_idx, active_support = stabilize_local_ot_support(
+                    nu,
+                    mu,
+                    valid_neighbor_mask.T,
+                )
+                if source_idx.size == 0 or target_idx.size == 0:
+                    self.logger.info(
+                        f"cell type: {cell_type}, skip OT smoothing due to empty active support"
+                    )
+                    cell_type_adata_list.append(svc_recon_adata_cell_type)
+                    continue
+                stable_support = np.zeros(valid_neighbor_mask.T.shape, dtype=bool)
+                stable_support[np.ix_(source_idx, target_idx)] = active_support
+                valid_neighbor_mask = stable_support.T
+                distance_matrix = similarity_to_distance(
+                    similarity_matrix,
+                    valid_neighbor_mask,
+                )
 
                 posterior_affinity = None
                 pc_mode = posterior_conditioning_mode(self.config)
-                cost_matrix = np.asarray(cost_matrix, dtype=np.float64)
-                cost_matrix = 1.0 - cost_matrix
-                if pc_mode == "off":
-                    cost_matrix = 1.0 / cost_matrix
-                else:
-                    cost_matrix = 1.0 / np.maximum(cost_matrix, 1e-12)
                 if pc_mode != "off":
                     posterior_key = getattr(
                         self.config,
@@ -218,25 +251,19 @@ class SpSVC(ApplicationSVC):
                             min_affinity=getattr(self.config, "posterior_conditioning_min_affinity", 0.05),
                         )
                         if posterior_conditioning_enabled(self.config, "cost"):
-                            cost_matrix = condition_cost_matrix(
-                                cost_matrix,
+                            distance_matrix = condition_cost_matrix(
+                                distance_matrix,
                                 posterior_affinity,
                                 getattr(self.config, "posterior_conditioning_cost_strength", 0.2),
                             )
-
-                if pc_mode == "off":
-                    cost_max = cost_matrix.max()
-                else:
-                    cost_max = float(np.nanmax(cost_matrix)) if cost_matrix.size else 1.0
-                    if not np.isfinite(cost_max) or cost_max <= 0:
-                        cost_max = 1.0
+                distance_matrix[~valid_neighbor_mask] = np.inf
                 reference_measure = None
                 if posterior_affinity is not None and posterior_conditioning_enabled(self.config, "reference"):
                     reference_measure = reference_measure_from_marginals(nu, mu, posterior_affinity.T)
                 T_transform = solve_local_ot(
                     nu,
                     mu,
-                    cost_matrix.T / cost_max,
+                    distance_matrix.T,
                     method=self.config.rec_ot_method,
                     pot_reg=self.config.rec_pot_reg,
                     pot_reg_m=self.config.rec_pot_reg_m,
@@ -244,6 +271,7 @@ class SpSVC(ApplicationSVC):
                     pot_verbose=True,
                     pot_num_iter_max=5000,
                     reference_measure=reference_measure,
+                    valid_support_mask=valid_neighbor_mask.T,
                 )
 
                 # Ensure expressions are unchanged before aggregation
@@ -257,7 +285,8 @@ class SpSVC(ApplicationSVC):
                 svc_recon_adata_cell_type = self.graph_aggregate.run(
                     adata=svc_recon_adata_cell_type,
                     neighbor_idx_matrix=neighbor_idx_matrix,
-                    coupling_matrix=T_transform
+                    coupling_matrix=T_transform,
+                    valid_neighbor_mask=valid_neighbor_mask,
                 )
                 cell_type_adata_list.append(svc_recon_adata_cell_type)
         self.svc["sp_svc"] = sc.concat(cell_type_adata_list)

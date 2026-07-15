@@ -4,9 +4,10 @@ import scanpy as sc
 from revise.backend.runners.application_svc import ApplicationSVC
 from revise.backend.kernels import GraphAggregateKernel as GraphAggregate
 from revise.backend.kernels import SpotSrKernel as SpotSr
+from revise.backend.ops.distance import similarity_to_distance
 from revise.backend.ops.meta import construct_sc_ref
 from revise.backend.ops.meta import get_sc_obs
-from revise.backend.ops.local_ot import solve_local_ot
+from revise.backend.ops.local_ot import solve_local_ot, stabilize_local_ot_support
 from revise.backend.ops.topology import get_adjacency_graph
 
 
@@ -129,9 +130,10 @@ class ScSVCSr(ApplicationSVC):
                 if K <= 0:
                     continue
 
-                cost_matrix = np.zeros((n_ct, K), dtype=SVC_X.dtype)
+                similarity_matrix = np.zeros((n_ct, K), dtype=np.float64)
                 neighbor_idx_matrix = np.repeat(np.arange(n_ct, dtype=np.int32)[:, None], K, axis=1)
-                neighbor_margin_expr = np.zeros(K, dtype=SVC_X.dtype)
+                valid_neighbor_mask = np.zeros((n_ct, K), dtype=bool)
+                neighbor_margin_expr = np.zeros(K, dtype=np.float64)
                 cell_gene_mean = np.asarray(adata_cell.X).mean(axis=1)
 
                 for i in range(n_ct):
@@ -140,6 +142,9 @@ class ScSVCSr(ApplicationSVC):
                         continue
                     data = row.data
                     ridx = row.indices
+                    positive = data > 0
+                    data = data[positive]
+                    ridx = ridx[positive]
                     take = min(K, data.size)
                     if take <= 0:
                         continue
@@ -150,31 +155,49 @@ class ScSVCSr(ApplicationSVC):
                         top_idx = np.argsort(-data)
                     sel_idx = ridx[top_idx]
                     sel_data = data[top_idx]
-                    cost_matrix[i, :take] = sel_data
+                    similarity_matrix[i, :take] = sel_data
                     neighbor_idx_matrix[i, :take] = sel_idx.astype(np.int32)
+                    valid_neighbor_mask[i, :take] = True
                     neighbor_margin_expr[:take] += cell_gene_mean[sel_idx]
 
                 mu = np.ravel(np.asarray(adata_cell.X).sum(axis=1))
                 nu = neighbor_margin_expr
                 if np.any(mu) and np.any(nu):
-                    cm_max = float(cost_matrix.max())
-                    if cm_max <= 0:
-                        cm_max = 1.0
+                    source_idx, target_idx, active_support = stabilize_local_ot_support(
+                        nu,
+                        mu,
+                        valid_neighbor_mask.T,
+                    )
+                    if source_idx.size == 0 or target_idx.size == 0:
+                        self.logger.info(
+                            f"cell type: {cell_type}, skip OT smoothing due to empty active support"
+                        )
+                        continue
+                    stable_support = np.zeros(valid_neighbor_mask.T.shape, dtype=bool)
+                    stable_support[np.ix_(source_idx, target_idx)] = active_support
+                    valid_neighbor_mask = stable_support.T
+                    distance_matrix = similarity_to_distance(
+                        similarity_matrix,
+                        valid_neighbor_mask,
+                    )
+                    distance_matrix[~valid_neighbor_mask] = np.inf
                     T_transform = solve_local_ot(
                         nu,
                         mu,
-                        cost_matrix.T / cm_max,
+                        distance_matrix.T,
                         method=self.config.rec_ot_method,
                         pot_reg=self.config.rec_pot_reg,
                         pot_reg_m=self.config.rec_pot_reg_m,
                         pot_reg_type=self.config.rec_pot_reg_type,
                         pot_verbose=False,
                         pot_num_iter_max=5000,
+                        valid_support_mask=valid_neighbor_mask.T,
                     )
                     adata_cell = self.graph_aggregate.run(
                         adata=adata_cell,
                         neighbor_idx_matrix=neighbor_idx_matrix,
-                        coupling_matrix=T_transform
+                        coupling_matrix=T_transform,
+                        valid_neighbor_mask=valid_neighbor_mask,
                     )
                     SVC_X_smoothed[idx] = np.asarray(adata_cell.X)
                 else:

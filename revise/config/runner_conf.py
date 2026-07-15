@@ -207,6 +207,7 @@ class BenchmarkSegConf(BaseConf):
     rec_pot_reg: float = 1.0
     rec_pot_reg_m: float = 0.0
     rec_pot_reg_type: str = "kl"
+    rec_ot_method: str = "pot"
     rec_alpha: float = 1.0
 
     @property
@@ -253,6 +254,7 @@ class BenchmarkSrConf(BaseConf):
     rec_pot_reg: float = 0.05
     rec_pot_reg_m: float = 1.0
     rec_pot_reg_type: str = "kl"
+    rec_ot_method: str = "pot"
     rec_alpha: float = 1.0
     rec_graph_agg_enabled: bool = False
     rec_graph_agg_low_conf_only: bool = False
@@ -321,6 +323,7 @@ class BenchmarkImputeConf(BaseConf):
     rec_impute_pot_reg: float = 5.0
     rec_impute_pot_reg_m: float = 0.0
     rec_impute_pot_reg_type: str = "kl"
+    rec_ot_method: str = "pot"
 
     # reconstruct impute
     rec_merge_subcluster_method: str = "mean"
