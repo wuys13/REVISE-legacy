@@ -8,6 +8,7 @@ from revise.backend.ops.distance import similarity_to_distance
 from revise.backend.ops.meta import construct_sc_ref
 from revise.backend.ops.meta import get_sc_obs
 from revise.backend.ops.local_ot import solve_local_ot, stabilize_local_ot_support
+from revise.backend.ops.posterior_conditioning import posterior_reference_allocation
 from revise.backend.ops.topology import get_adjacency_graph
 
 
@@ -53,8 +54,7 @@ class ScSVCSr(ApplicationSVC):
         overlap_genes = list(self.st_adata.var_names.intersection(self.sc_ref_adata.var_names))
         st_adata_common = self.st_adata[:, overlap_genes]
         sc.pp.normalize_total(st_adata_common, target_sum=1e4)
-        cell_contributions = st_adata_common.obsm["Level1"].values if hasattr(
-            st_adata_common.obsm["Level1"], 'values') else st_adata_common.obsm["Level1"]
+        cell_contributions = st_adata_common.obsm["Level1"].copy()
 
         sc.pp.normalize_total(self.st_adata, target_sum=1e4)
         sc.pp.normalize_total(self.sc_ref_adata, target_sum=1e4)
@@ -66,7 +66,7 @@ class ScSVCSr(ApplicationSVC):
         self.logger.info(f'There are {len(type_list)} cell types: {type_list}')
         sc_ref_all = construct_sc_ref(self.sc_ref_adata, key_type=key_type, type_list=type_list)
         sc_ref_all = sc_ref_all.loc[:, overlap_genes]
-        type_list = sorted(list(sc_ref_all.index))
+        type_list = list(sc_ref_all.index)
         # Normalize separators so category matching is robust to mixed
         # encodings like "Mono/Macro" vs "Mono_Macro".
         norm_type_list = [str(t).replace("/", "_") for t in type_list]
@@ -80,10 +80,14 @@ class ScSVCSr(ApplicationSVC):
         adata_spot = st_adata_common.copy()
         X = adata_spot.X if type(adata_spot.X) is np.ndarray else adata_spot.X.toarray()
 
-        # cell_contributions shape: (13863, 14), sc_ref_all shape: (14, 407), Y shape: (13863, 407, 14)
-        Y = cell_contributions[:, np.newaxis, :] * sc_ref_all.values.T
-        Y = Y / (np.sum(Y, axis=2, keepdims=True) + 1e-10)
-        Y = Y * X[:, :, np.newaxis]
+        # Y shape: (n_spots, n_genes, n_cell_types), with categories aligned
+        # by label inside the shared allocation helper.
+        Y = posterior_reference_allocation(
+            X,
+            cell_contributions,
+            sc_ref_all,
+            beta=1.0,
+        )
 
         spot_indices = np.array([spot_to_idx[spot] for spot in self.svc_obs['spot_name']])
         missing_types = sorted(set(self.svc_obs["cell_type"]) - set(norm_type_to_idx))

@@ -49,6 +49,46 @@ def _label_column_index(columns, label):
     return None
 
 
+def _align_coupling_to_merged_subclusters(
+    coupling,
+    merged_ref,
+    subcluster_key,
+):
+    """Align coupling columns to merged-reference rows by subcluster label."""
+    if not isinstance(coupling, pd.DataFrame):
+        raise ValueError("coupling must be a pandas DataFrame with labeled columns")
+    if subcluster_key not in merged_ref.obs.columns:
+        raise ValueError(
+            f"merged reference is missing obs[{subcluster_key!r}]"
+        )
+
+    coupling_labels = pd.Index(coupling.columns)
+    merged_labels = pd.Index(merged_ref.obs[subcluster_key].to_numpy())
+    for name, labels in (
+        ("coupling columns", coupling_labels),
+        (f"merged obs[{subcluster_key!r}]", merged_labels),
+    ):
+        if bool(pd.isna(labels).any()):
+            raise ValueError(f"{name} contain null subcluster labels")
+        duplicated = labels[labels.duplicated()].tolist()
+        if duplicated:
+            raise ValueError(f"{name} contain duplicate subcluster labels: {duplicated}")
+
+    coupling_set = set(coupling_labels.tolist())
+    merged_set = set(merged_labels.tolist())
+    missing = [label for label in merged_labels if label not in coupling_set]
+    extra = [label for label in coupling_labels if label not in merged_set]
+    if missing or extra:
+        raise ValueError(
+            "coupling and merged subcluster labels differ: "
+            f"missing={missing}, extra={extra}"
+        )
+
+    aligned = coupling.reindex(columns=merged_labels.tolist()).copy()
+    aligned.columns = pd.Index(merged_ref.obs_names)
+    return aligned
+
+
 class ScSVCImpute(BenchmarkSVC):
     """
     Single-cell SVC imputation for benchmark CFs: gene panel/gene dropout.
@@ -354,6 +394,11 @@ class ScSVCImpute(BenchmarkSVC):
                 ct_adata_sc,
                 subcluster=sc_subcluster,
                 mode=self.config.rec_merge_subcluster_method
+            )
+            T_matrix = _align_coupling_to_merged_subclusters(
+                T_matrix,
+                ct_adata_sc,
+                sc_subcluster,
             )
 
             overlap_genes = ct_adata_sp.var_names.intersection(ct_adata_sc.var_names)

@@ -67,7 +67,7 @@ class ScSVCSr(BenchmarkSVC):
         overlap_genes = list(self.st_adata.var_names.intersection(self.sc_ref_adata.var_names))
         st_adata_common = self.st_adata[:, overlap_genes]
         sc.pp.normalize_total(st_adata_common, target_sum=1e4)
-        cell_contributions = st_adata_common.obsm["Level1"].values if hasattr(st_adata_common.obsm["Level1"], 'values') else st_adata_common.obsm["Level1"]
+        cell_contributions = st_adata_common.obsm["Level1"].copy()
 
         sc.pp.normalize_total(self.st_adata, target_sum=1e4)
         sc.pp.normalize_total(self.sc_ref_adata, target_sum=1e4)
@@ -79,7 +79,7 @@ class ScSVCSr(BenchmarkSVC):
         self.logger.info(f'There are {len(type_list)} cell types: {type_list}')
         sc_ref_all = construct_sc_ref(self.sc_ref_adata, key_type=key_type, type_list=type_list)
         sc_ref_all = sc_ref_all.loc[:, overlap_genes]
-        type_list = sorted(list(sc_ref_all.index))
+        type_list = list(sc_ref_all.index)
         # Normalize separators so category matching is robust to mixed
         # encodings like "Mono/Macro" vs "Mono_Macro".
         norm_type_list = [str(t).replace("/", "_") for t in type_list]
@@ -99,7 +99,7 @@ class ScSVCSr(BenchmarkSVC):
         Y = posterior_reference_allocation(
             X,
             cell_contributions,
-            sc_ref_all.values,
+            sc_ref_all,
             beta=allocation_beta,
         )
 
