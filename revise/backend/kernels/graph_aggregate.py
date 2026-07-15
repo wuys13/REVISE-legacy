@@ -16,7 +16,14 @@ class GraphAggregateKernel(BaseKernel):
     def __init__(self, config, logger):
         super().__init__(config, logger)
 
-    def run(self, adata: AnnData, neighbor_idx_matrix, coupling_matrix, alpha_override=None):
+    def run(
+        self,
+        adata: AnnData,
+        neighbor_idx_matrix,
+        coupling_matrix,
+        alpha_override=None,
+        valid_neighbor_mask=None,
+    ):
         """
         Aggregate neighbor expressions using OT coupling weights.
         
@@ -26,6 +33,8 @@ class GraphAggregateKernel(BaseKernel):
                 indices of K nearest neighbors for each spot
             coupling_matrix: Array of shape (K, n_spot) containing
                 optimal transport coupling weights from neighbors to spots
+            valid_neighbor_mask: Optional boolean array of shape (n_spot, K)
+                identifying semantic neighbor edges
                 
         Returns:
             AnnData: Updated AnnData with smoothed expression in adata.X
@@ -38,33 +47,61 @@ class GraphAggregateKernel(BaseKernel):
         """
         raw_X = adata.X.copy()
         n_spot = adata.n_obs
-        K = neighbor_idx_matrix.shape[1]
-        assert coupling_matrix.shape == (K, n_spot), "T_transform should be (K, n_spot)"
+        neighbor_idx = np.asarray(neighbor_idx_matrix)
+        if neighbor_idx.ndim != 2 or neighbor_idx.shape[0] != n_spot:
+            raise ValueError(
+                "neighbor_idx_matrix must have shape (n_obs, K), got "
+                f"{neighbor_idx.shape} for n_obs={n_spot}"
+            )
+        K = neighbor_idx.shape[1]
+
+        coupling = np.asarray(coupling_matrix, dtype=np.float64)
+        if coupling.shape != (K, n_spot):
+            raise ValueError(
+                "coupling_matrix must have shape (K, n_obs), got "
+                f"{coupling.shape}; expected {(K, n_spot)}"
+            )
+        if not np.all(np.isfinite(coupling)):
+            raise ValueError("coupling_matrix must contain only finite values")
+        if np.any(coupling < 0):
+            raise ValueError("coupling_matrix must be non-negative")
+
+        if valid_neighbor_mask is None:
+            valid = np.ones((n_spot, K), dtype=bool)
+        else:
+            valid = np.asarray(valid_neighbor_mask, dtype=bool)
+            if valid.shape != (n_spot, K):
+                raise ValueError(
+                    "valid_neighbor_mask must have shape (n_obs, K), got "
+                    f"{valid.shape}; expected {(n_spot, K)}"
+                )
+
+        coupling_by_obs = coupling.T.copy()
+        invalid_mass = float(np.abs(coupling_by_obs[~valid]).sum())
+        if invalid_mass > 1e-12:
+            raise ValueError(
+                "coupling_matrix has mass on invalid neighbor slots: "
+                f"total absolute mass={invalid_mass:.3e}, tolerance=1e-12"
+            )
+        coupling_by_obs[~valid] = 0.0
 
         # Construct sparse OT weight matrix W (n_spot x n_spot)
-        rows = np.repeat(np.arange(n_spot, dtype=np.int32), K)
-        cols = neighbor_idx_matrix.reshape(-1)
-        data = coupling_matrix.T.reshape(-1).astype(np.float64)
-
-        data = np.nan_to_num(data, nan=0.0, posinf=0.0, neginf=0.0)
-        data[data < 0] = 0.0
+        valid_flat = valid.reshape(-1)
+        rows = np.repeat(np.arange(n_spot, dtype=np.int32), K)[valid_flat]
+        cols = neighbor_idx.reshape(-1)[valid_flat]
+        data = coupling_by_obs.reshape(-1)[valid_flat]
 
         W = sparse.csr_matrix((data, (rows, cols)), shape=(n_spot, n_spot))
 
         # Row normalization (each spot's weights to neighbors sum to 1)
         row_sums = np.asarray(W.sum(axis=1)).ravel()
 
-        # Handle all-zero rows: use uniform distribution as fallback
-        zero_mask = row_sums == 0
-        if np.any(zero_mask):
-            zero_rows = np.where(zero_mask)[0]
-            zr_rows_rep = np.repeat(zero_rows, K)
-            zr_cols = neighbor_idx_matrix[zero_rows].reshape(-1)
-            zr_data = np.full(zr_rows_rep.shape[0], 1.0 / K, dtype=float)
-
-            W_backup = sparse.csr_matrix((zr_data, (zr_rows_rep, zr_cols)),
-                                         shape=(n_spot, n_spot))
-            W = W + W_backup
+        # Preserve expression exactly when a row has no valid coupling.
+        zero_rows = np.flatnonzero(row_sums == 0)
+        if zero_rows.size:
+            W = W.tolil()
+            W[zero_rows, zero_rows] = 1.0
+            W = W.tocsr()
             row_sums = np.asarray(W.sum(axis=1)).ravel()
 
         d_inv = 1.0 / row_sums
