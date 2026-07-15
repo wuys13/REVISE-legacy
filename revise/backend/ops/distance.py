@@ -1,3 +1,5 @@
+from typing import Any
+
 import numba
 import numpy as np
 import pandas as pd
@@ -7,6 +9,35 @@ from scipy.sparse import csc_matrix
 from scipy.sparse import csr_matrix
 from scipy.sparse import issparse
 from sklearn.utils.sparsefuncs import inplace_row_scale
+
+
+def similarity_to_distance(
+    similarity: Any, valid_neighbor_mask: Any
+) -> np.ndarray:
+    """Convert valid graph similarities into minimization costs."""
+    similarity = np.asarray(similarity, dtype=np.float64)
+    valid = np.asarray(valid_neighbor_mask, dtype=bool)
+    if similarity.ndim != 2:
+        raise ValueError(f"similarity must be 2D, got shape={similarity.shape}")
+    if valid.shape != similarity.shape:
+        raise ValueError(
+            f"valid_neighbor_mask shape {valid.shape} "
+            f"!= similarity shape {similarity.shape}"
+        )
+
+    distance = np.full(similarity.shape, np.inf, dtype=np.float64)
+    if not np.any(valid):
+        return distance
+
+    values = similarity[valid]
+    if not np.all(np.isfinite(values)):
+        raise ValueError("valid similarities must be finite")
+    if np.any(values <= 0):
+        raise ValueError("valid similarities must be strictly positive")
+
+    maximum = float(values.max())
+    distance[valid] = np.clip(1.0 - values / maximum, 0.0, 1.0)
+    return distance
 
 
 def bhattacharyya_distance(A, B):
