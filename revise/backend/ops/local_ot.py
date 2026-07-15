@@ -127,9 +127,13 @@ def solve_local_ot(
 
     active_source = source[source_idx]
     active_target = target[target_idx]
-    active_cost = cost[np.ix_(source_idx, target_idx)].astype(
-        np.float64, copy=True
-    )
+    active_cost = cost[np.ix_(source_idx, target_idx)]
+    if normalized_method == "tacco" or not np.issubdtype(
+        active_cost.dtype, np.floating
+    ):
+        active_cost = active_cost.astype(np.float64, copy=True)
+    else:
+        active_cost = active_cost.copy()
     active_support = support[np.ix_(source_idx, target_idx)]
     if not np.all(np.isfinite(active_cost[active_support])):
         raise ValueError("valid local OT costs must be finite")
@@ -210,7 +214,11 @@ def solve_local_ot(
         support_count = f"{int(active_support.sum())}/{active_support.size}"
         if total_error > 1e-6:
             raise ValueError(
-                f"TACCO coupling total-mass error {total_error:.6g} > 1e-6"
+                "TACCO coupling total-mass validation failed: "
+                f"error={total_error:.6g} > 1e-6, "
+                f"source_max_abs={source_max:.6g}, "
+                f"target_max_abs={target_max:.6g}, "
+                f"support_edges={support_count}"
             )
         if source_l1 > 1e-2 or source_max > 5e-3:
             raise ValueError(
