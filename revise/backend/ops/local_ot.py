@@ -1,14 +1,24 @@
 from __future__ import annotations
 
+import importlib.metadata
 import warnings
 from typing import Any
 
 import numpy as np
 
 
+_TACCO_MARGINAL_CONTINUATION_MAX_CYCLES = 1000
+_TACCO_MARGINAL_CONTINUATION_VERSION = "0.5.0"
+_TACCO_FEASIBILITY_ATOL = 1e-10
+
+
+class _TACCOMarginalContinuationWarning(UserWarning):
+    """A verified TACCO coupling needed more marginal-scaling cycles."""
+
+
 def _validated_inputs(source_mass, target_mass, cost_matrix):
     # Preserve the caller's dtype for exact POT compatibility. TACCO promotes
-    # marginals naturally when they are normalized in its dedicated branch.
+    # marginals explicitly when they are normalized in its dedicated branch.
     source = np.asarray(source_mass).ravel()
     target = np.asarray(target_mass).ravel()
     cost = np.asarray(cost_matrix)
@@ -41,6 +51,146 @@ def _validated_coupling(coupling: Any, expected_shape: tuple[int, int]) -> np.nd
     if np.any(result < 0):
         raise ValueError("Local OT coupling must be non-negative")
     return result
+
+
+def _tacco_marginal_errors(
+    coupling: np.ndarray,
+    source: np.ndarray,
+    target: np.ndarray,
+) -> dict[str, float]:
+    promoted = np.asarray(coupling, dtype=np.float64)
+    source_error = np.abs(promoted.sum(axis=1) - source)
+    target_error = np.abs(promoted.sum(axis=0) - target)
+    errors = {
+        "total": abs(float(promoted.sum()) - 1.0),
+        "source_l1": float(source_error.sum()),
+        "source_max": float(source_error.max()),
+        "target_l1": float(target_error.sum()),
+        "target_max": float(target_error.max()),
+    }
+    if not np.all(np.isfinite(list(errors.values()))):
+        raise ValueError("TACCO marginal validation errors must be finite")
+    return errors
+
+
+def _tacco_marginal_contract_ok(errors: dict[str, float]) -> bool:
+    return bool(
+        errors["total"] <= 1e-6
+        and errors["source_l1"] <= 1e-2
+        and errors["source_max"] <= 5e-3
+        and errors["target_l1"] <= 1e-6
+        and errors["target_max"] <= 1e-6
+    )
+
+
+def _tacco_hard_support_is_feasible(
+    source: np.ndarray,
+    target: np.ndarray,
+    support: np.ndarray,
+) -> bool:
+    """Numerically check normalized-marginal feasibility on a hard support."""
+    if np.all(support):
+        return True
+
+    from scipy.optimize import linprog
+    from scipy.sparse import coo_matrix
+
+    source_count, target_count = support.shape
+    row, column = np.nonzero(support)
+    edge_count = row.size
+    variables = np.arange(edge_count)
+    constraint_rows = np.concatenate((row, source_count + column))
+    constraint_columns = np.concatenate((variables, variables))
+    equality = coo_matrix(
+        (
+            np.ones(edge_count * 2, dtype=np.float64),
+            (constraint_rows, constraint_columns),
+        ),
+        shape=(source_count + target_count, edge_count),
+    ).tocsr()
+    expected = np.concatenate((source, target))
+    solved = linprog(
+        np.zeros(edge_count, dtype=np.float64),
+        A_eq=equality,
+        b_eq=expected,
+        bounds=(0.0, None),
+        method="highs",
+        options={"primal_feasibility_tolerance": _TACCO_FEASIBILITY_ATOL},
+    )
+    status = int(solved.status)
+    if status == 2:
+        return False
+    if not solved.success:
+        raise ValueError(
+            "TACCO could not establish hard-support feasibility before "
+            f"marginal continuation: status={status}, message={solved.message}"
+        )
+
+    witness = getattr(solved, "x", None)
+    if (
+        witness is None
+        or np.asarray(witness).shape != (edge_count,)
+        or not np.all(np.isfinite(witness))
+    ):
+        raise ValueError(
+            "TACCO hard-support feasibility result failed validation: "
+            "the LP witness is absent, malformed, or non-finite"
+        )
+    residual = np.abs(equality @ witness - expected)
+    if not np.all(np.isfinite(residual)):
+        raise ValueError(
+            "TACCO hard-support feasibility result failed validation: "
+            "the equality residual is non-finite"
+        )
+    residual_max = float(residual.max())
+    minimum_mass = float(np.min(witness))
+    if residual_max > _TACCO_FEASIBILITY_ATOL or minimum_mass < -1e-12:
+        raise ValueError(
+            "TACCO hard-support feasibility result failed validation before "
+            "marginal continuation: "
+            f"max_abs_residual={residual_max:.6g}, "
+            f"minimum_edge_mass={minimum_mass:.6g}"
+        )
+    return True
+
+
+def _continue_tacco_marginal_scaling(
+    coupling: np.ndarray,
+    source: np.ndarray,
+    target: np.ndarray,
+    support: np.ndarray,
+) -> tuple[np.ndarray | None, int, str | None]:
+    """Continue a feasible TACCO Sinkhorn orbit until its contract is met."""
+    balanced = np.asarray(coupling, dtype=np.float64).copy()
+    if np.any(balanced[support] <= 0):
+        return None, 0, "supported_edge_loss"
+
+    for cycle in range(1, _TACCO_MARGINAL_CONTINUATION_MAX_CYCLES + 1):
+        row_sums = balanced.sum(axis=1)
+        if not np.all(np.isfinite(row_sums)) or np.any(row_sums <= 0):
+            return None, cycle - 1, "invalid_row_sum"
+        balanced *= (source / row_sums)[:, None]
+        if not np.all(np.isfinite(balanced)):
+            return None, cycle, "nonfinite_row_scaling"
+        if np.any(balanced[support] <= 0):
+            return None, cycle, "supported_edge_loss"
+
+        column_sums = balanced.sum(axis=0)
+        if not np.all(np.isfinite(column_sums)) or np.any(column_sums <= 0):
+            return None, cycle - 1, "invalid_column_sum"
+        balanced *= (target / column_sums)[None, :]
+        balanced[~support] = 0.0
+
+        if not np.all(np.isfinite(balanced)):
+            return None, cycle, "nonfinite_column_scaling"
+        if np.any(balanced[support] <= 0):
+            return None, cycle, "supported_edge_loss"
+        if _tacco_marginal_contract_ok(
+            _tacco_marginal_errors(balanced, source, target)
+        ):
+            return balanced, cycle, None
+
+    return None, _TACCO_MARGINAL_CONTINUATION_MAX_CYCLES, "cycle_limit"
 
 
 def stabilize_local_ot_support(
@@ -172,8 +322,44 @@ def solve_local_ot(
                 'TACCO local OT requires the optional dependency; install "revise-svc[annotation]"'
             ) from exc
 
-        source_norm = active_source / float(active_source.sum())
-        target_norm = active_target / float(active_target.sum())
+        # Normalize in float64 before TACCO sees the marginals. Normalizing a
+        # float32 array first can leave the promoted vectors with unequal totals.
+        with np.errstate(over="ignore", under="ignore", invalid="ignore"):
+            source_float = np.asarray(active_source, dtype=np.float64)
+            target_float = np.asarray(active_target, dtype=np.float64)
+        if (
+            not np.all(np.isfinite(source_float))
+            or not np.all(np.isfinite(target_float))
+            or np.any(source_float <= 0)
+            or np.any(target_float <= 0)
+        ):
+            raise ValueError(
+                "TACCO active marginals must remain finite and strictly positive "
+                "after float64 conversion"
+            )
+        source_total = float(source_float.sum())
+        target_total = float(target_float.sum())
+        if (
+            not np.isfinite(source_total)
+            or not np.isfinite(target_total)
+            or source_total <= 0
+            or target_total <= 0
+        ):
+            raise ValueError(
+                "TACCO active marginal totals must be finite and strictly positive"
+            )
+        with np.errstate(over="ignore", under="ignore", invalid="ignore"):
+            source_norm = source_float / source_total
+            target_norm = target_float / target_total
+        if (
+            not np.all(np.isfinite(source_norm))
+            or not np.all(np.isfinite(target_norm))
+            or np.any(source_norm <= 0)
+            or np.any(target_norm <= 0)
+        ):
+            raise ValueError(
+                "TACCO normalized marginals must remain finite and strictly positive"
+            )
         with warnings.catch_warnings(record=True) as caught_warnings:
             warnings.simplefilter("always")
             active_coupling = tacco.utils.solve_OT(
@@ -190,6 +376,16 @@ def solve_local_ot(
             raise ValueError(
                 f"TACCO local OT failed: {numerical_warnings[0]}"
             )
+        runtime_warnings = [
+            item
+            for item in caught_warnings
+            if issubclass(item.category, RuntimeWarning)
+        ]
+        if runtime_warnings:
+            raise ValueError(
+                "TACCO local OT failed with RuntimeWarning: "
+                f"{runtime_warnings[0].message}"
+            )
         for item in caught_warnings:
             warnings.warn(item.message, item.category, stacklevel=2)
 
@@ -204,32 +400,94 @@ def solve_local_ot(
     active_coupling[~active_support] = 0.0
 
     if normalized_method == "tacco":
-        total_error = abs(float(active_coupling.sum()) - 1.0)
-        source_error = np.abs(active_coupling.sum(axis=1) - source_norm)
-        target_error = np.abs(active_coupling.sum(axis=0) - target_norm)
-        source_l1 = float(source_error.sum())
-        source_max = float(source_error.max())
-        target_l1 = float(target_error.sum())
-        target_max = float(target_error.max())
+        errors = _tacco_marginal_errors(
+            active_coupling,
+            source_norm,
+            target_norm,
+        )
+        initial_errors = errors.copy()
+        source_failed = (
+            errors["source_l1"] > 1e-2 or errors["source_max"] > 5e-3
+        )
+        target_passed = (
+            errors["target_l1"] <= 1e-6 and errors["target_max"] <= 1e-6
+        )
+        continuation_failure = None
+        continuation_candidate = bool(
+            errors["total"] <= 1e-6 and source_failed and target_passed
+        )
+        if continuation_candidate and continuation_failure is None:
+            try:
+                tacco_version = importlib.metadata.version("tacco")
+            except importlib.metadata.PackageNotFoundError:
+                tacco_version = "unknown"
+            if tacco_version != _TACCO_MARGINAL_CONTINUATION_VERSION:
+                continuation_failure = f"unverified_tacco_version={tacco_version}"
+        if continuation_candidate and continuation_failure is None:
+            if not _tacco_hard_support_is_feasible(
+                source_norm,
+                target_norm,
+                active_support,
+            ):
+                raise ValueError(
+                    "TACCO hard-support balanced OT is infeasible for the "
+                    "normalized marginals: "
+                    f"source_l1={errors['source_l1']:.6g}, "
+                    f"source_max_abs={errors['source_max']:.6g}, "
+                    f"support_edges={int(active_support.sum())}/"
+                    f"{active_support.size}"
+                )
+            continued, cycles, continuation_failure = (
+                _continue_tacco_marginal_scaling(
+                    active_coupling,
+                    source_norm,
+                    target_norm,
+                    active_support,
+                )
+            )
+            if continued is not None:
+                active_coupling = continued
+                errors = _tacco_marginal_errors(
+                    active_coupling,
+                    source_norm,
+                    target_norm,
+                )
+                warnings.warn(
+                    "TACCO default coupling required "
+                    f"{cycles} additional marginal-scaling cycles: "
+                    f"source_l1={initial_errors['source_l1']:.6g}->"
+                    f"{errors['source_l1']:.6g}, "
+                    f"source_max={initial_errors['source_max']:.6g}->"
+                    f"{errors['source_max']:.6g}, "
+                    f"target_l1={errors['target_l1']:.6g}, "
+                    f"support_edges={int(active_support.sum())}/"
+                    f"{active_support.size}",
+                    _TACCOMarginalContinuationWarning,
+                    stacklevel=2,
+                )
+
         support_count = f"{int(active_support.sum())}/{active_support.size}"
-        if total_error > 1e-6:
+        if errors["total"] > 1e-6:
             raise ValueError(
                 "TACCO coupling total-mass validation failed: "
-                f"error={total_error:.6g} > 1e-6, "
-                f"source_max_abs={source_max:.6g}, "
-                f"target_max_abs={target_max:.6g}, "
+                f"error={errors['total']:.6g} > 1e-6, "
+                f"source_max_abs={errors['source_max']:.6g}, "
+                f"target_max_abs={errors['target_max']:.6g}, "
                 f"support_edges={support_count}"
             )
-        if source_l1 > 1e-2 or source_max > 5e-3:
+        if errors["source_l1"] > 1e-2 or errors["source_max"] > 5e-3:
             raise ValueError(
                 "TACCO source marginal validation failed: "
-                f"l1={source_l1:.6g}, max_abs={source_max:.6g}, "
-                f"support_edges={support_count}"
+                f"l1={errors['source_l1']:.6g}, "
+                f"max_abs={errors['source_max']:.6g}, "
+                f"support_edges={support_count}, "
+                f"continuation={continuation_failure or 'not_attempted'}"
             )
-        if target_l1 > 1e-6 or target_max > 1e-6:
+        if errors["target_l1"] > 1e-6 or errors["target_max"] > 1e-6:
             raise ValueError(
                 "TACCO target marginal validation failed: "
-                f"l1={target_l1:.6g}, max_abs={target_max:.6g}, "
+                f"l1={errors['target_l1']:.6g}, "
+                f"max_abs={errors['target_max']:.6g}, "
                 f"support_edges={support_count}"
             )
 
