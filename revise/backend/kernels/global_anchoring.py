@@ -99,24 +99,94 @@ class GlobalAnchoringKernel(BaseKernel):
                 self.cell_type_col,
                 result_key=self.cell_type_col,
             )
-            st_adata.obsm = st_adata_raw.obsm.copy()
-            cell_type_ot = st_adata_raw.obsm.get("PD_of_ST_unit")
-            if cell_type_ot is None:
-                cell_type_ot = st_adata_raw.obsm.get(self.cell_type_col)
-            if cell_type_ot is None:
-                ref_categories = set(pd.Index(sc_ref_adata.obs[self.cell_type_col]).astype(str))
-                for value in st_adata_raw.obsm.values():
-                    if hasattr(value, "columns") and ref_categories.intersection(pd.Index(value.columns).astype(str)):
-                        cell_type_ot = value
-                        break
-            if cell_type_ot is None:
+            if self.cell_type_col not in st_adata_raw.obsm:
                 raise KeyError(
-                    "Could not find TACCO annotation probabilities in AnnData.obsm "
-                    f"for cell_type_col={self.cell_type_col!r}; available keys: {list(st_adata_raw.obsm.keys())}"
+                    f"TACCO did not write requested obsm[{self.cell_type_col!r}]"
                 )
+            cell_type_ot = self._validate_tacco_result(
+                st_adata_raw.obsm[self.cell_type_col],
+                st_adata.obs_names,
+                sc_ref_adata.obs[self.cell_type_col],
+            )
+            st_adata.obsm = st_adata_raw.obsm.copy()
+            st_adata.obsm[self.cell_type_col] = cell_type_ot
             return self._assign_result(cell_type_ot, st_adata)
 
         raise NotImplementedError(f"Unsupported annotate_mode={self.mode}")
+
+    def _validate_tacco_result(
+        self,
+        result,
+        expected_obs_names,
+        reference_labels,
+    ) -> pd.DataFrame:
+        if not isinstance(result, pd.DataFrame):
+            raise ValueError("TACCO annotation result must be a pandas DataFrame")
+
+        expected_obs = pd.Index(expected_obs_names)
+        if expected_obs.hasnans:
+            raise ValueError("Expected ST observation names must not contain nulls")
+        if not expected_obs.is_unique:
+            raise ValueError("Expected ST observation names must be unique")
+
+        result_obs = pd.Index(result.index)
+        if result_obs.hasnans:
+            raise ValueError("TACCO result observation names must not contain nulls")
+        if not result_obs.is_unique:
+            raise ValueError("TACCO result observation names must be unique")
+        missing_obs = expected_obs.difference(result_obs)
+        extra_obs = result_obs.difference(expected_obs)
+        if len(missing_obs) or len(extra_obs):
+            raise ValueError(
+                "TACCO result observation mismatch: "
+                f"missing={missing_obs.tolist()}, extra={extra_obs.tolist()}"
+            )
+
+        reference_values = pd.Series(reference_labels, copy=False).dropna()
+        if reference_values.empty:
+            raise ValueError("TACCO reference labels must contain an observed value")
+        observed_reference = pd.Index(pd.unique(reference_values))
+        reference_columns = pd.Index([str(value) for value in observed_reference])
+        if not reference_columns.is_unique:
+            raise ValueError(
+                "TACCO reference labels collide after conversion to strings"
+            )
+
+        result_columns = pd.Index(result.columns)
+        if result_columns.hasnans:
+            raise ValueError("TACCO result categories must not contain nulls")
+        if not result_columns.is_unique:
+            raise ValueError("TACCO result categories must be unique")
+        string_columns = pd.Index([str(value) for value in result_columns])
+        if not string_columns.is_unique:
+            raise ValueError(
+                "TACCO result categories collide after conversion to strings"
+            )
+
+        missing_categories = reference_columns.difference(string_columns)
+        extra_categories = string_columns.difference(reference_columns)
+        if len(missing_categories) or len(extra_categories):
+            raise ValueError(
+                "TACCO result category mismatch: "
+                f"missing={missing_categories.tolist()}, "
+                f"extra={extra_categories.tolist()}"
+            )
+
+        validated = result.copy()
+        validated.columns = string_columns
+        validated = validated.loc[expected_obs, reference_columns].copy()
+        values = validated.to_numpy()
+        try:
+            finite = np.isfinite(values)
+        except TypeError as exc:
+            raise ValueError("TACCO result values must be numeric") from exc
+        if not np.all(finite):
+            raise ValueError("TACCO result values must be finite")
+        if np.any(values < 0):
+            raise ValueError("TACCO result values must be non-negative")
+        if np.any(values.sum(axis=1) <= 0):
+            raise ValueError("TACCO result rows must have positive mass")
+        return validated
 
     def _assign_result(self, cell_type_probability: pd.DataFrame, st_adata: AnnData):
         max_columns = cell_type_probability.idxmax(axis=1)
