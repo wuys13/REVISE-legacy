@@ -832,6 +832,7 @@ class SpSvcBenchmarkSegStrategy(RunnerBackedStrategy):
             rec_pot_reg=float(_cfg_get(cfg, "ot", "local", "reg", default=1.0)),
             rec_pot_reg_m=float(_cfg_get(cfg, "ot", "local", "reg_m", default=0.0)),
             rec_pot_reg_type=str(_cfg_get(cfg, "ot", "local", "reg_type", default="kl")),
+            rec_ot_method=str(_cfg_get(cfg, "local_ot", "method", default="pot")),
             rec_alpha=float(_cfg_get(cfg, "reconstruct", "alpha", default=1.0)),
         )
         _attach_posterior_conditioning_conf(conf, cfg)
@@ -900,6 +901,7 @@ class ScSvcSrBenchmarkStrategy(RunnerBackedStrategy):
             rec_pot_reg=float(_cfg_get(cfg, "ot", "local", "reg", default=0.05)),
             rec_pot_reg_m=float(_cfg_get(cfg, "ot", "local", "reg_m", default=1.0)),
             rec_pot_reg_type=str(_cfg_get(cfg, "ot", "local", "reg_type", default="kl")),
+            rec_ot_method=str(_cfg_get(cfg, "local_ot", "method", default="pot")),
             rec_alpha=float(_cfg_get(cfg, "reconstruct", "alpha", default=1.0)),
             rec_graph_agg_enabled=bool(_cfg_get(cfg, "sc", "sr_graph_agg_enabled", default=False)),
             rec_graph_agg_low_conf_only=bool(_cfg_get(cfg, "sc", "sr_graph_agg_low_conf_only", default=False)),
@@ -1038,6 +1040,7 @@ class ScSvcImputeBenchmarkStrategy(RunnerBackedStrategy):
             rec_impute_pot_reg=float(_cfg_get(cfg, "ot", "impute", "reg", default=5.0)),
             rec_impute_pot_reg_m=float(_cfg_get(cfg, "ot", "impute", "reg_m", default=0.0)),
             rec_impute_pot_reg_type=str(_cfg_get(cfg, "ot", "impute", "reg_type", default="kl")),
+            rec_ot_method=str(_cfg_get(cfg, "local_ot", "method", default="pot")),
             rec_merge_subcluster_method=str(_cfg_get(cfg, "impute", "merge_subcluster_method", default="mean")),
             rec_subcluster_resolution=int(_cfg_get(cfg, "impute", "subcluster_resolution", default=3)),
             rec_in_panel_subcluster_resolution=(

@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
+import pandas as pd
 from scipy import sparse
 
 
@@ -148,44 +149,86 @@ def reference_measure_from_marginals(
 
 def posterior_reference_allocation(
     spot_expression: np.ndarray,
-    posterior: np.ndarray,
-    reference_profiles: np.ndarray,
+    posterior: pd.DataFrame,
+    reference_profiles: pd.DataFrame,
     *,
     beta: float = 1.0,
     eps: float = 1e-10,
 ) -> np.ndarray:
     """Closed-form Q-conditioned reference allocation for SR benchmark paths."""
-    spot_expression = np.asarray(spot_expression, dtype=np.float64)
-    posterior = np.asarray(posterior, dtype=np.float64)
-    reference_profiles = np.asarray(reference_profiles, dtype=np.float64)
-    if spot_expression.ndim != 2:
-        raise ValueError(f"spot_expression must be 2D, got shape={spot_expression.shape}")
-    if posterior.ndim != 2:
-        raise ValueError(f"posterior must be 2D, got shape={posterior.shape}")
-    if reference_profiles.ndim != 2:
-        raise ValueError(f"reference_profiles must be 2D, got shape={reference_profiles.shape}")
-    if spot_expression.shape[0] != posterior.shape[0]:
+    if not isinstance(posterior, pd.DataFrame):
+        raise ValueError("posterior must be a pandas DataFrame with category columns")
+    if not isinstance(reference_profiles, pd.DataFrame):
         raise ValueError(
-            "spot_expression and posterior must have the same number of rows: "
-            f"{spot_expression.shape[0]} vs {posterior.shape[0]}"
-        )
-    if spot_expression.shape[1] != reference_profiles.shape[1]:
-        raise ValueError(
-            "spot_expression and reference_profiles must have the same number of genes: "
-            f"{spot_expression.shape[1]} vs {reference_profiles.shape[1]}"
-        )
-    if posterior.shape[1] != reference_profiles.shape[0]:
-        raise ValueError(
-            "posterior columns must match reference profile rows: "
-            f"{posterior.shape[1]} vs {reference_profiles.shape[0]}"
+            "reference_profiles must be a pandas DataFrame with category rows"
         )
 
-    q = np.nan_to_num(posterior, nan=0.0, posinf=0.0, neginf=0.0)
+    posterior_labels = pd.Index(posterior.columns)
+    reference_labels = pd.Index(reference_profiles.index)
+    normalized_axes = []
+    for name, labels in (
+        ("posterior columns", posterior_labels),
+        ("reference profile index", reference_labels),
+    ):
+        if bool(pd.isna(labels).any()):
+            raise ValueError(f"{name} contain null category labels")
+        original_duplicates = labels[labels.duplicated()].tolist()
+        if original_duplicates:
+            raise ValueError(
+                f"{name} contain duplicate category labels: {original_duplicates}"
+            )
+        normalized = pd.Index([str(label).replace("/", "_") for label in labels])
+        normalized_duplicates = normalized[normalized.duplicated()].tolist()
+        if normalized_duplicates:
+            raise ValueError(
+                f"{name} collide after '/' normalization: {normalized_duplicates}"
+            )
+        normalized_axes.append(normalized)
+
+    posterior_normalized, reference_normalized = normalized_axes
+    posterior_set = set(posterior_normalized.tolist())
+    reference_set = set(reference_normalized.tolist())
+    missing = [label for label in reference_normalized if label not in posterior_set]
+    extra = [label for label in posterior_normalized if label not in reference_set]
+    if missing or extra:
+        raise ValueError(
+            "posterior and reference categories differ after '/' normalization: "
+            f"missing={missing}, extra={extra}"
+        )
+
+    posterior_aligned = posterior.copy()
+    posterior_aligned.columns = posterior_normalized
+    reference_aligned = reference_profiles.copy()
+    reference_aligned.index = reference_normalized
+    posterior_aligned = posterior_aligned.reindex(columns=reference_aligned.index)
+
+    spot_expression = np.asarray(spot_expression, dtype=np.float64)
+    posterior_values = posterior_aligned.to_numpy(dtype=np.float64, copy=False)
+    reference_values = reference_aligned.to_numpy(dtype=np.float64, copy=False)
+    if spot_expression.ndim != 2:
+        raise ValueError(f"spot_expression must be 2D, got shape={spot_expression.shape}")
+    if spot_expression.shape[0] != posterior_values.shape[0]:
+        raise ValueError(
+            "spot_expression and posterior must have the same number of rows: "
+            f"{spot_expression.shape[0]} vs {posterior_values.shape[0]}"
+        )
+    if spot_expression.shape[1] != reference_values.shape[1]:
+        raise ValueError(
+            "spot_expression and reference_profiles must have the same number of genes: "
+            f"{spot_expression.shape[1]} vs {reference_values.shape[1]}"
+        )
+    if posterior_values.shape[1] != reference_values.shape[0]:
+        raise ValueError(
+            "posterior columns must match reference profile rows: "
+            f"{posterior_values.shape[1]} vs {reference_values.shape[0]}"
+        )
+
+    q = np.nan_to_num(posterior_values, nan=0.0, posinf=0.0, neginf=0.0)
     q[q < 0] = 0.0
     beta = float(beta)
     if beta != 1.0:
         q = np.power(q, beta)
-    weights = q[:, np.newaxis, :] * reference_profiles.T[np.newaxis, :, :]
+    weights = q[:, np.newaxis, :] * reference_values.T[np.newaxis, :, :]
     weights = weights / (np.sum(weights, axis=2, keepdims=True) + float(eps))
     return weights * spot_expression[:, :, np.newaxis]
 

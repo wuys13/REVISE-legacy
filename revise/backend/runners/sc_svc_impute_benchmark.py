@@ -3,7 +3,6 @@ import os.path
 import shutil
 
 import numpy as np
-import ot
 import pandas as pd
 import scanpy as sc
 from tqdm import tqdm
@@ -12,6 +11,7 @@ from revise.backend.runners.benchmark_svc import BenchmarkSVC
 from revise.backend.kernels import GeneImputeKernel as GeneImpute
 from revise.backend.kernels import GeneUncertaintyKernel as GeneUncertainty
 from revise.backend.ops.distance import bhattacharyya_distance
+from revise.backend.ops.local_ot import solve_local_ot
 from revise.backend.ops.meta import get_subcluster
 from revise.backend.ops.meta import merge_subcluster
 from revise.backend.ops.posterior_conditioning import (
@@ -47,6 +47,46 @@ def _label_column_index(columns, label):
         if candidate in normalized:
             return normalized[candidate]
     return None
+
+
+def _align_coupling_to_merged_subclusters(
+    coupling,
+    merged_ref,
+    subcluster_key,
+):
+    """Align coupling columns to merged-reference rows by subcluster label."""
+    if not isinstance(coupling, pd.DataFrame):
+        raise ValueError("coupling must be a pandas DataFrame with labeled columns")
+    if subcluster_key not in merged_ref.obs.columns:
+        raise ValueError(
+            f"merged reference is missing obs[{subcluster_key!r}]"
+        )
+
+    coupling_labels = pd.Index(coupling.columns)
+    merged_labels = pd.Index(merged_ref.obs[subcluster_key].to_numpy())
+    for name, labels in (
+        ("coupling columns", coupling_labels),
+        (f"merged obs[{subcluster_key!r}]", merged_labels),
+    ):
+        if bool(pd.isna(labels).any()):
+            raise ValueError(f"{name} contain null subcluster labels")
+        duplicated = labels[labels.duplicated()].tolist()
+        if duplicated:
+            raise ValueError(f"{name} contain duplicate subcluster labels: {duplicated}")
+
+    coupling_set = set(coupling_labels.tolist())
+    merged_set = set(merged_labels.tolist())
+    missing = [label for label in merged_labels if label not in coupling_set]
+    extra = [label for label in coupling_labels if label not in merged_set]
+    if missing or extra:
+        raise ValueError(
+            "coupling and merged subcluster labels differ: "
+            f"missing={missing}, extra={extra}"
+        )
+
+    aligned = coupling.reindex(columns=merged_labels.tolist()).copy()
+    aligned.columns = pd.Index(merged_ref.obs_names)
+    return aligned
 
 
 class ScSVCImpute(BenchmarkSVC):
@@ -332,23 +372,33 @@ class ScSVCImpute(BenchmarkSVC):
                     posterior_affinity_matrix,
                 )
 
-            T_matrix = ot.unbalanced.sinkhorn_unbalanced(
+            T_values = solve_local_ot(
                 spot_prior.values,
                 type_prior.values,
                 ot_cost / dist_max,
-                reg=self.config.rec_impute_pot_reg,
-                reg_m=self.config.rec_impute_pot_reg_m,
-                reg_type=self.config.rec_impute_pot_reg_type,
-                verbose=True,
-                numItermax=5000,
-                **sinkhorn_kwargs,
+                method=self.config.rec_ot_method,
+                pot_reg=self.config.rec_impute_pot_reg,
+                pot_reg_m=self.config.rec_impute_pot_reg_m,
+                pot_reg_type=self.config.rec_impute_pot_reg_type,
+                pot_verbose=True,
+                pot_num_iter_max=5000,
+                reference_measure=sinkhorn_kwargs.get("c"),
             )
-            T_matrix = pd.DataFrame(T_matrix, index=spot_prior.index, columns=type_prior.index)
+            T_matrix = pd.DataFrame(
+                T_values,
+                index=spot_prior.index,
+                columns=type_prior.index,
+            )
 
             ct_adata_sc = merge_subcluster(
                 ct_adata_sc,
                 subcluster=sc_subcluster,
                 mode=self.config.rec_merge_subcluster_method
+            )
+            T_matrix = _align_coupling_to_merged_subclusters(
+                T_matrix,
+                ct_adata_sc,
+                sc_subcluster,
             )
 
             overlap_genes = ct_adata_sp.var_names.intersection(ct_adata_sc.var_names)

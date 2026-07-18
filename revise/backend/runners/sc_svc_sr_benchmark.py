@@ -1,11 +1,12 @@
 import numpy as np
-import ot
 import pandas as pd
 import scanpy as sc
 
 from revise.backend.runners.benchmark_svc import BenchmarkSVC
 from revise.backend.kernels import GraphAggregateKernel as GraphAggregate
 from revise.backend.kernels import SpotSrKernel as SpotSr
+from revise.backend.ops.distance import similarity_to_distance
+from revise.backend.ops.local_ot import solve_local_ot, stabilize_local_ot_support
 from revise.backend.ops.meta import construct_sc_ref
 from revise.backend.ops.meta import get_sc_obs
 from revise.backend.ops.meta import get_true_cell_type
@@ -66,7 +67,7 @@ class ScSVCSr(BenchmarkSVC):
         overlap_genes = list(self.st_adata.var_names.intersection(self.sc_ref_adata.var_names))
         st_adata_common = self.st_adata[:, overlap_genes]
         sc.pp.normalize_total(st_adata_common, target_sum=1e4)
-        cell_contributions = st_adata_common.obsm["Level1"].values if hasattr(st_adata_common.obsm["Level1"], 'values') else st_adata_common.obsm["Level1"]
+        cell_contributions = st_adata_common.obsm["Level1"].copy()
 
         sc.pp.normalize_total(self.st_adata, target_sum=1e4)
         sc.pp.normalize_total(self.sc_ref_adata, target_sum=1e4)
@@ -78,7 +79,7 @@ class ScSVCSr(BenchmarkSVC):
         self.logger.info(f'There are {len(type_list)} cell types: {type_list}')
         sc_ref_all = construct_sc_ref(self.sc_ref_adata, key_type=key_type, type_list=type_list)
         sc_ref_all = sc_ref_all.loc[:, overlap_genes]
-        type_list = sorted(list(sc_ref_all.index))
+        type_list = list(sc_ref_all.index)
         # Normalize separators so category matching is robust to mixed
         # encodings like "Mono/Macro" vs "Mono_Macro".
         norm_type_list = [str(t).replace("/", "_") for t in type_list]
@@ -98,7 +99,7 @@ class ScSVCSr(BenchmarkSVC):
         Y = posterior_reference_allocation(
             X,
             cell_contributions,
-            sc_ref_all.values,
+            sc_ref_all,
             beta=allocation_beta,
         )
 
@@ -630,9 +631,10 @@ class ScSVCSr(BenchmarkSVC):
             if K <= 0:
                 continue
 
-            cost_matrix = np.zeros((n_ct, K), dtype=SVC_X.dtype)
+            similarity_matrix = np.zeros((n_ct, K), dtype=np.float64)
             neighbor_idx_matrix = np.repeat(np.arange(n_ct, dtype=np.int32)[:, None], K, axis=1)
-            neighbor_margin_expr = np.zeros(K, dtype=SVC_X.dtype)
+            valid_neighbor_mask = np.zeros((n_ct, K), dtype=bool)
+            neighbor_margin_expr = np.zeros(K, dtype=np.float64)
             cell_gene_mean = np.asarray(adata_cell.X).mean(axis=1)
 
             for i in range(n_ct):
@@ -641,6 +643,9 @@ class ScSVCSr(BenchmarkSVC):
                     continue
                 data = row.data
                 ridx = row.indices
+                positive = data > 0
+                data = data[positive]
+                ridx = ridx[positive]
                 use_anchor_donors = anchor_local is not None and (target_local is None or bool(target_local[i]))
                 if use_anchor_donors:
                     donor_mask = anchor_local[ridx]
@@ -662,8 +667,9 @@ class ScSVCSr(BenchmarkSVC):
                     top_idx = np.argsort(-data)
                 sel_idx = ridx[top_idx]
                 sel_data = data[top_idx]
-                cost_matrix[i, :take] = sel_data
+                similarity_matrix[i, :take] = sel_data
                 neighbor_idx_matrix[i, :take] = sel_idx.astype(np.int32)
+                valid_neighbor_mask[i, :take] = True
                 neighbor_margin_expr[:take] += cell_gene_mean[sel_idx]
 
             mu = np.ravel(np.asarray(adata_cell.X).sum(axis=1))
@@ -672,19 +678,24 @@ class ScSVCSr(BenchmarkSVC):
                 self.logger.info(f"cell type: {cell_type}, skip graph aggregation due to empty marginals")
                 continue
 
-            # `cost_matrix` stores graph connectivities (higher => more similar),
-            # while OT minimizes transportation cost. Convert similarity to
-            # distance so OT prefers stronger graph neighbors.
-            sim_matrix = np.asarray(cost_matrix, dtype=np.float64)
-            sim_matrix = np.nan_to_num(sim_matrix, nan=0.0, posinf=0.0, neginf=0.0)
-            sim_matrix[sim_matrix < 0] = 0.0
-            valid_neighbor_mask = sim_matrix > 0
-            cm_max = float(sim_matrix.max())
-            if cm_max <= 0:
-                cm_max = 1.0
-            dist_matrix = 1.0 - (sim_matrix / cm_max)
-            dist_matrix = np.clip(dist_matrix, 0.0, 1.0)
-            sinkhorn_kwargs = {}
+            source_idx, target_idx, active_support = stabilize_local_ot_support(
+                nu,
+                mu,
+                valid_neighbor_mask.T,
+            )
+            if source_idx.size == 0 or target_idx.size == 0:
+                self.logger.info(
+                    f"cell type: {cell_type}, skip graph aggregation due to empty active support"
+                )
+                continue
+            stable_support = np.zeros(valid_neighbor_mask.T.shape, dtype=bool)
+            stable_support[np.ix_(source_idx, target_idx)] = active_support
+            valid_neighbor_mask = stable_support.T
+            distance_matrix = similarity_to_distance(
+                similarity_matrix,
+                valid_neighbor_mask,
+            )
+            reference_measure = None
             if posterior_local is not None:
                 posterior_affinity = neighbor_posterior_affinity(
                     posterior_local,
@@ -698,27 +709,30 @@ class ScSVCSr(BenchmarkSVC):
                     float(getattr(self.config, "posterior_conditioning_min_affinity", 0.05)),
                 )
                 if posterior_conditioning_enabled(self.config, "cost"):
-                    dist_matrix = condition_cost_matrix(
-                        dist_matrix,
+                    distance_matrix = condition_cost_matrix(
+                        distance_matrix,
                         posterior_affinity,
                         getattr(self.config, "posterior_conditioning_cost_strength", 0.2),
                     )
                 if posterior_conditioning_enabled(self.config, "reference"):
-                    sinkhorn_kwargs["c"] = reference_measure_from_marginals(
+                    reference_measure = reference_measure_from_marginals(
                         nu,
                         mu,
                         posterior_affinity.T,
                     )
-            T_transform = ot.unbalanced.sinkhorn_unbalanced(
+            distance_matrix[~valid_neighbor_mask] = np.inf
+            T_transform = solve_local_ot(
                 nu,
                 mu,
-                dist_matrix.T,
-                reg=self.config.rec_pot_reg,
-                reg_m=self.config.rec_pot_reg_m,
-                reg_type=self.config.rec_pot_reg_type,
-                verbose=False,
-                numItermax=5000,
-                **sinkhorn_kwargs,
+                distance_matrix.T,
+                method=self.config.rec_ot_method,
+                pot_reg=self.config.rec_pot_reg,
+                pot_reg_m=self.config.rec_pot_reg_m,
+                pot_reg_type=self.config.rec_pot_reg_type,
+                pot_verbose=False,
+                pot_num_iter_max=5000,
+                reference_measure=reference_measure,
+                valid_support_mask=valid_neighbor_mask.T,
             )
 
             adata_cell = self.graph_aggregate.run(
@@ -726,6 +740,7 @@ class ScSVCSr(BenchmarkSVC):
                 neighbor_idx_matrix=neighbor_idx_matrix,
                 coupling_matrix=T_transform,
                 alpha_override=alpha_local,
+                valid_neighbor_mask=valid_neighbor_mask,
             )
             smoothed_block = np.asarray(adata_cell.X)
             if target_local is None:

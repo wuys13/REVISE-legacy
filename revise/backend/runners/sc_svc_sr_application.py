@@ -1,13 +1,91 @@
 import numpy as np
+import pandas as pd
 import scanpy as sc
 
 from revise.backend.runners.application_svc import ApplicationSVC
 from revise.backend.kernels import GraphAggregateKernel as GraphAggregate
 from revise.backend.kernels import SpotSrKernel as SpotSr
+from revise.backend.ops.distance import similarity_to_distance
 from revise.backend.ops.meta import construct_sc_ref
 from revise.backend.ops.meta import get_sc_obs
-from revise.backend.ops.local_ot import solve_local_ot
+from revise.backend.ops.local_ot import solve_local_ot, stabilize_local_ot_support
+from revise.backend.ops.posterior_conditioning import (
+    condition_cost_matrix,
+    neighbor_posterior_affinity,
+    posterior_conditioning_enabled,
+    posterior_conditioning_mode,
+    posterior_conditioning_strict,
+    posterior_reference_allocation,
+    reference_measure_from_marginals,
+)
 from revise.backend.ops.topology import get_adjacency_graph
+
+
+def _normalize_posterior_rows(values):
+    q = np.asarray(values, dtype=np.float64)
+    q = np.nan_to_num(q, nan=0.0, posinf=0.0, neginf=0.0)
+    q[q < 0] = 0.0
+    if q.ndim != 2 or q.shape[1] == 0:
+        return None
+    row_sums = q.sum(axis=1, keepdims=True)
+    zero_rows = row_sums[:, 0] <= 1e-12
+    if np.any(zero_rows):
+        q[zero_rows] = 1.0 / q.shape[1]
+        row_sums = q.sum(axis=1, keepdims=True)
+    return q / np.maximum(row_sums, 1e-12)
+
+
+def _get_virtual_cell_posterior(svc_obs, st_adata, spot_sr, config):
+    """Return posterior rows aligned to virtual cells for graph OT."""
+    cell_ids = svc_obs["cell_id"].astype(str).to_numpy()
+    spot_names = svc_obs["spot_name"].astype(str).to_numpy()
+    posterior_key = getattr(config, "posterior_conditioning_key", config.cell_type_col)
+
+    pm_df = getattr(spot_sr, "pm_on_cell", None)
+    if isinstance(pm_df, pd.DataFrame) and not pm_df.empty:
+        pm = pm_df.copy()
+        pm.index = pm.index.astype(str)
+        pm.columns = [str(column).replace("/", "_") for column in pm.columns]
+        if pm.columns.duplicated().any():
+            pm = pm.T.groupby(level=0).sum().T
+        q = _normalize_posterior_rows(
+            pm.reindex(cell_ids).to_numpy(dtype=np.float64, copy=False)
+        )
+        if q is not None:
+            return q, "pm_on_cell"
+
+    posterior_source_key = posterior_key
+    posterior = st_adata.obsm.get(posterior_key)
+    if posterior is None and posterior_key != config.cell_type_col:
+        posterior_source_key = config.cell_type_col
+        posterior = st_adata.obsm.get(config.cell_type_col)
+    if posterior is None and posterior_key != "Level1":
+        posterior_source_key = "Level1"
+        posterior = st_adata.obsm.get("Level1")
+    if posterior is None:
+        return None, None
+
+    if isinstance(posterior, pd.DataFrame):
+        contributions = posterior.copy()
+    else:
+        columns = [f"ct_{i}" for i in range(posterior.shape[1])]
+        contributions = pd.DataFrame(
+            posterior,
+            index=st_adata.obs_names,
+            columns=columns,
+        )
+    contributions.index = contributions.index.astype(str)
+    contributions.columns = [
+        str(column).replace("/", "_") for column in contributions.columns
+    ]
+    if contributions.columns.duplicated().any():
+        contributions = contributions.T.groupby(level=0).sum().T
+    q = _normalize_posterior_rows(
+        contributions.reindex(spot_names).to_numpy(dtype=np.float64, copy=False)
+    )
+    if q is None:
+        return None, None
+    return q, f"spot_obsm[{posterior_source_key}]"
 
 
 class ScSVCSr(ApplicationSVC):
@@ -52,8 +130,7 @@ class ScSVCSr(ApplicationSVC):
         overlap_genes = list(self.st_adata.var_names.intersection(self.sc_ref_adata.var_names))
         st_adata_common = self.st_adata[:, overlap_genes]
         sc.pp.normalize_total(st_adata_common, target_sum=1e4)
-        cell_contributions = st_adata_common.obsm["Level1"].values if hasattr(
-            st_adata_common.obsm["Level1"], 'values') else st_adata_common.obsm["Level1"]
+        cell_contributions = st_adata_common.obsm["Level1"].copy()
 
         sc.pp.normalize_total(self.st_adata, target_sum=1e4)
         sc.pp.normalize_total(self.sc_ref_adata, target_sum=1e4)
@@ -65,7 +142,7 @@ class ScSVCSr(ApplicationSVC):
         self.logger.info(f'There are {len(type_list)} cell types: {type_list}')
         sc_ref_all = construct_sc_ref(self.sc_ref_adata, key_type=key_type, type_list=type_list)
         sc_ref_all = sc_ref_all.loc[:, overlap_genes]
-        type_list = sorted(list(sc_ref_all.index))
+        type_list = list(sc_ref_all.index)
         # Normalize separators so category matching is robust to mixed
         # encodings like "Mono/Macro" vs "Mono_Macro".
         norm_type_list = [str(t).replace("/", "_") for t in type_list]
@@ -79,10 +156,14 @@ class ScSVCSr(ApplicationSVC):
         adata_spot = st_adata_common.copy()
         X = adata_spot.X if type(adata_spot.X) is np.ndarray else adata_spot.X.toarray()
 
-        # cell_contributions shape: (13863, 14), sc_ref_all shape: (14, 407), Y shape: (13863, 407, 14)
-        Y = cell_contributions[:, np.newaxis, :] * sc_ref_all.values.T
-        Y = Y / (np.sum(Y, axis=2, keepdims=True) + 1e-10)
-        Y = Y * X[:, :, np.newaxis]
+        # Y shape: (n_spots, n_genes, n_cell_types), with categories aligned
+        # by label inside the shared allocation helper.
+        Y = posterior_reference_allocation(
+            X,
+            cell_contributions,
+            sc_ref_all,
+            beta=1.0,
+        )
 
         spot_indices = np.array([spot_to_idx[spot] for spot in self.svc_obs['spot_name']])
         missing_types = sorted(set(self.svc_obs["cell_type"]) - set(norm_type_to_idx))
@@ -97,6 +178,49 @@ class ScSVCSr(ApplicationSVC):
         n_cells = SVC_X.shape[0]
         if n_cells > 1:
             self.logger.info("Applying OT-based neighbor enhancement among single cells")
+            pc_mode = posterior_conditioning_mode(self.config)
+            posterior_global = None
+            if pc_mode != "off":
+                posterior_global, posterior_source = _get_virtual_cell_posterior(
+                    self.svc_obs,
+                    self.st_adata,
+                    self.spot_sr,
+                    self.config,
+                )
+                if posterior_global is None:
+                    msg = (
+                        "Posterior conditioning requested for SR application graph OT "
+                        "but no posterior matrix is available"
+                    )
+                    if posterior_conditioning_strict(self.config):
+                        raise ValueError(msg)
+                    self.logger.warning(
+                        "%s; falling back to unconditioned graph OT",
+                        msg,
+                    )
+                else:
+                    self.logger.info(
+                        "Posterior-conditioned SR application graph OT enabled: "
+                        "mode=%s, source=%s, beta=%.3f, min_affinity=%.4f, "
+                        "cost_strength=%.4f",
+                        pc_mode,
+                        posterior_source,
+                        float(getattr(self.config, "posterior_conditioning_beta", 1.0)),
+                        float(
+                            getattr(
+                                self.config,
+                                "posterior_conditioning_min_affinity",
+                                0.05,
+                            )
+                        ),
+                        float(
+                            getattr(
+                                self.config,
+                                "posterior_conditioning_cost_strength",
+                                0.2,
+                            )
+                        ),
+                    )
             cell_types = self.svc_obs["cell_type"].astype(str).to_numpy()
             unique_types = np.unique(cell_types)
             spatial = self.svc_obs[["x", "y"]].to_numpy(dtype=np.float64)
@@ -104,6 +228,7 @@ class ScSVCSr(ApplicationSVC):
 
             for cell_type in unique_types:
                 idx = np.where(cell_types == cell_type)[0]
+                posterior_local = None if posterior_global is None else posterior_global[idx]
                 if idx.size < 2:
                     self.logger.info(f"cell type: {cell_type}, has too few cells, skip OT smoothing")
                     SVC_X_smoothed[idx] = SVC_X[idx]
@@ -129,9 +254,10 @@ class ScSVCSr(ApplicationSVC):
                 if K <= 0:
                     continue
 
-                cost_matrix = np.zeros((n_ct, K), dtype=SVC_X.dtype)
+                similarity_matrix = np.zeros((n_ct, K), dtype=np.float64)
                 neighbor_idx_matrix = np.repeat(np.arange(n_ct, dtype=np.int32)[:, None], K, axis=1)
-                neighbor_margin_expr = np.zeros(K, dtype=SVC_X.dtype)
+                valid_neighbor_mask = np.zeros((n_ct, K), dtype=bool)
+                neighbor_margin_expr = np.zeros(K, dtype=np.float64)
                 cell_gene_mean = np.asarray(adata_cell.X).mean(axis=1)
 
                 for i in range(n_ct):
@@ -140,6 +266,9 @@ class ScSVCSr(ApplicationSVC):
                         continue
                     data = row.data
                     ridx = row.indices
+                    positive = data > 0
+                    data = data[positive]
+                    ridx = ridx[positive]
                     take = min(K, data.size)
                     if take <= 0:
                         continue
@@ -150,31 +279,93 @@ class ScSVCSr(ApplicationSVC):
                         top_idx = np.argsort(-data)
                     sel_idx = ridx[top_idx]
                     sel_data = data[top_idx]
-                    cost_matrix[i, :take] = sel_data
+                    similarity_matrix[i, :take] = sel_data
                     neighbor_idx_matrix[i, :take] = sel_idx.astype(np.int32)
+                    valid_neighbor_mask[i, :take] = True
                     neighbor_margin_expr[:take] += cell_gene_mean[sel_idx]
 
                 mu = np.ravel(np.asarray(adata_cell.X).sum(axis=1))
                 nu = neighbor_margin_expr
                 if np.any(mu) and np.any(nu):
-                    cm_max = float(cost_matrix.max())
-                    if cm_max <= 0:
-                        cm_max = 1.0
+                    source_idx, target_idx, active_support = stabilize_local_ot_support(
+                        nu,
+                        mu,
+                        valid_neighbor_mask.T,
+                    )
+                    if source_idx.size == 0 or target_idx.size == 0:
+                        self.logger.info(
+                            f"cell type: {cell_type}, skip OT smoothing due to empty active support"
+                        )
+                        continue
+                    stable_support = np.zeros(valid_neighbor_mask.T.shape, dtype=bool)
+                    stable_support[np.ix_(source_idx, target_idx)] = active_support
+                    valid_neighbor_mask = stable_support.T
+                    distance_matrix = similarity_to_distance(
+                        similarity_matrix,
+                        valid_neighbor_mask,
+                    )
+                    reference_measure = None
+                    if posterior_local is not None:
+                        posterior_affinity = neighbor_posterior_affinity(
+                            posterior_local,
+                            neighbor_idx_matrix,
+                            beta=getattr(
+                                self.config,
+                                "posterior_conditioning_beta",
+                                1.0,
+                            ),
+                            min_affinity=getattr(
+                                self.config,
+                                "posterior_conditioning_min_affinity",
+                                0.05,
+                            ),
+                        )
+                        posterior_affinity = np.where(
+                            valid_neighbor_mask,
+                            posterior_affinity,
+                            float(
+                                getattr(
+                                    self.config,
+                                    "posterior_conditioning_min_affinity",
+                                    0.05,
+                                )
+                            ),
+                        )
+                        if posterior_conditioning_enabled(self.config, "cost"):
+                            distance_matrix = condition_cost_matrix(
+                                distance_matrix,
+                                posterior_affinity,
+                                getattr(
+                                    self.config,
+                                    "posterior_conditioning_cost_strength",
+                                    0.2,
+                                ),
+                            )
+                        if posterior_conditioning_enabled(self.config, "reference"):
+                            reference_measure = reference_measure_from_marginals(
+                                nu,
+                                mu,
+                                posterior_affinity.T,
+                            )
+                    distance_matrix[~valid_neighbor_mask] = np.inf
                     T_transform = solve_local_ot(
                         nu,
                         mu,
-                        cost_matrix.T / cm_max,
+                        distance_matrix.T,
                         method=self.config.rec_ot_method,
                         pot_reg=self.config.rec_pot_reg,
                         pot_reg_m=self.config.rec_pot_reg_m,
                         pot_reg_type=self.config.rec_pot_reg_type,
                         pot_verbose=False,
                         pot_num_iter_max=5000,
+                        reference_measure=reference_measure,
+                        valid_support_mask=valid_neighbor_mask.T,
                     )
                     adata_cell = self.graph_aggregate.run(
                         adata=adata_cell,
                         neighbor_idx_matrix=neighbor_idx_matrix,
-                        coupling_matrix=T_transform
+                        coupling_matrix=T_transform,
+                        valid_neighbor_mask=valid_neighbor_mask,
                     )
                     SVC_X_smoothed[idx] = np.asarray(adata_cell.X)
                 else:

@@ -123,7 +123,14 @@ class UnifiedReconstructionPipeline:
 
             pred = adata[common_index, :].copy()
             gt = ctx.real_st_adata[common_index, :].copy()
-            metrics_df = compute_metric(pred, gt, ctx.logger, adata_process=False, gene_list=None, normalize=True)
+            metrics_df = compute_metric(
+                gt,
+                pred,
+                ctx.logger,
+                adata_process=False,
+                gene_list=None,
+                normalize=True,
+            )
             out_file = metrics_dir / f"{key}_metrics_normalized.csv"
             metrics_df.to_csv(out_file)
             ctx.quality_metrics[key] = metrics_df
