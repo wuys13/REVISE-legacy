@@ -34,6 +34,7 @@ Local-only, ignored verification files to create and never stage:
 - `tests/local_validation/test_graph_ot_paths.py`
 - `tests/local_validation/test_label_alignment.py`
 - `tests/local_validation/test_global_tacco_and_metrics.py`
+- `tests/local_validation/test_aggregate_tacco_correctness.py`
 - `tools/local_validation/derive_tacco_raw_reference.py`
 - `tools/local_validation/run_tacco_correctness_matrix.py`
 - `tools/local_validation/aggregate_tacco_correctness.py`
@@ -956,7 +957,7 @@ export REVISE_GENE_COMPARE_CACHE=$FROZEN/gene_preprocessing_cache/part1/compare_
 $PY $NEW_ROOT/run_tacco_correctness_matrix.py --root $NEW_ROOT --python $PY
 ```
 
-The harness records SHA256 for the compare CSV plus the sibling `adata_sc_in_panel.h5ad` and `adata_sc_all_panel.h5ad`, and asserts gene_panel/gene_dropout use the same three frozen cache files. Expected: 18/18 named cases complete. A transient platform failure is retried; a code/data/solver-contract failure is fixed and rerun rather than marked successful.
+The harness records SHA256 for the compare CSV plus the sibling `adata_sc_in_panel.h5ad` and `adata_sc_all_panel.h5ad`, and asserts gene_panel/gene_dropout use the same three frozen cache files. Expected: all 18 named outcome contracts complete: 17 cases return metric-success artifacts, while `bin2cell/TACCO-TACCO` returns nonzero with the exact `ValueError: TACCO hard-support balanced OT is infeasible` prefix. A transient platform failure is retried. Any other failure, or a bin2cell failure lacking the bound infeasibility evidence, remains unsuccessful.
 
 - [ ] **Step 4: Aggregate every metric**
 
@@ -964,7 +965,7 @@ The harness records SHA256 for the compare CSV plus the sibling `adata_sc_in_pan
 $PY $NEW_ROOT/aggregate_tacco_correctness.py --root $NEW_ROOT
 ```
 
-Produce CSV, JSON, and Markdown with, for every task/regime/output:
+Produce CSV, JSON, and Markdown with exactly 120 task/regime/output/metric accounting rows: 116 computed rows and four explicit N/A rows for `bin2cell/TACCO-TACCO`. For every task/regime/output:
 
 - PCC, SSIM, MSE, NRMSE_GT means and finite-gene counts;
 - absolute and percentage difference from POT/POT;
@@ -972,7 +973,43 @@ Produce CSV, JSON, and Markdown with, for every task/regime/output:
 - runtime, peak memory when available, solver calls, mask/fallback counts, and failures;
 - input/output SHA256 and merged-config digest.
 
-- [ ] **Step 5: Mark duplicate evidence explicitly**
+The aggregator accepts no generic failed case. It validates the unique bin2cell N/A against all of the following before removing it from the failure table:
+
+- identity `full/bin2cell/tacco_tacco`, `ok=false`, `code_data_or_contract`, and the exact production error prefix;
+- source provenance, canonical merged-config hash, paired non-solver config, fixture digest/signature, and derived fixture equality with bin2cell POT/POT and TACCO/POT;
+- global TACCO success, 50-by-988 support telemetry with a 50-by-938 active block and 10,445 edges, cost conditioning, and the failed explicit TACCO local call with no reference measure;
+- `$NEW_ROOT/diagnostics/pre_fix_bin2cell_46a9f34_v3/diagnostic_float64_reanalysis.json`, SHA256 `58fd492b80b3854409c426994cbb540f45083ec1c2bbde9bb3b4d695ba625b55`;
+- `$NEW_ROOT/diagnostics/rank_prefix_bin2cell_20260715/diagnostic.json`, SHA256 `634ac34202b6bf7ccb83dcd873f201c1df5ae9e5be85d21b18ec0c41287ecdb0`.
+
+Keep bin2cell POT/POT versus TACCO/POT global deltas. Mark all comparisons requiring bin2cell TACCO local output as N/A. Produce separate macro scopes: POT/POT and TACCO/POT over four independent fixtures, then TACCO/POT and TACCO/TACCO over the three fully observed local fixtures.
+
+Before output comparison, require every task's three regimes to have self-consistent merged-config and fixture digests, equal fixture signatures, equal non-solver configuration, equal derived/cache inputs where applicable, and self-consistent gene-cache digests. For cross-regime artifact pairing, read observation and gene identifiers from each live hash-bound H5AD. Require unique identifiers, equal sorted observation sets, and equality between every output observation set and its ground-truth intersection, while reporting observation-order equality separately. Continue to require both live gene order and gene-set equality.
+
+Align metric CSV vectors by unique `Gene` ID, so their row order may differ but their gene sets may not. Compute three independent pairwise finite-gene intersections: POT/POT versus TACCO/POT for the global delta, POT/POT versus TACCO/TACCO for the full delta, and TACCO/POT versus TACCO/TACCO for the local increment. Macro summaries must use the means from the corresponding pair rather than one three-regime intersection.
+
+- [ ] **Step 5: Test the aggregator contracts on CFFF**
+
+Upload the ignored test to the external test directory; it resolves the separately uploaded root-level aggregator through an explicit environment variable:
+
+```bash
+/Users/jiaoyifeng/PycharmProjects/gpu-monitor/.venv/bin/python \
+  /tmp/cfff_exec.py --port 30162 --timeout 120 \
+  'mkdir -p /cpfs01/projects-HDD/cfff-a2c078b2901c_HDD/jiaoyifeng/code/revise_tacco_correctness_20260715/tests_hidden'
+/Users/jiaoyifeng/PycharmProjects/gpu-monitor/.venv/bin/python \
+  /tmp/cfff_exec.py --port 30162 --timeout 120 \
+  --upload tests/local_validation/test_aggregate_tacco_correctness.py \
+  /cpfs01/projects-HDD/cfff-a2c078b2901c_HDD/jiaoyifeng/code/revise_tacco_correctness_20260715/tests_hidden/test_aggregate_tacco_correctness.py
+```
+
+```bash
+export PYTHONPATH=$NEW_ROOT/source
+export REVISE_TACCO_AGGREGATOR_PATH=$NEW_ROOT/aggregate_tacco_correctness.py
+$PY -m pytest -q $NEW_ROOT/tests_hidden/test_aggregate_tacco_correctness.py
+```
+
+Require fail-closed tests for case/error/evidence mutations, non-bin2cell fixture/config mismatches across regimes, exactly 120 accounting rows with four N/A rows, retained bin2cell global deltas with local deltas N/A, pair-specific finite masks, four-versus-three fixture macro counts, and live H5AD observation-set pairing with reordered observations.
+
+- [ ] **Step 6: Mark duplicate evidence explicitly**
 
 Verify and report that `batch_effect:50_3 == spot_size:50` and `gene_panel == gene_dropout` by fixture hashes, output hashes, and an algorithm-config digest that removes only `io.data_root`, `io.output_root`, `runtime.cf_strategy`, and `runtime.confounding` before canonical JSON hashing. Do not claim the raw merged-config hashes are equal because their task identities differ. Display all six task names, but compute aggregate scientific conclusions over the four independent fixtures only.
 
@@ -981,7 +1018,7 @@ Verify and report that `batch_effect:50_3 == spot_size:50` and `gene_panel == ge
 **Files:**
 
 - Review: every tracked diff from `origin/sl`
-- Review: `$NEW_ROOT/report/benchmark_comparison.md`
+- Review: `$NEW_ROOT/report/tacco_correctness_report.md`
 
 - [ ] **Step 1: Run static checks on the final tracked source in CFFF**
 
@@ -1003,7 +1040,7 @@ No local runtime test substitutes for a CFFF rerun. Commit each coherent repair 
 
 - [ ] **Step 4: Re-run the full acceptance gate**
 
-Require focused tests, structural validation, six strategy smokes, 18/18 benchmark cases, complete per-task metrics, and clean independent review.
+Require focused tests, structural validation, six strategy smokes, 18/18 outcome contracts (17 metric successes plus one proven N/A), all 120 accounting rows, scope-correct macros, live identifier pairing, and clean independent review.
 
 - [ ] **Step 5: Present the result without publishing to `sl`**
 

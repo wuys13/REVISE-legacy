@@ -96,7 +96,7 @@ The local OT wrapper receives the validity mask in the same orientation as its s
 
 `GraphAggregateKernel.run` will accept an optional `valid_neighbor_mask` with the same observation-by-neighbor shape as `neighbor_idx_matrix`. It will reject shape mismatches. Zero-weight rows use an identity/self fallback, not a uniform distribution over padded indices.
 
-Default TACCO local OT is balanced, so a hard support mask can produce a marginal-validation failure. REVISE will not infer from residuals alone whether the cause is mathematical support infeasibility or numerical non-convergence, and it will not soften the mask or silently fall back to POT. Validation raises an error containing the maximum row/column residual and support counts. The focused real-data smoke tests must pass masked marginal validation before the full benchmark proceeds.
+Default TACCO local OT is balanced, so a hard support mask can produce a marginal-validation failure. REVISE does not infer feasibility from residuals alone: TACCO 0.5.0 may enter continuation only after a sparse HiGHS linear program proves the normalized hard-support transport problem feasible. HiGHS infeasibility, an indeterminate LP status, or any numerical warning fails closed. The mask is never softened and the solver never falls back to POT. Validation raises an error containing marginal residuals and support counts.
 
 ### 3.4 Native benchmark solver routing
 
@@ -171,7 +171,7 @@ All six public benchmark task names are executed because the requested report is
 - gene_panel;
 - gene_dropout.
 
-Each runs under the three regimes, producing 18 named cases. The report also groups byte-identical task pairs and identifies that the matrix contains 12 independent task-regime cases. Duplicate task names remain visible in tables but count once in aggregate scientific conclusions.
+Each runs under the three regimes, producing 18 named outcome contracts. The accepted full matrix is 17 metric successes plus one proven no-metric outcome: `bin2cell/TACCO-TACCO` is mathematically infeasible for the frozen 50-by-938 active hard support. This outcome is accepted only when the case identity, full-phase failure payload, exact production error prefix, source/config/fixture pairing, TACCO telemetry, and two fixed diagnostic SHA256 values all match. Every other missing or failed case remains a hard failure. The report also groups byte-identical task pairs and identifies 12 independent task-regime names; duplicate task names remain visible but count once in aggregate scientific conclusions.
 
 No replacement dropout fixture, batch sweep, or spot-size sweep is created in this repair.
 
@@ -187,6 +187,8 @@ Every run records:
 - random seed and deterministic settings;
 - wall-clock runtime and peak memory when available;
 - output hashes and failure traceback.
+
+The accepted bin2cell N/A additionally binds the float64 HiGHS diagnostic (`58fd492b...`) and the K50/K14 Hall/rank-prefix diagnostic (`634ac342...`) by fixed paths relative to the CFFF root. The latter proves K50 max-flow deficiency and records that truncating to K14 would delete 36 of 50 ranks and change donor weights, so rank truncation is not treated as a transparent numerical repair.
 
 Intermediate and generated benchmark artifacts stay on CFFF and are not committed to Git.
 
@@ -211,6 +213,10 @@ The focused suite covers:
 - hard-mask feasible support and marginal-validation failures, with exactly zero invalid-edge coupling;
 - an all-valid sc-SVC SR benchmark golden case proving the shared helper matches the pre-existing correct `1 - similarity/max` behavior;
 - metric argument order and NRMSE denominator.
+- aggregator fail-closed acceptance of the unique bin2cell infeasibility outcome, 120-row accounting, global-only bin2cell deltas, and scope-correct macro counts;
+- cross-regime input pairing for every task, including self-consistent fixture/config hashes, equal non-solver configuration, and equal derived/cache inputs;
+- pair-specific finite-gene intersections for global, full, and local metric deltas when regime finite masks differ;
+- live hash-bound H5AD pairing that separates observation order from observation-set equality while retaining both gene-order and gene-set gates.
 
 ### 5.2 Functional and regression checks
 
@@ -221,11 +227,11 @@ Before the full benchmark, CFFF runs:
 3. one small real-data smoke case for each of the three benchmark strategies under POT and TACCO local OT;
 4. the repository's structural/full-regression validators if present in the CFFF source snapshot; otherwise the equivalent route-manifest and output-contract checks in the external harness.
 
-No benchmark is accepted merely because it exits successfully. Each case must produce a valid H5AD, finite metrics, the requested solver telemetry, and the expected observation/gene dimensions.
+No benchmark is accepted merely because it exits successfully. Seventeen metric-success cases must produce valid H5AD files, finite metrics, the requested solver telemetry, and expected dimensions. The sole exception is `bin2cell/TACCO-TACCO`, which must exit nonzero with the exact proven-infeasible contract; it must not fabricate an H5AD or metric.
 
 ### 5.3 Full benchmark report
 
-For every named task and regime, the report includes:
+The report contains exactly 120 task/regime/output/metric accounting rows: 116 computed rows and four explicit N/A rows for the single bin2cell output under TACCO/TACCO. For every named task and regime, it includes:
 
 - PCC mean and finite-gene count;
 - SSIM mean and finite-gene count;
@@ -237,6 +243,12 @@ For every named task and regime, the report includes:
 - global/local solver calls;
 - invalid-slot ratio, no-valid-neighbor count, and zero-valid-coupling fallback count;
 - wall-clock runtime, peak memory when available, and failure status.
+
+Bin2cell retains the paired POT/POT-versus-TACCO/POT global delta. TACCO/TACCO-versus-POT/POT and TACCO/TACCO-versus-TACCO/POT local deltas are N/A. Macro summaries use four independent fixtures for the global switch and only the three fully observed fixtures (segmentation, batch_effect, and gene_panel) for the local switch.
+
+Before comparing outputs, every task must prove that all regimes use self-consistent and equal fixture records, equal derived/cache inputs where applicable, self-consistent gene-cache digests, and an equal merged configuration after removing only solver choices and I/O paths. Cross-regime output pairing then reads every live hash-bound H5AD and requires unique identifiers. Observation order and observation-set equality are reported separately: compared regimes may differ in concatenation order, but their sorted observation-set hashes must match, and each output observation set must equal its ground-truth intersection. Live gene order and gene sets must both match across regimes.
+
+Metric CSV vectors are independently aligned by unique `Gene` identifiers, so their row order may differ but their gene sets may not. Each reported contrast uses its own pairwise finite-gene intersection: POT/POT versus TACCO/POT for the global delta, POT/POT versus TACCO/TACCO for the full delta, and TACCO/POT versus TACCO/TACCO for the local increment. A third regime must not remove a gene that is finite in the two regimes actually being compared.
 
 The summary distinguishes algorithm effects from duplicate-task evidence and input-scale corrections. Previous segmentation/bin2cell TACCO numbers using the log reference are marked invalid for algorithm comparison.
 
@@ -269,8 +281,8 @@ The repair is complete only when all of the following hold:
 3. Label-alignment tests prove semantic rather than positional mapping.
 4. Padded neighbors cannot influence reconstructed expression, and zero-valid rows preserve input exactly.
 5. Derived segmentation/bin2cell raw reference passes all inversion and cross-reference assertions.
-6. All 18 named benchmark cases pass with complete artifacts and metrics. A transient CFFF/platform failure is recorded and retried, but does not count as successful completion; a code, routing, solver-support, or data-contract failure must be fixed before the benchmark is complete.
-7. The final report presents every task/metric, duplicate-task status, finite counts, runtime, and solver telemetry.
+6. All 18 named outcome contracts are satisfied: 17 complete metric successes and one strictly proven `bin2cell/TACCO-TACCO` N/A. A transient CFFF/platform failure is recorded and retried; any other code, routing, solver-support, evidence-hash, or data-contract failure is rejected.
+7. The final report presents 120 accounting rows, every computable task/metric, four explicit N/A rows, duplicate-task status, finite counts, runtime, solver telemetry, global/local macro scopes, and infeasibility evidence.
 8. An independent code review finds no unresolved correctness issue in the changed scope.
 
 ## 9. Non-goals
