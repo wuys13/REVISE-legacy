@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Mapping
+from uuid import uuid4
 
 
 def benchmark_case_leaf(route_key: str, io_cfg: Mapping[str, Any]) -> str | None:
@@ -53,5 +54,5 @@ def build_run_dir(output_root: str, sample_name: str, route_key: str, io_cfg: Ma
         return task_dir if leaf is None else task_dir / leaf
 
     safe_route = route_key.replace(":", "__")
-    leaf = datetime.now().strftime("%Y%m%d_%H%M%S")
+    leaf = f"{datetime.now():%Y%m%d_%H%M%S_%f}_{uuid4().hex[:8]}"
     return Path(output_root) / sample_name / safe_route / leaf

@@ -323,7 +323,6 @@ def _build_svc(
     provenance = {
         "strategy": ctx.runtime.get("strategy"),
         "route": ctx.route,
-        "stage_trace": list(ctx.stage_trace),
         "output_keys": sorted(outputs.keys()),
         "primary_output_key": primary_key,
         "ot_events": list(ctx.ot_events),

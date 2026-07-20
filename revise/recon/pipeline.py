@@ -7,21 +7,10 @@ from revise.backend.contracts import EvaluationPolicy
 from revise.backend.contracts import InputValidationPolicy
 from revise.backend.contracts import LocalRefinementStrategy
 from revise.svc import SVC
+from revise.utils.provenance import completed_artifact
 
 
 class UnifiedReconstructionPipeline:
-    STAGE_ORDER = [
-        "validate_inputs",
-        "global_anchoring",
-        "prepare_local_units",
-        "build_graph",
-        "build_ot_problem",
-        "solve_ot",
-        "update_expression",
-        "finalize_svc",
-        "evaluate_if_needed",
-    ]
-
     def __init__(
         self,
         strategy: LocalRefinementStrategy,
@@ -36,81 +25,88 @@ class UnifiedReconstructionPipeline:
         # Template Method: this order is fixed across all modes/routes.
         # Strategy implementations can customize internals per stage but must
         # not change lifecycle topology.
-        self.validate_inputs(ctx)
+        self._run_stage(ctx, "validate_inputs", self.validate_inputs)
         if ctx.dry_run:
+            ctx.skip_pending_stages("dry_run")
             ctx.svc = SVC(
                 expr=None,
                 spatial=None,
                 svc_kind=str(ctx.runtime.get("svc_kind", "sc")),
-                provenance={"stage_trace": list(ctx.stage_trace), "dry_run": True},
+                provenance={"dry_run": True},
                 artifacts={},
             )
+            ctx.mark_run_succeeded()
             return ctx.svc
 
-        self.global_anchoring(ctx)
+        self._run_stage(ctx, "global_anchoring", self.global_anchoring)
+        self._run_stage(ctx, "local_refinement", self.local_refinement)
+        self._run_stage(ctx, "finalize", self.finalize_svc)
+
+        evaluation_skip = self._evaluation_skip_reason_or_fail(ctx)
+        if evaluation_skip is None:
+            self._run_stage(ctx, "evaluate", self.evaluate_if_needed)
+        else:
+            ctx.skip_stage("evaluate", evaluation_skip)
+        ctx.mark_run_succeeded()
+        return ctx.svc
+
+    def _run_stage(self, ctx, stage: str, operation) -> None:
+        ctx.start_stage(stage)
+        ctx.logger.info("[pipeline] stage=%s", stage)
+        try:
+            operation(ctx)
+        except KeyboardInterrupt as exc:
+            try:
+                ctx.terminate_stage(stage, exc, interrupted=True)
+            except BaseException as persistence_error:
+                raise exc from persistence_error
+            raise
+        except Exception as exc:
+            try:
+                ctx.terminate_stage(stage, exc)
+            except BaseException as persistence_error:
+                raise exc from persistence_error
+            raise
+        else:
+            ctx.succeed_stage(stage)
+
+    def validate_inputs(self, ctx) -> None:
+        self.validation_policy.validate(ctx)
+        self.strategy.prepare_context(ctx)
+
+    def global_anchoring(self, ctx) -> None:
+        self.strategy.global_anchoring(ctx)
+
+    def local_refinement(self, ctx) -> None:
         self.prepare_local_units(ctx)
         self.build_graph(ctx)
         self.build_ot_problem(ctx)
         self.solve_ot(ctx)
         self.update_expression(ctx)
-        self.finalize_svc(ctx)
-        self.evaluate_if_needed(ctx)
-        return ctx.svc
-
-    def _record_stage(self, ctx, stage: str) -> None:
-        ctx.stage_trace.append(stage)
-        ctx.logger.info("[pipeline] stage=%s", stage)
-
-    def validate_inputs(self, ctx) -> None:
-        self._record_stage(ctx, "validate_inputs")
-        self.validation_policy.validate(ctx)
-        self.strategy.prepare_context(ctx)
-
-    def global_anchoring(self, ctx) -> None:
-        self._record_stage(ctx, "global_anchoring")
-        self.strategy.global_anchoring(ctx)
 
     def prepare_local_units(self, ctx) -> None:
-        self._record_stage(ctx, "prepare_local_units")
         self.strategy.prepare_local_units(ctx)
 
     def build_graph(self, ctx) -> None:
-        self._record_stage(ctx, "build_graph")
         self.strategy.build_graph(ctx)
 
     def build_ot_problem(self, ctx) -> None:
-        self._record_stage(ctx, "build_ot_problem")
         self.strategy.build_ot_problem(ctx)
 
     def solve_ot(self, ctx) -> None:
-        self._record_stage(ctx, "solve_ot")
         self.strategy.solve_ot(ctx)
 
     def update_expression(self, ctx) -> None:
-        self._record_stage(ctx, "update_expression")
         self.strategy.update_expression(ctx)
 
     def finalize_svc(self, ctx) -> None:
-        self._record_stage(ctx, "finalize_svc")
         ctx.svc = self.strategy.finalize_svc(ctx)
         self._persist_outputs(ctx)
 
     def evaluate_if_needed(self, ctx) -> None:
-        self._record_stage(ctx, "evaluate_if_needed")
-        if not self.evaluation_policy.should_evaluate(ctx):
-            ctx.logger.info("[pipeline] evaluation skipped by policy")
-            return
         from revise.analysis.metrics import compute_metric
 
         outputs = dict(ctx.svc.artifacts.get("outputs", {})) if ctx.svc else {}
-        if not outputs:
-            ctx.logger.warning("[pipeline] no outputs available for evaluation")
-            return
-
-        if ctx.real_st_adata is None:
-            ctx.logger.warning("[pipeline] real_st_adata is missing; benchmark evaluation skipped")
-            return
-
         metrics_dir = Path(ctx.run_dir) / "metrics"
         metrics_dir.mkdir(parents=True, exist_ok=True)
 
@@ -133,6 +129,7 @@ class UnifiedReconstructionPipeline:
             )
             out_file = metrics_dir / f"{key}_metrics_normalized.csv"
             metrics_df.to_csv(out_file)
+            ctx.record_artifact(completed_artifact(f"metric:{key}", out_file))
             ctx.quality_metrics[key] = metrics_df
             computed_metrics[key] = metrics_df
 
@@ -145,10 +142,58 @@ class UnifiedReconstructionPipeline:
                 primary_key = ctx.svc.provenance.get("primary_output_key")
             if primary_key not in computed_metrics:
                 primary_key = next(iter(computed_metrics.keys()))
-            computed_metrics[primary_key].to_csv(Path(ctx.run_dir) / "metrics_normalized.csv")
+            compatibility_path = Path(ctx.run_dir) / "metrics_normalized.csv"
+            computed_metrics[primary_key].to_csv(compatibility_path)
+            ctx.record_artifact(
+                completed_artifact("metric:compatibility", compatibility_path)
+            )
 
         if ctx.svc is not None:
             ctx.svc.quality_metrics = dict(ctx.quality_metrics)
+
+    def _evaluation_skip_reason(self, ctx) -> str | None:
+        if not self.evaluation_policy.should_evaluate(ctx):
+            ctx.logger.info("[pipeline] evaluation skipped by policy")
+            return "policy_disabled"
+        outputs = dict(ctx.svc.artifacts.get("outputs", {})) if ctx.svc else {}
+        if not outputs:
+            ctx.logger.warning("[pipeline] no outputs available for evaluation")
+            return "no_outputs"
+        if ctx.real_st_adata is None:
+            ctx.logger.warning(
+                "[pipeline] real_st_adata is missing; benchmark evaluation skipped"
+            )
+            return "ground_truth_unavailable"
+        if not any(
+            not adata.obs.index.intersection(ctx.real_st_adata.obs.index).empty
+            for adata in outputs.values()
+        ):
+            ctx.logger.warning("[pipeline] no aligned outputs available for evaluation")
+            return "no_aligned_outputs"
+        return None
+
+    def _evaluation_skip_reason_or_fail(self, ctx) -> str | None:
+        try:
+            return self._evaluation_skip_reason(ctx)
+        except KeyboardInterrupt as exc:
+            self._terminate_pending_evaluation(ctx, exc, interrupted=True)
+            raise
+        except Exception as exc:
+            self._terminate_pending_evaluation(ctx, exc)
+            raise
+
+    @staticmethod
+    def _terminate_pending_evaluation(
+        ctx,
+        error: BaseException,
+        *,
+        interrupted: bool = False,
+    ) -> None:
+        try:
+            ctx.start_stage("evaluate")
+            ctx.terminate_stage("evaluate", error, interrupted=interrupted)
+        except BaseException as persistence_error:
+            raise error from persistence_error
 
     def _persist_outputs(self, ctx) -> None:
         if ctx.svc is None:
@@ -168,10 +213,12 @@ class UnifiedReconstructionPipeline:
             for key, adata in outputs.items():
                 path = artifacts_dir / f"{key}.h5ad"
                 adata.write_h5ad(path)
+                ctx.record_artifact(completed_artifact(f"output:{key}", path))
         elif not ctx.compatibility_mode:
             for key, adata in outputs.items():
                 path = Path(ctx.run_dir) / f"{key}.h5ad"
                 adata.write_h5ad(path)
+                ctx.record_artifact(completed_artifact(f"output:{key}", path))
 
         if ctx.compatibility_mode:
             self._emit_compatibility_files(ctx, outputs)
@@ -188,4 +235,8 @@ class UnifiedReconstructionPipeline:
         }
         for key, filename in compatibility_map.items():
             if key in outputs:
-                outputs[key].write_h5ad(Path(ctx.run_dir) / filename)
+                path = Path(ctx.run_dir) / filename
+                outputs[key].write_h5ad(path)
+                ctx.record_artifact(
+                    completed_artifact(f"compatibility:{key}", path)
+                )

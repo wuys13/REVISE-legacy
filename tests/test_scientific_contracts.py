@@ -353,6 +353,7 @@ def test_pipeline_evaluation_passes_aligned_ground_truth_before_prediction(
         quality_metrics={},
         compatibility_mode=False,
         stage_trace=[],
+        record_artifact=lambda *_args: None,
     )
     pipeline = UnifiedReconstructionPipeline(
         strategy=object(),
