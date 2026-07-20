@@ -211,9 +211,14 @@ def get_spatial_score(adata, res):
 
     labels = adata.obs[f"leiden_{res}"].to_numpy()
 
-    same_label_matrix = (labels[:, None] == labels[None, :]).astype(int)
-    same_label_matrix = scipy.sparse.csr_matrix(same_label_matrix)
-    spatial_count = (nn_graph_space.multiply(same_label_matrix)).sum(axis=1).A1
+    edges = nn_graph_space.tocoo(copy=True)
+    edges.sum_duplicates()
+    same_label = labels[edges.row] == labels[edges.col]
+    spatial_count = np.bincount(
+        edges.row,
+        weights=edges.data * same_label,
+        minlength=nn_graph_space.shape[0],
+    )
 
     adata.obs[f"spatial_score_{res}"] = spatial_count
 
