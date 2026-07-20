@@ -1,0 +1,251 @@
+{
+  "schema_version": 1,
+  "release": "0.1.0rc1",
+  "units": [
+    {
+      "id": "U13",
+      "state": "verified",
+      "depends_on": [],
+      "owner": "root",
+      "evidence": [
+        {
+          "kind": "git",
+          "value": "d6ea74974f474fee78a7b75de9d3d335aa9d79ba"
+        },
+        {
+          "kind": "repo",
+          "value": "release/legacy/legacy-release-index.json"
+        }
+      ],
+      "blocker_reason": null
+    },
+    {
+      "id": "U1",
+      "state": "in_progress",
+      "depends_on": ["U13"],
+      "owner": "root",
+      "evidence": [
+        {
+          "kind": "repo",
+          "value": "docs/plans/2026-07-21-001-refactor-revise-release-contract-plan.md"
+        }
+      ],
+      "blocker_reason": null
+    },
+    {
+      "id": "U2",
+      "state": "pending",
+      "depends_on": ["U1"],
+      "owner": null,
+      "evidence": [],
+      "blocker_reason": null
+    },
+    {
+      "id": "U3",
+      "state": "pending",
+      "depends_on": ["U2"],
+      "owner": null,
+      "evidence": [],
+      "blocker_reason": null
+    },
+    {
+      "id": "U4",
+      "state": "pending",
+      "depends_on": ["U2"],
+      "owner": null,
+      "evidence": [],
+      "blocker_reason": null
+    },
+    {
+      "id": "U5",
+      "state": "pending",
+      "depends_on": ["U1"],
+      "owner": null,
+      "evidence": [],
+      "blocker_reason": null
+    },
+    {
+      "id": "U14",
+      "state": "pending",
+      "depends_on": ["U2"],
+      "owner": null,
+      "evidence": [],
+      "blocker_reason": null
+    },
+    {
+      "id": "U15",
+      "state": "pending",
+      "depends_on": ["U3", "U14"],
+      "owner": null,
+      "evidence": [],
+      "blocker_reason": null
+    },
+    {
+      "id": "U6",
+      "state": "pending",
+      "depends_on": ["U2", "U3"],
+      "owner": null,
+      "evidence": [],
+      "blocker_reason": null
+    },
+    {
+      "id": "U7",
+      "state": "pending",
+      "depends_on": ["U2", "U3", "U15"],
+      "owner": null,
+      "evidence": [],
+      "blocker_reason": null
+    },
+    {
+      "id": "U8",
+      "state": "pending",
+      "depends_on": ["U2", "U7"],
+      "owner": null,
+      "evidence": [],
+      "blocker_reason": null
+    },
+    {
+      "id": "U9",
+      "state": "pending",
+      "depends_on": ["U2", "U7", "U8"],
+      "owner": null,
+      "evidence": [],
+      "blocker_reason": null
+    },
+    {
+      "id": "U10",
+      "state": "pending",
+      "depends_on": ["U4", "U6", "U7", "U15"],
+      "owner": null,
+      "evidence": [],
+      "blocker_reason": null
+    },
+    {
+      "id": "U16",
+      "state": "pending",
+      "depends_on": ["U7"],
+      "owner": null,
+      "evidence": [],
+      "blocker_reason": null
+    },
+    {
+      "id": "U17",
+      "state": "pending",
+      "depends_on": ["U3", "U6", "U8", "U9", "U10", "U16"],
+      "owner": null,
+      "evidence": [],
+      "blocker_reason": null
+    },
+    {
+      "id": "U11",
+      "state": "pending",
+      "depends_on": ["U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10", "U14", "U15", "U16", "U17"],
+      "owner": null,
+      "evidence": [],
+      "blocker_reason": null
+    },
+    {
+      "id": "U18",
+      "state": "pending",
+      "depends_on": ["U11", "U17"],
+      "owner": null,
+      "evidence": [],
+      "blocker_reason": null
+    },
+    {
+      "id": "U19",
+      "state": "pending",
+      "depends_on": ["U17", "U18"],
+      "owner": null,
+      "evidence": [],
+      "blocker_reason": null
+    },
+    {
+      "id": "U12",
+      "state": "blocked",
+      "depends_on": ["U13", "U19"],
+      "owner": null,
+      "evidence": [],
+      "blocker_reason": "Waiting for U19, release owner fields, and explicit authorization for external cutover."
+    }
+  ],
+  "audit_dispositions": [
+    {"id": "ARCH-01", "disposition": "active", "unit": "U7", "reason": "Define and enforce the runtime stage lifecycle.", "related_id": null},
+    {"id": "ARCH-02", "disposition": "active", "unit": "U2", "reason": "Unify the OT configuration contract.", "related_id": null},
+    {"id": "ARCH-03", "disposition": "deferred", "unit": null, "reason": "Broader architectural cleanup is outside the release-critical path.", "related_id": null},
+    {"id": "ARCH-04", "disposition": "deferred", "unit": null, "reason": "Further abstraction is deferred until the release contract is stable.", "related_id": null},
+
+    {"id": "DATA-01", "disposition": "active", "unit": "U8", "reason": "Preflight must reject invalid inputs before compute.", "related_id": null},
+    {"id": "DATA-02", "disposition": "active", "unit": "U14", "reason": "Runtime assertions must enforce supported input bounds.", "related_id": null},
+    {"id": "DATA-03", "disposition": "active", "unit": "U9", "reason": "CLI and package inputs need one public contract.", "related_id": null},
+    {"id": "DATA-04", "disposition": "active", "unit": "U9", "reason": "Optional capabilities must have explicit install boundaries.", "related_id": null},
+
+    {"id": "DOC-01", "disposition": "context", "unit": null, "reason": "Existing documentation structure is retained as migration context.", "related_id": null},
+    {"id": "DOC-02", "disposition": "active", "unit": "U11", "reason": "User-facing claims must match verified behavior.", "related_id": null},
+    {"id": "DOC-03", "disposition": "active", "unit": "U11", "reason": "Installation guidance must match package extras.", "related_id": null},
+    {"id": "DOC-04", "disposition": "active", "unit": "U11", "reason": "CLI documentation must match the supported entry point.", "related_id": null},
+    {"id": "DOC-05", "disposition": "active", "unit": "U11", "reason": "Output documentation must match the two-layer contract.", "related_id": null},
+    {"id": "DOC-06", "disposition": "active", "unit": "U12", "reason": "Public release links change only during authorized cutover.", "related_id": null},
+    {"id": "DOC-07", "disposition": "active", "unit": "U11", "reason": "Examples must avoid unsupported scientific claims.", "related_id": null},
+    {"id": "DOC-08", "disposition": "deferred", "unit": null, "reason": "Nonessential documentation expansion is deferred.", "related_id": null},
+    {"id": "DOC-09", "disposition": "active", "unit": "U11", "reason": "Release notes must describe evidence and limits.", "related_id": null},
+    {"id": "DOC-10", "disposition": "context", "unit": null, "reason": "Historical wording remains context for the claims rewrite.", "related_id": null},
+
+    {"id": "GOV-01", "disposition": "active", "unit": "U17", "reason": "CI and release gates must encode repository policy.", "related_id": null},
+    {"id": "GOV-02", "disposition": "active", "unit": "U1", "reason": "A checked state ledger provides one coordination index.", "related_id": null},
+    {"id": "GOV-03", "disposition": "active", "unit": "U11", "reason": "Documentation must state proof boundaries.", "related_id": null},
+    {"id": "GOV-04", "disposition": "active", "unit": "U12", "reason": "External mutations require named owners and authorization.", "related_id": null},
+
+    {"id": "NEW-01", "disposition": "active", "unit": "U15", "reason": "Scientific characterization must cover the accepted mechanism.", "related_id": null},
+    {"id": "NEW-02", "disposition": "active", "unit": "U15", "reason": "Characterization must expose uncertainty and limits.", "related_id": null},
+    {"id": "NEW-03", "disposition": "active", "unit": "U11", "reason": "Documentation must not overstate unverified outcomes.", "related_id": null},
+    {"id": "NEW-04", "disposition": "active", "unit": "U3", "reason": "TACCO routing needs freshness and telemetry evidence.", "related_id": null},
+    {"id": "NEW-05", "disposition": "active", "unit": "U15", "reason": "Scientific checks must distinguish characterization from proof.", "related_id": null},
+    {"id": "NEW-06", "disposition": "active", "unit": "U3", "reason": "Advertised TACCO paths must fail closed without fallback.", "related_id": null},
+    {"id": "NEW-07", "disposition": "active", "unit": "U7", "reason": "Stage failures need durable terminal states.", "related_id": null},
+    {"id": "NEW-08", "disposition": "active", "unit": "U17", "reason": "Release assets require reproducible validation gates.", "related_id": null},
+    {"id": "NEW-09", "disposition": "out_of_scope", "unit": null, "reason": "Duplicate benchmark evidence is intentionally excluded.", "related_id": null},
+
+    {"id": "PERF-01", "disposition": "active", "unit": "U5", "reason": "The graph implementation must avoid dense adjacency.", "related_id": null},
+    {"id": "PERF-02", "disposition": "active", "unit": "U6", "reason": "Import-time side effects must be removed.", "related_id": null},
+    {"id": "PERF-03", "disposition": "deferred", "unit": null, "reason": "Dense performance expansion is deferred after sparse graph repair.", "related_id": null},
+    {"id": "PERF-04", "disposition": "deferred", "unit": null, "reason": "Broader performance tuning is not a release gate.", "related_id": null},
+    {"id": "PERF-05", "disposition": "deferred", "unit": null, "reason": "Scale benchmarks are deferred from the first release loop.", "related_id": null},
+    {"id": "PERF-06", "disposition": "deferred", "unit": null, "reason": "Additional optimization is deferred pending real usage evidence.", "related_id": null},
+
+    {"id": "PKG-01", "disposition": "active", "unit": "U9", "reason": "Base and optional dependencies need an explicit split.", "related_id": null},
+    {"id": "PKG-02", "disposition": "active", "unit": "U17", "reason": "Distribution metadata must be validated before release.", "related_id": null},
+    {"id": "PKG-03", "disposition": "active", "unit": "U12", "reason": "Published package state changes only in the final cutover.", "related_id": null},
+    {"id": "PKG-04", "disposition": "active", "unit": "U17", "reason": "The release candidate and final artifact path need gates.", "related_id": null},
+
+    {"id": "QA-01", "disposition": "active", "unit": "U1", "reason": "The release state itself needs executable validation.", "related_id": null},
+    {"id": "QA-02", "disposition": "active", "unit": "U16", "reason": "The launcher needs deterministic smoke coverage.", "related_id": null},
+    {"id": "QA-03", "disposition": "active", "unit": "U17", "reason": "CI must run the release-critical regression set.", "related_id": null},
+    {"id": "QA-04", "disposition": "active", "unit": "U11", "reason": "Acceptance evidence and proof limits must be documented.", "related_id": null},
+
+    {"id": "REP-01", "disposition": "active", "unit": "U10", "reason": "Random allocation must be reproducible from the seed.", "related_id": null},
+    {"id": "REP-02", "disposition": "active", "unit": "U10", "reason": "Quota rounding and tie-breaking must be deterministic.", "related_id": null},
+    {"id": "REP-03", "disposition": "active", "unit": "U7", "reason": "Runtime state must preserve reproducible stage evidence.", "related_id": null},
+
+    {"id": "REPO-01", "disposition": "active", "unit": "U19", "reason": "The final repository must contain only release-scoped content.", "related_id": null},
+    {"id": "REPO-02", "disposition": "active", "unit": "U19", "reason": "Unrelated staging material must not enter the clean history.", "related_id": null},
+    {"id": "REPO-03", "disposition": "active", "unit": "U19", "reason": "The clean export needs a verified file inventory.", "related_id": null},
+    {"id": "REPO-04", "disposition": "active", "unit": "U18", "reason": "Large gallery sources need durable external preservation before removal.", "related_id": null},
+    {"id": "REPO-05", "disposition": "active", "unit": "U19", "reason": "Repository size gates must be enforced.", "related_id": null},
+    {"id": "REPO-06", "disposition": "active", "unit": "U19", "reason": "Notebook and build residue have zero tolerance in the clean export.", "related_id": null},
+    {"id": "REPO-07", "disposition": "active", "unit": "U12", "reason": "Repository replacement is a recoverable, authorized final action.", "related_id": null},
+
+    {"id": "SCI-01", "disposition": "out_of_scope", "unit": null, "reason": "Gene-panel and dropout expansion is intentionally excluded.", "related_id": null},
+    {"id": "SCI-02", "disposition": "active", "unit": "U15", "reason": "Scientific behavior requires characterized reference cases.", "related_id": null},
+    {"id": "SCI-03", "disposition": "active", "unit": "U11", "reason": "Scientific claims must stay within verified evidence.", "related_id": null},
+    {"id": "SCI-04", "disposition": "active", "unit": "U4", "reason": "Spot allocation quotas must follow the accepted rounding rule.", "related_id": null},
+    {"id": "SCI-05", "disposition": "active", "unit": "U4", "reason": "Missing cell placement must use seeded positional random allocation.", "related_id": null},
+    {"id": "SCI-06", "disposition": "active", "unit": "U2", "reason": "Global anchoring and local refinement need one OT selection surface.", "related_id": null},
+    {"id": "SCI-07", "disposition": "active", "unit": "U14", "reason": "Runtime scientific invariants need fail-closed assertions.", "related_id": null},
+
+    {"id": "WEB-01", "disposition": "active", "unit": "U12", "reason": "Published documentation changes only in the external cutover.", "related_id": null},
+    {"id": "WEB-02", "disposition": "context", "unit": null, "reason": "The current documentation service is context for WEB-01.", "related_id": "WEB-01"},
+    {"id": "WEB-03", "disposition": "active", "unit": "U12", "reason": "Public project links require post-cutover readback.", "related_id": null},
+    {"id": "WEB-04", "disposition": "healthy", "unit": null, "reason": "No corrective work is required for this web surface.", "related_id": null}
+  ]
+}
