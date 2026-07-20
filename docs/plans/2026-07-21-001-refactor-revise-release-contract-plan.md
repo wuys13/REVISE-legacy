@@ -293,17 +293,25 @@ flowchart TB
 **Files:**
 
 - Modify `revise/backend/kernels/global_anchoring.py`.
+- Create `revise/backend/ops/tacco_runtime.py`.
 - Modify `revise/backend/ops/local_ot.py`.
 - Modify `revise/backend/kernels/local_anchoring.py`.
+- Modify the five remaining direct local-OT callers in
+  `revise/backend/runners/sp_svc_application.py`,
+  `revise/backend/runners/sp_svc_benchmark.py`,
+  `revise/backend/runners/sc_svc_sr_application.py`,
+  `revise/backend/runners/sc_svc_sr_benchmark.py`, and
+  `revise/backend/runners/sc_svc_impute_benchmark.py`.
 - Modify `revise/backend/adapters.py`.
 - Modify `revise/recon/context.py`.
 - Modify `revise/framework.py`.
+- Modify `reconstruct.py`.
 - Modify `.github/workflows/ci.yml` to add the real-TACCO optional-environment job after local routing tests pass.
 - Create `tests/test_solver_routing.py`.
 - Create `tests/test_tacco_global_freshness.py`.
 - Create `tests/integration/test_tacco_solver_smoke.py`.
 
-**Approach:** Use a run-unique TACCO result key, accept only output created under that key, validate it, move it to the canonical label column, and remove the temporary key. Execution callbacks record requested before dispatch, attempted on branch entry, and completed only after validated return. Missing or unsupported TACCO raises an actionable error. Real TACCO integration is an optional-environment CI job but a mandatory release gate for every route advertised with TACCO.
+**Approach:** Use a run-unique TACCO result key, accept only output created under that key, validate it, move it to the canonical label column, and remove the temporary key. Execution callbacks record requested before dispatch, attempted on branch entry, and completed only after validated return; LR records one attempted/completed pair per physical solver invocation. Missing TACCO or any version other than the explicitly verified `0.5.0` fails with an actionable error and never falls back to POT. Real TACCO integration is an optional-environment CI job but a mandatory release gate. Keep configuration coverage for all 10 public profiles distinct from execution coverage for the six physical LR caller families.
 
 **Execution note:** First prove that stale/no-op TACCO output can pass the current implementation and that requested config can differ from the old marker; then implement the smallest freshness and telemetry changes.
 
@@ -315,8 +323,9 @@ flowchart TB
 - A no-op or malformed TACCO annotator fails instead of reusing old labels.
 - POT and TACCO GA/LR branches each emit requested, attempted, and completed in the correct order.
 - An exception after attempted but before validation omits completed and reports no fallback.
-- TACCO missing or outside the supported line fails closed; a base-only environment still runs POT.
-- A real supported TACCO install completes one GA, one LR, and each advertised route smoke.
+- An empty stabilized LR support records no attempted/completed event, while repeated LR calls keep independent call numbers and order.
+- TACCO missing or not exactly version 0.5.0 fails closed; a base-only environment still runs POT.
+- A real supported TACCO 0.5.0 install completes one synthetic GA and one synthetic LR without research-data downloads; all 10 profiles and six physical LR caller families have separate routing/caller evidence.
 
 **Verification:** Fake failure-path tests and real optional-environment smokes agree on solver identity, call count, freshness, and no-fallback behavior.
 
