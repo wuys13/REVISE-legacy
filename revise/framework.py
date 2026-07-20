@@ -182,6 +182,7 @@ class REVISEPipeline:
                     "pandas",
                     "scipy",
                     "POT",
+                    "tacco",
                     "leidenalg",
                 ]
             ),
@@ -189,6 +190,7 @@ class REVISEPipeline:
             "quality_metric_keys": sorted(ctx.quality_metrics.keys()),
             "svc_summary": ctx.svc.summary() if ctx.svc else {},
             "ot_config": copy.deepcopy(ctx.merged_config["ot"]),
+            "ot_events": copy.deepcopy(ctx.ot_events),
         }
 
         if ctx.svc is not None:

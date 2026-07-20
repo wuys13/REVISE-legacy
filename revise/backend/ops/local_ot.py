@@ -1,14 +1,14 @@
 from __future__ import annotations
 
-import importlib.metadata
 import warnings
 from typing import Any
 
 import numpy as np
 
+from revise.backend.ops.tacco_runtime import require_tacco
+
 
 _TACCO_MARGINAL_CONTINUATION_MAX_CYCLES = 1000
-_TACCO_MARGINAL_CONTINUATION_VERSION = "0.5.0"
 _TACCO_FEASIBILITY_ATOL = 1e-10
 
 
@@ -237,6 +237,7 @@ def solve_local_ot(
     pot_num_iter_max: int = 5000,
     reference_measure=None,
     valid_support_mask=None,
+    event_callback=None,
 ) -> np.ndarray:
     """Solve a local coupling with POT or TACCO using one matrix contract."""
     source, target, cost = _validated_inputs(source_mass, target_mass, cost_matrix)
@@ -298,6 +299,8 @@ def solve_local_ot(
     source_norm = None
     target_norm = None
     if normalized_method == "pot":
+        if event_callback is not None:
+            event_callback("lr", "pot", "attempted")
         import ot
 
         kwargs = {}
@@ -315,12 +318,9 @@ def solve_local_ot(
             **kwargs,
         )
     else:
-        try:
-            import tacco
-        except ModuleNotFoundError as exc:
-            raise ModuleNotFoundError(
-                'TACCO local OT requires the optional dependency; install "revise-svc[annotation]"'
-            ) from exc
+        if event_callback is not None:
+            event_callback("lr", "tacco", "attempted")
+        tacco = require_tacco()
 
         # Normalize in float64 before TACCO sees the marginals. Normalizing a
         # float32 array first can leave the promoted vectors with unequal totals.
@@ -399,6 +399,23 @@ def solve_local_ot(
     active_coupling = active_coupling.copy()
     active_coupling[~active_support] = 0.0
 
+    if normalized_method == "pot":
+        total_mass = float(active_coupling.sum())
+        if total_mass <= 0:
+            raise ValueError("POT local OT coupling must have positive total mass")
+        row_mass = active_coupling.sum(axis=1)
+        if np.any(row_mass[active_source > 0] <= 0):
+            raise ValueError(
+                "POT local OT coupling must have positive transported row mass "
+                "for every positive source marginal"
+            )
+        column_mass = active_coupling.sum(axis=0)
+        if np.any(column_mass[active_target > 0] <= 0):
+            raise ValueError(
+                "POT local OT coupling must have positive transported column mass "
+                "for every positive target marginal"
+            )
+
     if normalized_method == "tacco":
         errors = _tacco_marginal_errors(
             active_coupling,
@@ -416,13 +433,6 @@ def solve_local_ot(
         continuation_candidate = bool(
             errors["total"] <= 1e-6 and source_failed and target_passed
         )
-        if continuation_candidate and continuation_failure is None:
-            try:
-                tacco_version = importlib.metadata.version("tacco")
-            except importlib.metadata.PackageNotFoundError:
-                tacco_version = "unknown"
-            if tacco_version != _TACCO_MARGINAL_CONTINUATION_VERSION:
-                continuation_failure = f"unverified_tacco_version={tacco_version}"
         if continuation_candidate and continuation_failure is None:
             if not _tacco_hard_support_is_feasible(
                 source_norm,
@@ -493,4 +503,6 @@ def solve_local_ot(
 
     coupling = np.zeros(full_shape, dtype=active_coupling.dtype)
     coupling[np.ix_(source_idx, target_idx)] = active_coupling
+    if event_callback is not None:
+        event_callback("lr", normalized_method, "completed")
     return coupling

@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import uuid
+
 import numpy as np
-import ot
 import pandas as pd
 from anndata import AnnData
 
 from revise.backend.kernels.base import BaseKernel
 from revise.backend.ops.distance import bhattacharyya_distance
+from revise.backend.ops.tacco_runtime import require_tacco
 
 
 class GlobalAnchoringKernel(BaseKernel):
@@ -18,6 +20,30 @@ class GlobalAnchoringKernel(BaseKernel):
         self.cell_type_col = self.config.cell_type_col
         self.confidence_col = self.config.confidence_col
         self.unknown_key = self.config.unknown_key
+        self.event_callback = getattr(self.config, "ot_event_callback", None)
+
+    def _record_event(self, status: str) -> None:
+        if self.event_callback is not None:
+            self.event_callback("ga", self.mode, status)
+
+    @staticmethod
+    def _validate_coupling(result, expected_shape) -> np.ndarray:
+        coupling = np.asarray(result)
+        if coupling.shape != expected_shape:
+            raise ValueError(
+                f"Global OT coupling has shape {coupling.shape}, expected {expected_shape}"
+            )
+        try:
+            finite = np.isfinite(coupling)
+        except TypeError as exc:
+            raise ValueError("Global OT coupling values must be numeric") from exc
+        if not np.all(finite):
+            raise ValueError("Global OT coupling values must be finite")
+        if np.any(coupling < 0):
+            raise ValueError("Global OT coupling values must be non-negative")
+        if np.any(coupling.sum(axis=1) <= 0):
+            raise ValueError("Global OT coupling rows must have positive mass")
+        return coupling
 
     def run(self, st_adata: AnnData, sc_ref_adata: AnnData, **kwargs):
         if "cell_type_col" in kwargs:
@@ -30,8 +56,8 @@ class GlobalAnchoringKernel(BaseKernel):
                 raise ValueError(f"mode={self.mode} requires {required}")
 
             overlap_genes = list(st_adata.var_names.intersection(sc_ref_adata.var_names))
-            sc_ref_adata_overlap = sc_ref_adata[:, overlap_genes]
-            st_adata_overlap = st_adata[:, overlap_genes]
+            sc_ref_adata_overlap = sc_ref_adata[:, overlap_genes].copy()
+            st_adata_overlap = st_adata[:, overlap_genes].copy()
 
             dums = pd.get_dummies(sc_ref_adata_overlap.obs[self.cell_type_col], dtype=sc_ref_adata_overlap.X.dtype)
             ncats = dums.sum(axis=0)
@@ -72,6 +98,9 @@ class GlobalAnchoringKernel(BaseKernel):
                 kwargs["annotate_pot_reg_m"],
                 kwargs["annotate_pot_reg_type"],
             )
+            self._record_event("attempted")
+            import ot
+
             t_transform = ot.unbalanced.sinkhorn_unbalanced(
                 spot_prior.values,
                 type_prior.values,
@@ -82,35 +111,45 @@ class GlobalAnchoringKernel(BaseKernel):
                 verbose=True,
                 numItermax=5000,
             )
+            t_transform = self._validate_coupling(
+                t_transform,
+                (len(spot_prior), len(type_prior)),
+            )
             cell_type_ot = pd.DataFrame(t_transform, index=spot_prior.index, columns=type_prior.index)
             cell_type_ot *= (cell_type_ot > 0)
             cell_type_ot /= cell_type_ot.sum(axis=1).to_numpy()[:, None]
             st_adata.obsm[self.cell_type_col] = cell_type_ot
             st_adata = self._assign_result(cell_type_ot, st_adata)
+            self._record_event("completed")
             return st_adata
 
         if self.mode == "tacco":
-            import tacco as tc
+            self._record_event("attempted")
+            tc = require_tacco()
 
             st_adata_raw = st_adata.copy()
+            result_key = f"__revise_tacco_{uuid.uuid4().hex}"
             tc.tl.annotate(
                 st_adata_raw,
                 sc_ref_adata,
                 self.cell_type_col,
-                result_key=self.cell_type_col,
+                result_key=result_key,
             )
-            if self.cell_type_col not in st_adata_raw.obsm:
+            if result_key not in st_adata_raw.obsm:
                 raise KeyError(
-                    f"TACCO did not write requested obsm[{self.cell_type_col!r}]"
+                    f"TACCO did not write the fresh requested obsm[{result_key!r}]"
                 )
             cell_type_ot = self._validate_tacco_result(
-                st_adata_raw.obsm[self.cell_type_col],
+                st_adata_raw.obsm[result_key],
                 st_adata.obs_names,
                 sc_ref_adata.obs[self.cell_type_col],
             )
+            del st_adata_raw.obsm[result_key]
             st_adata.obsm = st_adata_raw.obsm.copy()
             st_adata.obsm[self.cell_type_col] = cell_type_ot
-            return self._assign_result(cell_type_ot, st_adata)
+            st_adata = self._assign_result(cell_type_ot, st_adata)
+            self._record_event("completed")
+            return st_adata
 
         raise NotImplementedError(f"Unsupported annotate_mode={self.mode}")
 
@@ -191,7 +230,8 @@ class GlobalAnchoringKernel(BaseKernel):
     def _assign_result(self, cell_type_probability: pd.DataFrame, st_adata: AnnData):
         max_columns = cell_type_probability.idxmax(axis=1)
         max_values = cell_type_probability.max(axis=1)
-        st_adata.obs[self.cell_type_col] = max_columns.values.astype(object).copy()
-        st_adata.obs[self.cell_type_col].replace({np.nan: self.unknown_key}, inplace=True)
+        labels = max_columns.to_numpy(dtype=object, copy=True)
+        labels[pd.isna(labels)] = self.unknown_key
+        st_adata.obs[self.cell_type_col] = labels
         st_adata.obs[self.confidence_col] = max_values.values.copy()
         return st_adata

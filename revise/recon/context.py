@@ -34,6 +34,61 @@ class PipelineContext:
     quality_metrics: Dict[str, Any] = field(default_factory=dict)
     artifacts: Dict[str, Any] = field(default_factory=dict)
     provenance: Dict[str, Any] = field(default_factory=dict)
+    ot_events: List[Dict[str, str | int]] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        for phase in ("ga", "lr"):
+            solver = self.merged_config["ot"][phase]["solver"]
+            self.record_ot_event(phase, solver, "requested")
+
+    def record_ot_event(self, phase: str, solver: str, status: str) -> None:
+        if phase not in {"ga", "lr"}:
+            raise ValueError(f"Unknown OT phase {phase!r}; expected 'ga' or 'lr'")
+        if status not in {"requested", "attempted", "completed"}:
+            raise ValueError(f"Unknown OT event status {status!r}")
+
+        expected_solver = str(self.merged_config["ot"][phase]["solver"])
+        normalized_solver = str(solver).strip().lower()
+        if normalized_solver != expected_solver:
+            raise ValueError(
+                f"OT {phase} event solver {normalized_solver!r} does not match "
+                f"configured solver {expected_solver!r}"
+            )
+
+        phase_events = [event for event in self.ot_events if event["phase"] == phase]
+        if status == "requested":
+            if phase_events:
+                raise ValueError(f"OT {phase} requested must be recorded exactly once")
+            call = 0
+        elif not phase_events or phase_events[0]["status"] != "requested":
+            raise ValueError(f"OT {phase} requested must be recorded before {status}")
+        elif status == "attempted":
+            if phase_events[-1]["status"] == "attempted":
+                raise ValueError(
+                    f"OT {phase} attempted cannot repeat before completed"
+                )
+            if phase == "ga" and any(
+                event["status"] == "attempted" for event in phase_events
+            ):
+                raise ValueError("OT ga can be attempted only once")
+            call = 1 + sum(
+                event["status"] == "attempted" for event in phase_events
+            )
+        else:
+            if phase_events[-1]["status"] != "attempted":
+                raise ValueError(
+                    f"OT {phase} completed requires a preceding attempted"
+                )
+            call = int(phase_events[-1]["call"])
+
+        self.ot_events.append(
+            {
+                "phase": phase,
+                "solver": normalized_solver,
+                "status": status,
+                "call": call,
+            }
+        )
 
     @property
     def io(self) -> Dict[str, Any]:

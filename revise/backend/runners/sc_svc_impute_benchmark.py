@@ -383,6 +383,7 @@ class ScSVCImpute(BenchmarkSVC):
                 pot_verbose=True,
                 pot_num_iter_max=5000,
                 reference_measure=sinkhorn_kwargs.get("c"),
+                event_callback=getattr(self.config, "ot_event_callback", None),
             )
             T_matrix = pd.DataFrame(
                 T_values,

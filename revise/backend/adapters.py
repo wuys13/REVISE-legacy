@@ -326,6 +326,7 @@ def _build_svc(
         "stage_trace": list(ctx.stage_trace),
         "output_keys": sorted(outputs.keys()),
         "primary_output_key": primary_key,
+        "ot_events": list(ctx.ot_events),
     }
     if extra_provenance:
         provenance.update(extra_provenance)
@@ -429,6 +430,7 @@ class RunnerBackedStrategy(LocalRefinementStrategy):
         # centrally managed under revise.backend.kernels.
         from revise.backend.kernels import build_kernel
 
+        ctx.runner_config.ot_event_callback = ctx.record_ot_event
         kernel = build_kernel("global_anchoring", config=ctx.runner_config, logger=ctx.logger)
         ctx.runner.st_adata = kernel.run(
             ctx.runner.st_adata,

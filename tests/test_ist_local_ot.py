@@ -178,6 +178,7 @@ def test_local_anchoring_routes_normalized_problem_to_shared_solver(
         "pot_reg_type": "kl",
         "pot_verbose": False,
         "pot_num_iter_max": 5000,
+        "event_callback": None,
     }
     assert result.obs["Level2"].tolist() == ["A", "B"]
 

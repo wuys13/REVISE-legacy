@@ -733,6 +733,7 @@ class ScSVCSr(BenchmarkSVC):
                 pot_num_iter_max=5000,
                 reference_measure=reference_measure,
                 valid_support_mask=valid_neighbor_mask.T,
+                event_callback=getattr(self.config, "ot_event_callback", None),
             )
 
             adata_cell = self.graph_aggregate.run(

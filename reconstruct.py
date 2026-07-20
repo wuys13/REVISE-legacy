@@ -292,11 +292,12 @@ def _build_set_overrides(args: argparse.Namespace) -> list[str]:
     return values + list(args.set_overrides)
 
 
-def _requested_ot_provenance(args: argparse.Namespace, svc) -> dict:
-    """Record requested config without claiming solver execution telemetry."""
+def _ot_provenance(args: argparse.Namespace, svc) -> dict:
+    """Record resolved OT config together with observed execution events."""
     return {
         "ot_method_override": args.ot_method,
         "ot_config": copy.deepcopy(svc.provenance.get("ot_config")),
+        "ot_events": copy.deepcopy(svc.provenance.get("ot_events", [])),
     }
 
 
@@ -362,7 +363,7 @@ def reconstruct(args: argparse.Namespace) -> tuple[AnnData, Path, dict]:
         {
             "profile": profile,
             "run_dir": svc.provenance.get("run_dir"),
-            **_requested_ot_provenance(args, svc),
+            **_ot_provenance(args, svc),
         }
     )
     # 对外只发布一个规范文件；平台名保留大小写以匹配论文和应用脚本命名。

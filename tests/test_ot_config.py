@@ -354,7 +354,7 @@ def test_explicit_cli_ot_flag_conflicts_with_overlapping_set(override):
         )
 
 
-def test_framework_provenance_names_resolved_ot_as_config_not_actual(tmp_path):
+def test_framework_provenance_records_resolved_ot_config_and_events(tmp_path):
     from revise.framework import REVISEPipeline
 
     merged = _merge(_raw_config())
@@ -370,15 +370,20 @@ def test_framework_provenance_names_resolved_ot_as_config_not_actual(tmp_path):
         stage_trace=[],
         quality_metrics={},
         svc=svc,
+        ot_events=[
+            {"phase": "ga", "solver": "pot", "status": "requested", "call": 0},
+            {"phase": "lr", "solver": "pot", "status": "requested", "call": 0},
+        ],
     )
 
     REVISEPipeline()._write_final_metadata(ctx)
 
     assert svc.provenance["ot_config"] == merged["ot"]
+    assert svc.provenance["ot_events"] == ctx.ot_events
     assert not any("actual" in key or "completed" in key for key in svc.provenance)
 
 
-def test_reconstruct_provenance_records_override_and_requested_config_only():
+def test_reconstruct_provenance_records_override_config_and_execution_events():
     import reconstruct
 
     svc = SimpleNamespace(
@@ -387,15 +392,20 @@ def test_reconstruct_provenance_records_override_and_requested_config_only():
                 "ga": {"solver": "tacco", "pot": {}},
                 "lr": {"solver": "pot", "pot": {}},
                 "impute": {},
-            }
+            },
+            "ot_events": [
+                {"phase": "ga", "solver": "tacco", "status": "requested", "call": 0},
+                {"phase": "lr", "solver": "pot", "status": "requested", "call": 0},
+            ],
         }
     )
 
-    provenance = reconstruct._requested_ot_provenance(_cli_args(ot_method=None), svc)
+    provenance = reconstruct._ot_provenance(_cli_args(ot_method=None), svc)
 
     assert provenance == {
         "ot_method_override": None,
         "ot_config": svc.provenance["ot_config"],
+        "ot_events": svc.provenance["ot_events"],
     }
     assert "ot_method" not in provenance
     assert not any("actual" in key or "completed" in key for key in provenance)
