@@ -3,7 +3,6 @@ from __future__ import annotations
 from typing import Any, Dict
 
 from revise.backend.contracts import CFStrategy
-from revise.backend.contracts import OTSolver
 from revise.backend.contracts import PlatformAdapter
 
 
@@ -11,8 +10,9 @@ class BasePlatformAdapter(PlatformAdapter):
     """Default platform adapter base class.
 
     Platform adapters are intentionally lightweight in the unified runtime:
-    they normalize/validate platform-level payload shape before CF/solver
-    plugins are applied.
+    they normalize/validate platform-level payload shape before confounding
+    factor plugins are applied. OT selection is handled by the resolved
+    ``ot.ga`` and ``ot.lr`` configuration in the runner adapters.
     """
 
     platform_id: str = "default"
@@ -84,22 +84,3 @@ class SegmentationCFStrategy(DefaultCFStrategy):
                 "strategy": strategy,
             }
         return payload
-
-
-class NoOpOTSolver(OTSolver):
-    """Route-level OT solver plugin.
-
-    Current backend kernels keep OT internals, so this plugin is a routing
-    placeholder that records solver selection in runtime for provenance.
-    """
-
-    solver_id: str = "default"
-
-    def solve(self, payload: Dict[str, Any]) -> Dict[str, Any]:
-        runtime = payload.setdefault("runtime", {})
-        runtime.setdefault("ot_solver", self.solver_id)
-        return payload
-
-
-class PotOTSolver(NoOpOTSolver):
-    solver_id = "pot"

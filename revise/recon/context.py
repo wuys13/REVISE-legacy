@@ -58,6 +58,5 @@ class PipelineContext:
             "strategy": self.runtime.get("strategy"),
             "platform_adapter": self.runtime.get("platform_adapter"),
             "cf_strategy": self.runtime.get("cf_strategy"),
-            "ot_solver": self.runtime.get("ot_solver"),
             "compatibility_mode": self.runtime.get("compatibility_mode"),
         }

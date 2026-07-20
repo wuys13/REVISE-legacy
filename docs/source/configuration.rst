@@ -86,8 +86,10 @@ Router
 ------
 
 The router maps ``platform`` and ``confounding`` to the concrete mode, task,
-SVC kind, strategy, platform adapter, confounding-factor strategy, and OT solver
-plugin.
+SVC kind, strategy, platform adapter, and confounding-factor strategy. Solver
+selection is independent of routing: ``ot.ga.solver`` controls global
+anchoring and ``ot.lr.solver`` controls local refinement. Backend adapters
+translate those values and their POT parameters into existing runner contracts.
 
 .. list-table::
    :header-rows: 1
@@ -125,8 +127,8 @@ plugin.
 The active strategy registry currently includes application, hyperresolution,
 super-resolution, segmentation/bin2cell benchmark, and imputation benchmark
 strategies. The plugin registry includes ``sim2real``, ``hST``, ``iST``, and
-``sST`` platform adapters, confounding-factor strategies, and the ``pot`` OT
-solver route marker.
+``sST`` platform adapters and confounding-factor strategies. OT implementations
+are not plugin-registry entries.
 
 
 Override Examples

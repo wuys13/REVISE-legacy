@@ -143,19 +143,19 @@ class ApplicationScSrConf(BaseConf):
     prep_sc_min_cells: int = 100
 
     # graph parameters
-    rec_graph_n_neighbors = 20
-    rec_graph_method = "joint"
-    rec_graph_alpha = 0.2
-    rec_graph_exp_neighbor_num = 10
-    rec_graph_spatial_neighbor_num = 20
+    rec_graph_n_neighbors: int = 20
+    rec_graph_method: str = "joint"
+    rec_graph_alpha: float = 0.2
+    rec_graph_exp_neighbor_num: int = 10
+    rec_graph_spatial_neighbor_num: int = 20
 
     # pot parameters
-    rec_pot_reg = 0.05
-    rec_pot_reg_m = 1.0
-    rec_pot_reg_type = "kl"
+    rec_pot_reg: float = 0.05
+    rec_pot_reg_m: float = 1.0
+    rec_pot_reg_type: str = "kl"
     rec_ot_method: str = "pot"
-    rec_alpha = 1.0
-    rec_match_spot_sum = False
+    rec_alpha: float = 1.0
+    rec_match_spot_sum: bool = False
 
     # svc parameters
     svc_completeness: bool = True

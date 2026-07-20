@@ -4,7 +4,9 @@ Architecture
 REVISE is organized around a single public orchestration API and a fixed
 reconstruction lifecycle. Profiles in ``revise/revise.yaml`` select the route;
 registries map that route to concrete platform adapters, confounding-factor
-strategies, OT solver markers, and local reconstruction strategies.
+strategies, and local reconstruction strategies. OT solver selection lives in
+``ot.ga`` and ``ot.lr`` and is translated into runner contracts by the backend
+adapters.
 
 System Map
 ----------
@@ -14,7 +16,8 @@ System Map
    REVISEPipeline.run()
    |-- load revise/revise.yaml
    |-- merge defaults, profile, runtime/io overrides, and set_overrides
-   |-- resolve platform adapter, confounding strategy, and OT solver
+   |-- resolve platform adapter and confounding strategy
+   |-- translate ot.ga and ot.lr into the selected runner contract
    |-- create PipelineContext and run directory
    `-- delegate to UnifiedReconstructionPipeline
        |-- validate_inputs
@@ -56,7 +59,7 @@ rather than scattered through scripts.
        reconstruction, benchmark, sc-SVC, and imputation settings.
    * - ``router``
      - Maps ``platform`` plus ``confounding`` to mode, task, SVC kind,
-       strategy, platform adapter, confounding strategy, and OT solver.
+       strategy, platform adapter, and confounding strategy.
    * - ``profiles``
      - Named presets used by wrapper scripts, notebooks, and direct API calls.
    * - ``locked_params``
@@ -102,8 +105,8 @@ The backend separates route selection from implementation details:
 - ``StrategyRegistry`` selects local refinement strategies such as
   ``SpSvcApplicationStrategy``, ``ScSvcApplicationStrategy``,
   ``ScSvcSrBenchmarkStrategy``, and ``ScSvcImputeBenchmarkStrategy``.
-- ``PluginRegistry`` selects platform adapters, confounding-factor strategies,
-  and OT solver route markers.
+- ``PluginRegistry`` selects platform adapters and confounding-factor
+  strategies. It does not select OT implementations.
 - Analysis services consume the unified ``SVC`` result carrier and keep
   notebook-facing downstream workflows compatible.
 

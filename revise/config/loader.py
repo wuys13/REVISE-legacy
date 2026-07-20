@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import copy
+import math
+from numbers import Real
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Tuple
 
@@ -21,7 +23,6 @@ DEFAULT_SECTION_KEYS = {
     "runtime",
     "io",
     "columns",
-    "annotate",
     "preprocess",
     "graph",
     "ot",
@@ -31,7 +32,6 @@ DEFAULT_SECTION_KEYS = {
     "sc",
     "impute",
     "posterior_conditioning",
-    "local_ot",
 }
 RUNTIME_KEYS = {
     "seed",
@@ -45,7 +45,6 @@ RUNTIME_KEYS = {
     "strategy",
     "platform_adapter",
     "cf_strategy",
-    "ot_solver",
 }
 IO_KEYS = {
     "data_root",
@@ -67,11 +66,13 @@ IO_KEYS = {
     "spatialdata_coordinate_system",
 }
 COLUMNS_KEYS = {"cell_type_col", "sub_cell_type_col", "confidence_col", "unknown_key"}
-ANNOTATE_KEYS = {"mode"}
 PREPROCESS_KEYS = {"st_min_counts", "st_min_cells", "sc_min_counts", "sc_min_cells", "st_min_transcripts"}
 GRAPH_KEYS = {"method", "alpha", "n_neighbors", "exp_neighbors", "spatial_neighbors"}
-OT_KEYS = {"global", "local", "impute"}
+OT_KEYS = {"ga", "lr", "impute"}
+OT_PHASE_KEYS = {"solver", "pot"}
 OT_LEAF_KEYS = {"reg", "reg_m", "reg_type"}
+OT_SOLVERS = {"pot", "tacco"}
+OT_REG_TYPES = {"entropy", "kl"}
 PLOT_KEYS = {"enabled", "cluster_resolutions", "min_genes", "min_cells", "sample_size"}
 RECONSTRUCT_KEYS = {"alpha"}
 BENCHMARK_KEYS = {"evaluate"}
@@ -117,8 +118,7 @@ POSTERIOR_CONDITIONING_KEYS = {
     "cost_strength",
     "strict",
 }
-LOCAL_OT_KEYS = {"method"}
-ROUTE_LEAF_KEYS = {"mode", "task", "svc_kind", "strategy", "platform_adapter", "cf_strategy", "ot_solver"}
+ROUTE_LEAF_KEYS = {"mode", "task", "svc_kind", "strategy", "platform_adapter", "cf_strategy"}
 LOCKED_PARAMS_KEYS = {"expose_in_cli", "keys"}
 
 
@@ -138,11 +138,75 @@ def _reject_unknown_keys(mapping: Dict[str, Any], allowed: set[str], ctx: str) -
         raise ConfigError(f"Unknown keys in {ctx}: {unknown}")
 
 
-def _validate_ot_section(ot_cfg: Dict[str, Any], ctx: str) -> None:
+def _validate_solver(value: Any, ctx: str) -> None:
+    if not isinstance(value, str) or value not in OT_SOLVERS:
+        raise ConfigError(
+            f"{ctx} must be a string in {sorted(OT_SOLVERS)}; got {value!r}"
+        )
+
+
+def _validate_pot_values(pot: Dict[str, Any], ctx: str) -> None:
+    reg = pot["reg"]
+    if isinstance(reg, bool) or not isinstance(reg, Real) or not math.isfinite(reg) or reg <= 0:
+        raise ConfigError(f"{ctx}.reg must be a finite real number greater than 0; got {reg!r}")
+
+    reg_m = pot["reg_m"]
+    if (
+        isinstance(reg_m, bool)
+        or not isinstance(reg_m, Real)
+        or not math.isfinite(reg_m)
+        or reg_m < 0
+    ):
+        raise ConfigError(
+            f"{ctx}.reg_m must be a finite real number greater than or equal to 0; "
+            f"got {reg_m!r}"
+        )
+
+    reg_type = pot["reg_type"]
+    if not isinstance(reg_type, str) or reg_type not in OT_REG_TYPES:
+        raise ConfigError(
+            f"{ctx}.reg_type must be a string in {sorted(OT_REG_TYPES)}; got {reg_type!r}"
+        )
+
+
+def _validate_ot_section(ot_cfg: Dict[str, Any], ctx: str, *, resolved: bool = False) -> None:
+    if "global" in ot_cfg:
+        raise ConfigError(f"{ctx}.global is no longer supported; replace ot.global -> ot.ga.pot")
+    if "local" in ot_cfg:
+        raise ConfigError(f"{ctx}.local is no longer supported; replace ot.local -> ot.lr.pot")
     _reject_unknown_keys(ot_cfg, OT_KEYS, ctx)
-    for name, leaf in ot_cfg.items():
-        leaf_map = _ensure_mapping(leaf, f"{ctx}.{name}")
-        _reject_unknown_keys(leaf_map, OT_LEAF_KEYS, f"{ctx}.{name}")
+    for name in ("ga", "lr"):
+        if name not in ot_cfg:
+            if resolved:
+                raise ConfigError(f"Missing required OT section: {ctx}.{name}")
+            continue
+        phase = _ensure_mapping(ot_cfg[name], f"{ctx}.{name}")
+        _reject_unknown_keys(phase, OT_PHASE_KEYS, f"{ctx}.{name}")
+        if resolved and set(phase) != OT_PHASE_KEYS:
+            missing = sorted(OT_PHASE_KEYS - set(phase))
+            raise ConfigError(f"Missing required OT keys in {ctx}.{name}: {missing}")
+        if "solver" in phase:
+            _validate_solver(phase["solver"], f"{ctx}.{name}.solver")
+        if "pot" in phase:
+            pot = _ensure_mapping(phase["pot"], f"{ctx}.{name}.pot")
+            _reject_unknown_keys(pot, OT_LEAF_KEYS, f"{ctx}.{name}.pot")
+            if resolved and set(pot) != OT_LEAF_KEYS:
+                missing = sorted(OT_LEAF_KEYS - set(pot))
+                raise ConfigError(f"Missing required OT keys in {ctx}.{name}.pot: {missing}")
+            if resolved:
+                _validate_pot_values(pot, f"{ctx}.{name}.pot")
+
+    if "impute" not in ot_cfg:
+        if resolved:
+            raise ConfigError(f"Missing required OT section: {ctx}.impute")
+    else:
+        impute = _ensure_mapping(ot_cfg["impute"], f"{ctx}.impute")
+        _reject_unknown_keys(impute, OT_LEAF_KEYS, f"{ctx}.impute")
+        if resolved and set(impute) != OT_LEAF_KEYS:
+            missing = sorted(OT_LEAF_KEYS - set(impute))
+            raise ConfigError(f"Missing required OT keys in {ctx}.impute: {missing}")
+        if resolved:
+            _validate_pot_values(impute, f"{ctx}.impute")
 
 
 def _validate_sc_section(sc_cfg: Dict[str, Any], ctx: str) -> None:
@@ -154,17 +218,28 @@ def _validate_sc_section(sc_cfg: Dict[str, Any], ctx: str) -> None:
 
 
 def _validate_sections(section_map: Dict[str, Any], ctx: str) -> None:
+    if "annotate" in section_map:
+        raise ConfigError(
+            f"{ctx}.annotate is no longer supported; replace annotate.mode -> ot.ga.solver"
+        )
+    if "local_ot" in section_map:
+        raise ConfigError(
+            f"{ctx}.local_ot is no longer supported; replace local_ot.method -> ot.lr.solver"
+        )
     _reject_unknown_keys(section_map, DEFAULT_SECTION_KEYS, ctx)
     for section, value in section_map.items():
         value_map = _ensure_mapping(value, f"{ctx}.{section}")
         if section == "runtime":
+            if "ot_solver" in value_map:
+                raise ConfigError(
+                    f"{ctx}.runtime.ot_solver is no longer supported; replace "
+                    "ot_solver -> ot.ga.solver + ot.lr.solver"
+                )
             _reject_unknown_keys(value_map, RUNTIME_KEYS, f"{ctx}.runtime")
         elif section == "io":
             _reject_unknown_keys(value_map, IO_KEYS, f"{ctx}.io")
         elif section == "columns":
             _reject_unknown_keys(value_map, COLUMNS_KEYS, f"{ctx}.columns")
-        elif section == "annotate":
-            _reject_unknown_keys(value_map, ANNOTATE_KEYS, f"{ctx}.annotate")
         elif section == "preprocess":
             _reject_unknown_keys(value_map, PREPROCESS_KEYS, f"{ctx}.preprocess")
         elif section == "graph":
@@ -187,8 +262,6 @@ def _validate_sections(section_map: Dict[str, Any], ctx: str) -> None:
                 POSTERIOR_CONDITIONING_KEYS,
                 f"{ctx}.posterior_conditioning",
             )
-        elif section == "local_ot":
-            _reject_unknown_keys(value_map, LOCAL_OT_KEYS, f"{ctx}.local_ot")
 
 
 def _validate_router(router: Dict[str, Any]) -> None:
@@ -196,6 +269,11 @@ def _validate_router(router: Dict[str, Any]) -> None:
         conf_map = _ensure_mapping(conf_map, f"router.{platform}")
         for confounding, route in conf_map.items():
             route_map = _ensure_mapping(route, f"router.{platform}.{confounding}")
+            if "ot_solver" in route_map:
+                raise ConfigError(
+                    f"router.{platform}.{confounding}.ot_solver is no longer supported; "
+                    "replace ot_solver -> ot.ga.solver + ot.lr.solver"
+                )
             _reject_unknown_keys(route_map, ROUTE_LEAF_KEYS, f"router.{platform}.{confounding}")
             required = {
                 "mode",
@@ -204,7 +282,6 @@ def _validate_router(router: Dict[str, Any]) -> None:
                 "strategy",
                 "platform_adapter",
                 "cf_strategy",
-                "ot_solver",
             }
             missing = sorted(k for k in required if route_map.get(k) in (None, ""))
             if missing:
@@ -333,6 +410,42 @@ def _validate_runtime(merged: Dict[str, Any]) -> None:
         raise ConfigError(f"Missing runtime keys after router resolution: {missing}")
 
 
+def _validate_resolved_config(merged: Dict[str, Any]) -> None:
+    """Strictly validate the complete config after every merge and route update."""
+    _validate_sections(merged, "resolved")
+    _validate_ot_section(
+        _ensure_mapping(merged.get("ot", {}), "resolved.ot"),
+        "resolved.ot",
+        resolved=True,
+    )
+    _validate_runtime(merged)
+    sc_cfg = _ensure_mapping(merged.get("sc", {}), "resolved.sc")
+    if sc_cfg.get("svc_completeness") is not True:
+        raise ConfigError("sc.svc_completeness must be exactly true")
+
+
+def _legacy_override_replacement(key: str) -> str | None:
+    if key == "annotate" or key.startswith("annotate."):
+        return "annotate.mode -> ot.ga.solver"
+    if key == "local_ot" or key.startswith("local_ot."):
+        return "local_ot.method -> ot.lr.solver"
+    if key == "runtime.ot_solver" or key.startswith("runtime.ot_solver."):
+        return "runtime/router ot_solver -> ot.ga.solver + ot.lr.solver"
+    if key == "ot.global" or key.startswith("ot.global."):
+        return "ot.global -> ot.ga.pot"
+    if key == "ot.local" or key.startswith("ot.local."):
+        return "ot.local -> ot.lr.pot"
+    return None
+
+
+def _paths_overlap(left: str, right: str) -> bool:
+    return (
+        left == right
+        or left.startswith(f"{right}.")
+        or right.startswith(f"{left}.")
+    )
+
+
 def merge_unified_config(
     raw_config: Dict[str, Any],
     profile: str | None,
@@ -359,6 +472,11 @@ def merge_unified_config(
             raise ConfigError(f"Unknown profile: {profile}")
         merged = deep_merge(merged, profiles[profile])
 
+    if "ot_solver" in runtime_overrides:
+        raise ConfigError(
+            "runtime/router ot_solver -> ot.ga.solver + ot.lr.solver"
+        )
+
     for key, value in runtime_overrides.items():
         if value is None:
             continue
@@ -374,17 +492,23 @@ def merge_unified_config(
     expose_locked = bool(locked_config.get("expose_in_cli", False))
 
     for key, value in parse_set_overrides(set_overrides):
+        replacement = _legacy_override_replacement(key)
+        if replacement:
+            raise ConfigError(f"Legacy --set key '{key}' is no longer supported; replace {replacement}")
         # Locked parameters guard low-level OT/solver knobs from accidental
         # CLI drift in paper/rebuttal-style runs.
-        if key in locked_keys and not expose_locked:
+        if not expose_locked and any(_paths_overlap(key, locked) for locked in locked_keys):
             raise ConfigError(
                 f"Override rejected for locked parameter '{key}'. "
                 "These low-level parameters are intentionally hidden from CLI."
             )
-        set_by_dotted_path(merged, key, value, create_missing=False)
+        try:
+            set_by_dotted_path(merged, key, value, create_missing=False)
+        except KeyError as exc:
+            raise ConfigError(f"Unknown --set key: {key}") from exc
 
     _resolve_runtime_route(raw_config, merged)
-    _validate_runtime(merged)
+    _validate_resolved_config(merged)
     return merged
 
 

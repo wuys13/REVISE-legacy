@@ -4,7 +4,6 @@ from typing import Dict
 
 from revise.backend.contracts import CFStrategy
 from revise.backend.contracts import LocalRefinementStrategy
-from revise.backend.contracts import OTSolver
 from revise.backend.contracts import PlatformAdapter
 
 
@@ -31,7 +30,6 @@ class PluginRegistry:
     def __init__(self) -> None:
         self._platform_adapters: Dict[str, PlatformAdapter] = {}
         self._cf_strategies: Dict[str, CFStrategy] = {}
-        self._ot_solvers: Dict[str, OTSolver] = {}
 
     def register_platform_adapter(self, adapter_id: str, adapter: PlatformAdapter) -> None:
         if adapter_id in self._platform_adapters:
@@ -56,19 +54,6 @@ class PluginRegistry:
         if "default" in self._cf_strategies:
             return self._cf_strategies["default"]
         raise KeyError(f"CF strategy not registered: {cf_id}")
-
-    def register_ot_solver(self, solver_id: str, solver: OTSolver) -> None:
-        if solver_id in self._ot_solvers:
-            raise KeyError(f"OT solver already registered: {solver_id}")
-        self._ot_solvers[solver_id] = solver
-
-    def get_ot_solver(self, solver_id: str) -> OTSolver:
-        if solver_id in self._ot_solvers:
-            return self._ot_solvers[solver_id]
-        if "default" in self._ot_solvers:
-            return self._ot_solvers["default"]
-        raise KeyError(f"OT solver not registered: {solver_id}")
-
 
 def build_default_registry() -> StrategyRegistry:
     from revise.backend.adapters import (
@@ -98,8 +83,6 @@ def build_default_plugin_registry() -> PluginRegistry:
         DefaultCFStrategy,
         HSTPlatformAdapter,
         ISTPlatformAdapter,
-        NoOpOTSolver,
-        PotOTSolver,
         SSTPlatformAdapter,
         SegmentationCFStrategy,
         Sim2RealPlatformAdapter,
@@ -117,6 +100,4 @@ def build_default_plugin_registry() -> PluginRegistry:
     for cf in ["bin2cell", "batch_effect", "spot_size", "gene_panel", "gene_dropout"]:
         reg.register_cf_strategy(cf, DefaultCFStrategy())
 
-    reg.register_ot_solver("default", NoOpOTSolver())
-    reg.register_ot_solver("pot", PotOTSolver())
     return reg

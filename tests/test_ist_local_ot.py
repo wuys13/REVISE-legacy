@@ -16,6 +16,8 @@ def _import_sc_svc(monkeypatch):
     scanpy.pl = SimpleNamespace()
     scanpy.tl = SimpleNamespace()
     monkeypatch.setitem(sys.modules, "scanpy", scanpy)
+    if "revise.backend.adapters" in sys.modules:
+        monkeypatch.setattr(sys.modules["revise.backend.adapters"], "sc", scanpy)
 
     ot = types.ModuleType("ot")
     monkeypatch.setitem(sys.modules, "ot", ot)
@@ -214,11 +216,16 @@ def test_ist_adapter_propagates_local_ot_method_to_runner(monkeypatch, tmp_path)
     monkeypatch.setattr(adapters, "_input_service", lambda ctx: InputService())
     ctx = SimpleNamespace(
         merged_config={
-            "annotate": {"mode": "pot"},
-            "local_ot": {"method": "tacco"},
             "ot": {
-                "global": {"reg": 0.1, "reg_m": 0.0, "reg_type": "entropy"},
-                "local": {"reg": 0.2, "reg_m": 0.3, "reg_type": "kl"},
+                "ga": {
+                    "solver": "pot",
+                    "pot": {"reg": 0.1, "reg_m": 0.0, "reg_type": "entropy"},
+                },
+                "lr": {
+                    "solver": "tacco",
+                    "pot": {"reg": 0.2, "reg_m": 0.3, "reg_type": "kl"},
+                },
+                "impute": {"reg": 5.0, "reg_m": 0.0, "reg_type": "kl"},
             },
             "preprocess": {},
             "graph": {},
@@ -264,5 +271,5 @@ def test_unified_cli_switches_global_and_local_methods_together(method):
 
     overrides = reconstruct._build_set_overrides(args)
 
-    assert f"annotate.mode={method}" in overrides
-    assert f"local_ot.method={method}" in overrides
+    assert f"ot.ga.solver={method}" in overrides
+    assert f"ot.lr.solver={method}" in overrides

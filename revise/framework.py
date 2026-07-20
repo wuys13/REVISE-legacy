@@ -188,6 +188,7 @@ class REVISEPipeline:
             "stage_trace": list(ctx.stage_trace),
             "quality_metric_keys": sorted(ctx.quality_metrics.keys()),
             "svc_summary": ctx.svc.summary() if ctx.svc else {},
+            "ot_config": copy.deepcopy(ctx.merged_config["ot"]),
         }
 
         if ctx.svc is not None:
@@ -200,7 +201,7 @@ class REVISEPipeline:
         return exported
 
     def _resolve_runtime_plugins(self, merged_config: Dict[str, Any]) -> Dict[str, Any]:
-        """Resolve platform/CF/OT plugins before strategy instantiation."""
+        """Resolve platform and confounding plugins before strategy instantiation."""
         if self.plugin_registry is None:
             self.plugin_registry = build_default_plugin_registry()
 
@@ -212,11 +213,8 @@ class REVISEPipeline:
 
         platform_adapter_id = runtime.get("platform_adapter") or runtime.get("platform") or "default"
         cf_strategy_id = runtime.get("cf_strategy") or runtime.get("confounding") or "default"
-        ot_solver_id = runtime.get("ot_solver") or "default"
-
         payload = self.plugin_registry.get_platform_adapter(platform_adapter_id).adapt(payload)
         payload = self.plugin_registry.get_cf_strategy(cf_strategy_id).apply(payload)
-        payload = self.plugin_registry.get_ot_solver(ot_solver_id).solve(payload)
 
         resolved_runtime = payload.get("runtime", runtime)
         merged_config["runtime"] = resolved_runtime

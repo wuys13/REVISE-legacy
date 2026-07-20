@@ -61,12 +61,6 @@ class PlatformAdapter(ABC):
         raise NotImplementedError
 
 
-class OTSolver(ABC):
-    @abstractmethod
-    def solve(self, payload: Dict[str, Any]) -> Any:
-        raise NotImplementedError
-
-
 class CFStrategy(ABC):
     @abstractmethod
     def apply(self, payload: Dict[str, Any]) -> Dict[str, Any]:

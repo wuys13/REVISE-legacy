@@ -106,7 +106,6 @@ These classes are the extension points used by the unified backend.
     revise.backend.contracts.LocalRefinementStrategy
     revise.backend.contracts.PlatformAdapter
     revise.backend.contracts.CFStrategy
-    revise.backend.contracts.OTSolver
 
 Backend Compatibility Runners
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

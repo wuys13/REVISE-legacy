@@ -9,8 +9,8 @@
   ``iST-SVC.h5ad``；
 * sST（spot-based ST）：执行超分辨率 sc-SVC 重建，输出 ``sST-SVC.h5ad``。
 
-``--ot-method`` 同时控制全局注释和局部重建所使用的 OT 实现，可选 ``pot``
-或 ``tacco``。POT 是默认模式；TACCO 直接使用其默认参数。
+显式传入 ``--ot-method`` 时，它会同时控制全局注释和局部重建所使用的 OT
+实现，可选 ``pot`` 或 ``tacco``；省略时保留配置中两阶段各自的 solver。
 
 iST 的内部流程会生成空间和表达两个 AnnData。最终文件严格遵循以下规则：
 
@@ -50,8 +50,6 @@ ROUTES = {
 # 这些配置由高层 CLI 参数统一管理。用户不能再通过 --set 覆盖它们，避免
 # 命令行显示使用 POT、实际配置却被改成 TACCO 一类的歧义。
 MANAGED_SET_KEYS = {
-    "annotate.mode",
-    "local_ot.method",
     "io.save_outputs",
     "runtime.seed",
 }
@@ -254,11 +252,15 @@ def _override_keys(overrides: Iterable[str]) -> set[str]:
 def _build_set_overrides(args: argparse.Namespace) -> list[str]:
     """构造 Pipeline 配置覆盖，并阻止高层参数与 --set 相互冲突。"""
     managed = set(MANAGED_SET_KEYS)
-    values = [
-        f"annotate.mode={args.ot_method}",
-        f"local_ot.method={args.ot_method}",
-        "io.save_outputs=false",
-    ]
+    values = ["io.save_outputs=false"]
+    if args.ot_method is not None:
+        managed.update({"ot.ga.solver", "ot.lr.solver"})
+        values.extend(
+            [
+                f"ot.ga.solver={args.ot_method}",
+                f"ot.lr.solver={args.ot_method}",
+            ]
+        )
     if args.platform == "iST":
         # iST 默认重建全部 cell type，同时把用户指定的列名传给 package。
         managed.update(IST_MANAGED_SET_KEYS)
@@ -270,8 +272,8 @@ def _build_set_overrides(args: argparse.Namespace) -> list[str]:
             ]
         )
     user_keys = _override_keys(args.set_overrides)
-    # 同时检查完全相同、父级和子级 key。例如 local_ot={...} 也会覆盖
-    # local_ot.method，因此必须和直接写 local_ot.method 一样被拒绝。
+    # 同时检查完全相同、父级和子级 key。例如 ot.ga={...} 也会覆盖
+    # ot.ga.solver，因此必须和直接写 solver 一样被拒绝。
     conflicts = sorted(
         user_key
         for user_key in user_keys
@@ -288,6 +290,14 @@ def _build_set_overrides(args: argparse.Namespace) -> list[str]:
             + ", ".join(conflicts)
         )
     return values + list(args.set_overrides)
+
+
+def _requested_ot_provenance(args: argparse.Namespace, svc) -> dict:
+    """Record requested config without claiming solver execution telemetry."""
+    return {
+        "ot_method_override": args.ot_method,
+        "ot_config": copy.deepcopy(svc.provenance.get("ot_config")),
+    }
 
 
 def reconstruct(args: argparse.Namespace) -> tuple[AnnData, Path, dict]:
@@ -343,7 +353,6 @@ def reconstruct(args: argparse.Namespace) -> tuple[AnnData, Path, dict]:
         result = outputs[output_key].copy()
         result.uns["revise_reconstruction"] = {
             "platform": args.platform,
-            "ot_method": args.ot_method,
             "seed": int(args.seed),
         }
 
@@ -351,9 +360,9 @@ def reconstruct(args: argparse.Namespace) -> tuple[AnnData, Path, dict]:
     provenance = result.uns.setdefault("revise_reconstruction", {})
     provenance.update(
         {
-            "ot_method": args.ot_method,
             "profile": profile,
             "run_dir": svc.provenance.get("run_dir"),
+            **_requested_ot_provenance(args, svc),
         }
     )
     # 对外只发布一个规范文件；平台名保留大小写以匹配论文和应用脚本命名。
@@ -376,7 +385,7 @@ def get_args() -> argparse.Namespace:
     parser.add_argument("--data-root", required=True)
     parser.add_argument("--output-root", default="output/reconstruct")
     parser.add_argument("--config", default="revise/revise.yaml")
-    parser.add_argument("--ot-method", choices=["pot", "tacco"], default="pot")
+    parser.add_argument("--ot-method", choices=["pot", "tacco"], default=None)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--patient-key", default="Patient")
     parser.add_argument("--spot-size", type=int, default=50)

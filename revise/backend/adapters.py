@@ -34,6 +34,34 @@ def _cfg_get(config: Dict[str, Any], *path: str, default: Any = None) -> Any:
     return cur
 
 
+def _ot_runner_kwargs(cfg: Dict[str, Any], *, impute: bool = False) -> Dict[str, Any]:
+    """Translate the public GA/LR OT config into legacy runner field names."""
+    ga = cfg["ot"]["ga"]
+    lr = cfg["ot"]["lr"]
+    kwargs = {
+        "annotate_mode": str(ga["solver"]),
+        "annotate_pot_reg": float(ga["pot"]["reg"]),
+        "annotate_pot_reg_m": float(ga["pot"]["reg_m"]),
+        "annotate_pot_reg_type": str(ga["pot"]["reg_type"]),
+        "rec_ot_method": str(lr["solver"]),
+    }
+    if impute:
+        numerics = cfg["ot"]["impute"]
+        kwargs.update(
+            rec_impute_pot_reg=float(numerics["reg"]),
+            rec_impute_pot_reg_m=float(numerics["reg_m"]),
+            rec_impute_pot_reg_type=str(numerics["reg_type"]),
+        )
+    else:
+        numerics = lr["pot"]
+        kwargs.update(
+            rec_pot_reg=float(numerics["reg"]),
+            rec_pot_reg_m=float(numerics["reg_m"]),
+            rec_pot_reg_type=str(numerics["reg_type"]),
+        )
+    return kwargs
+
+
 def _attach_posterior_conditioning_conf(conf, cfg: Dict[str, Any]) -> None:
     pcfg = _cfg_get(cfg, "posterior_conditioning", default={}) or {}
     conf.posterior_conditioning_enabled = bool(pcfg.get("enabled", False))
@@ -433,10 +461,6 @@ class SpSvcApplicationStrategy(RunnerBackedStrategy):
             unknown_key=columns["unknown_key"],
             st_file=io_cfg["st_file"],
             sc_ref_file=io_cfg["sc_ref_file"],
-            annotate_mode=_cfg_get(cfg, "annotate", "mode", default="pot"),
-            annotate_pot_reg=float(_cfg_get(cfg, "ot", "global", "reg", default=0.1)),
-            annotate_pot_reg_m=float(_cfg_get(cfg, "ot", "global", "reg_m", default=0.0)),
-            annotate_pot_reg_type=str(_cfg_get(cfg, "ot", "global", "reg_type", default="entropy")),
             prep_st_min_counts=int(_cfg_get(cfg, "preprocess", "st_min_counts", default=20)),
             prep_st_min_cells=int(_cfg_get(cfg, "preprocess", "st_min_cells", default=30)),
             prep_sc_min_counts=int(_cfg_get(cfg, "preprocess", "sc_min_counts", default=20)),
@@ -451,10 +475,7 @@ class SpSvcApplicationStrategy(RunnerBackedStrategy):
             rec_graph_spatial_neighbor_num=int(_cfg_get(cfg, "graph", "spatial_neighbors", default=10)),
             rec_graph_method=str(_cfg_get(cfg, "graph", "method", default="joint")),
             rec_graph_alpha=float(_cfg_get(cfg, "graph", "alpha", default=0.5)),
-            rec_pot_reg=float(_cfg_get(cfg, "ot", "local", "reg", default=0.05)),
-            rec_pot_reg_m=float(_cfg_get(cfg, "ot", "local", "reg_m", default=1.0)),
-            rec_pot_reg_type=str(_cfg_get(cfg, "ot", "local", "reg_type", default="kl")),
-            rec_ot_method=str(_cfg_get(cfg, "local_ot", "method", default="pot")),
+            **_ot_runner_kwargs(cfg),
         )
         _attach_posterior_conditioning_conf(conf, cfg)
 
@@ -512,10 +533,6 @@ class ScSvcApplicationStrategy(RunnerBackedStrategy):
             unknown_key=columns["unknown_key"],
             st_file=io_cfg["st_file"],
             sc_ref_file=io_cfg["sc_ref_file"],
-            annotate_mode=_cfg_get(cfg, "annotate", "mode", default="pot"),
-            annotate_pot_reg=float(_cfg_get(cfg, "ot", "global", "reg", default=0.06)),
-            annotate_pot_reg_m=float(_cfg_get(cfg, "ot", "global", "reg_m", default=0.015)),
-            annotate_pot_reg_type=str(_cfg_get(cfg, "ot", "global", "reg_type", default="entropy")),
             prep_st_min_counts=int(_cfg_get(cfg, "preprocess", "st_min_transcripts", default=60)),
             prep_st_min_cells=int(_cfg_get(cfg, "preprocess", "st_min_cells", default=100)),
             prep_sc_min_cells=int(_cfg_get(cfg, "preprocess", "sc_min_cells", default=100)),
@@ -524,11 +541,8 @@ class ScSvcApplicationStrategy(RunnerBackedStrategy):
             rec_graph_spatial_neighbor_num=int(_cfg_get(cfg, "graph", "spatial_neighbors", default=6)),
             rec_graph_method=str(_cfg_get(cfg, "graph", "method", default="joint")),
             rec_graph_alpha=float(_cfg_get(cfg, "graph", "alpha", default=0.2)),
-            rec_pot_reg=float(_cfg_get(cfg, "ot", "local", "reg", default=0.06)),
-            rec_pot_reg_m=float(_cfg_get(cfg, "ot", "local", "reg_m", default=0.015)),
-            rec_pot_reg_type=str(_cfg_get(cfg, "ot", "local", "reg_type", default="entropy")),
-            rec_ot_method=str(_cfg_get(cfg, "local_ot", "method", default="pot")),
             rec_match_spot_sum=bool(_cfg_get(cfg, "sc", "match_spot_sum", default=False)),
+            **_ot_runner_kwargs(cfg),
         )
         _attach_posterior_conditioning_conf(conf, cfg)
 
@@ -753,25 +767,18 @@ class ScSvcSrApplicationStrategy(RunnerBackedStrategy):
             unknown_key=columns["unknown_key"],
             st_file=io_cfg["st_file"],
             sc_ref_file=io_cfg["sc_ref_file"],
-            annotate_mode=_cfg_get(cfg, "annotate", "mode", default="pot"),
-            annotate_pot_reg=float(_cfg_get(cfg, "ot", "global", "reg", default=0.01)),
-            annotate_pot_reg_m=float(_cfg_get(cfg, "ot", "global", "reg_m", default=0.0001)),
-            annotate_pot_reg_type=str(_cfg_get(cfg, "ot", "global", "reg_type", default="kl")),
             prep_st_min_counts=int(_cfg_get(cfg, "preprocess", "st_min_transcripts", default=60)),
             prep_st_min_cells=int(_cfg_get(cfg, "preprocess", "st_min_cells", default=100)),
             prep_sc_min_cells=int(_cfg_get(cfg, "preprocess", "sc_min_cells", default=100)),
+            rec_graph_n_neighbors=int(_cfg_get(cfg, "graph", "n_neighbors", default=20)),
+            rec_graph_method=str(_cfg_get(cfg, "graph", "method", default="joint")),
+            rec_graph_alpha=float(_cfg_get(cfg, "graph", "alpha", default=0.2)),
+            rec_graph_exp_neighbor_num=int(_cfg_get(cfg, "graph", "exp_neighbors", default=10)),
+            rec_graph_spatial_neighbor_num=int(_cfg_get(cfg, "graph", "spatial_neighbors", default=20)),
+            rec_match_spot_sum=bool(_cfg_get(cfg, "sc", "match_spot_sum", default=False)),
+            svc_completeness=_cfg_get(cfg, "sc", "svc_completeness"),
+            **_ot_runner_kwargs(cfg),
         )
-        conf.rec_graph_n_neighbors = int(_cfg_get(cfg, "graph", "n_neighbors", default=20))
-        conf.rec_graph_method = str(_cfg_get(cfg, "graph", "method", default="joint"))
-        conf.rec_graph_alpha = float(_cfg_get(cfg, "graph", "alpha", default=0.2))
-        conf.rec_graph_exp_neighbor_num = int(_cfg_get(cfg, "graph", "exp_neighbors", default=10))
-        conf.rec_graph_spatial_neighbor_num = int(_cfg_get(cfg, "graph", "spatial_neighbors", default=20))
-        conf.rec_pot_reg = float(_cfg_get(cfg, "ot", "local", "reg", default=0.05))
-        conf.rec_pot_reg_m = float(_cfg_get(cfg, "ot", "local", "reg_m", default=1.0))
-        conf.rec_pot_reg_type = str(_cfg_get(cfg, "ot", "local", "reg_type", default="kl"))
-        conf.rec_ot_method = str(_cfg_get(cfg, "local_ot", "method", default="pot"))
-        conf.rec_match_spot_sum = bool(_cfg_get(cfg, "sc", "match_spot_sum", default=False))
-        conf.svc_completeness = bool(_cfg_get(cfg, "sc", "svc_completeness", default=True))
         _attach_posterior_conditioning_conf(conf, cfg)
 
         input_service = _input_service(ctx)
@@ -820,21 +827,14 @@ class SpSvcBenchmarkSegStrategy(RunnerBackedStrategy):
             gt_svc_file=io_cfg["gt_svc_file"],
             sc_ref_file=io_cfg["sc_ref_file"],
             seg_method=io_cfg.get("seg_method", "seg_1"),
-            annotate_mode=_cfg_get(cfg, "annotate", "mode", default="pot"),
             case_subdir=case_subdir,
-            annotate_pot_reg=float(_cfg_get(cfg, "ot", "global", "reg", default=0.1)),
-            annotate_pot_reg_m=float(_cfg_get(cfg, "ot", "global", "reg_m", default=0.0)),
-            annotate_pot_reg_type=str(_cfg_get(cfg, "ot", "global", "reg_type", default="entropy")),
             rec_graph_n_neighbors=int(_cfg_get(cfg, "graph", "n_neighbors", default=50)),
             rec_graph_exp_neighbor_num=int(_cfg_get(cfg, "graph", "exp_neighbors", default=30)),
             rec_graph_spatial_neighbor_num=int(_cfg_get(cfg, "graph", "spatial_neighbors", default=30)),
             rec_graph_method=str(_cfg_get(cfg, "graph", "method", default="joint")),
             rec_graph_alpha=float(_cfg_get(cfg, "graph", "alpha", default=0.8)),
-            rec_pot_reg=float(_cfg_get(cfg, "ot", "local", "reg", default=1.0)),
-            rec_pot_reg_m=float(_cfg_get(cfg, "ot", "local", "reg_m", default=0.0)),
-            rec_pot_reg_type=str(_cfg_get(cfg, "ot", "local", "reg_type", default="kl")),
-            rec_ot_method=str(_cfg_get(cfg, "local_ot", "method", default="pot")),
             rec_alpha=float(_cfg_get(cfg, "reconstruct", "alpha", default=1.0)),
+            **_ot_runner_kwargs(cfg),
         )
         _attach_posterior_conditioning_conf(conf, cfg)
         os.makedirs(conf.result_dir, exist_ok=True)
@@ -888,21 +888,13 @@ class ScSvcSrBenchmarkStrategy(RunnerBackedStrategy):
             gt_svc_file=io_cfg["gt_svc_file"],
             sc_ref_file=io_cfg["sc_ref_file"],
             spot_size=int(io_cfg.get("spot_size", 50)),
-            annotate_mode=_cfg_get(cfg, "annotate", "mode", default="pot"),
             case_subdir=case_subdir,
-            annotate_pot_reg=float(_cfg_get(cfg, "ot", "global", "reg", default=0.01)),
-            annotate_pot_reg_m=float(_cfg_get(cfg, "ot", "global", "reg_m", default=0.0001)),
-            annotate_pot_reg_type=str(_cfg_get(cfg, "ot", "global", "reg_type", default="kl")),
-            svc_completeness=bool(_cfg_get(cfg, "sc", "svc_completeness", default=True)),
+            svc_completeness=_cfg_get(cfg, "sc", "svc_completeness"),
             rec_graph_n_neighbors=int(_cfg_get(cfg, "graph", "n_neighbors", default=20)),
             rec_graph_exp_neighbor_num=int(_cfg_get(cfg, "graph", "exp_neighbors", default=10)),
             rec_graph_spatial_neighbor_num=int(_cfg_get(cfg, "graph", "spatial_neighbors", default=20)),
             rec_graph_method=str(_cfg_get(cfg, "graph", "method", default="joint")),
             rec_graph_alpha=float(_cfg_get(cfg, "graph", "alpha", default=0.2)),
-            rec_pot_reg=float(_cfg_get(cfg, "ot", "local", "reg", default=0.05)),
-            rec_pot_reg_m=float(_cfg_get(cfg, "ot", "local", "reg_m", default=1.0)),
-            rec_pot_reg_type=str(_cfg_get(cfg, "ot", "local", "reg_type", default="kl")),
-            rec_ot_method=str(_cfg_get(cfg, "local_ot", "method", default="pot")),
             rec_alpha=float(_cfg_get(cfg, "reconstruct", "alpha", default=1.0)),
             rec_graph_agg_enabled=bool(_cfg_get(cfg, "sc", "sr_graph_agg_enabled", default=False)),
             rec_graph_agg_low_conf_only=bool(_cfg_get(cfg, "sc", "sr_graph_agg_low_conf_only", default=False)),
@@ -934,6 +926,7 @@ class ScSvcSrBenchmarkStrategy(RunnerBackedStrategy):
             sr_noise_weight=str(_cfg_get(cfg, "sc", "sr_noise_weight", default="distance")),
             sr_noise_preserve_total_counts=bool(_cfg_get(cfg, "sc", "sr_noise_preserve_total_counts", default=True)),
             sr_noise_seed=int(_cfg_get(cfg, "sc", "sr_noise_seed", default=42)),
+            **_ot_runner_kwargs(cfg),
         )
         _attach_posterior_conditioning_conf(conf, cfg)
         os.makedirs(conf.result_dir, exist_ok=True)
@@ -1030,18 +1023,10 @@ class ScSvcImputeBenchmarkStrategy(RunnerBackedStrategy):
             st_file=io_cfg["st_file"],
             gt_svc_file=io_cfg["gt_svc_file"],
             sc_ref_file=io_cfg["sc_ref_file"],
-            annotate_mode=_cfg_get(cfg, "annotate", "mode", default="pot"),
             case_subdir=case_subdir,
             prep_min_cells=int(_cfg_get(cfg, "preprocess", "st_min_cells", default=30)),
             prep_min_counts=int(_cfg_get(cfg, "preprocess", "st_min_transcripts", default=60)),
-            annotate_pot_reg=float(_cfg_get(cfg, "ot", "global", "reg", default=0.01)),
-            annotate_pot_reg_m=float(_cfg_get(cfg, "ot", "global", "reg_m", default=0.0001)),
-            annotate_pot_reg_type=str(_cfg_get(cfg, "ot", "global", "reg_type", default="kl")),
             rec_graph_n_neighbors=int(_cfg_get(cfg, "graph", "n_neighbors", default=15)),
-            rec_impute_pot_reg=float(_cfg_get(cfg, "ot", "impute", "reg", default=5.0)),
-            rec_impute_pot_reg_m=float(_cfg_get(cfg, "ot", "impute", "reg_m", default=0.0)),
-            rec_impute_pot_reg_type=str(_cfg_get(cfg, "ot", "impute", "reg_type", default="kl")),
-            rec_ot_method=str(_cfg_get(cfg, "local_ot", "method", default="pot")),
             rec_merge_subcluster_method=str(_cfg_get(cfg, "impute", "merge_subcluster_method", default="mean")),
             rec_subcluster_resolution=int(_cfg_get(cfg, "impute", "subcluster_resolution", default=3)),
             rec_in_panel_subcluster_resolution=(
@@ -1052,6 +1037,7 @@ class ScSvcImputeBenchmarkStrategy(RunnerBackedStrategy):
             rec_impute_prune_flag=bool(_cfg_get(cfg, "impute", "prune", default=True)),
             rec_impute_n_neighbors=int(_cfg_get(cfg, "impute", "n_neighbors", default=1)),
             rec_impute_method=str(_cfg_get(cfg, "impute", "method", default="mean")),
+            **_ot_runner_kwargs(cfg, impute=True),
         )
         _attach_posterior_conditioning_conf(conf, cfg)
         os.makedirs(conf.result_dir, exist_ok=True)
