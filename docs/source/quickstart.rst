@@ -12,11 +12,15 @@ Install
 
    pip install revise-svc
 
-Optional annotation support installs ``tacco``:
+Optional TACCO OT support:
 
 .. code-block:: bash
 
-   pip install "revise-svc[annotation]"
+   pip install "revise-svc[tacco]"
+
+Use ``revise-svc[pathway]``, ``revise-svc[cci]``,
+``revise-svc[trajectory]``, or ``revise-svc[spatialdata]`` only for those
+specific workflows.
 
 For source-tree development:
 

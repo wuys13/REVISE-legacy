@@ -84,17 +84,18 @@ Install the package from PyPI:
 pip install revise-svc
 ```
 
-Optional annotation support:
+Optional OT and analysis domains are installed independently:
 
 ```bash
-pip install "revise-svc[annotation]"
-```
-
-Optional SpatialData input support:
-
-```bash
+pip install "revise-svc[tacco]"       # TACCO 0.5.0 for GA/LR OT
+pip install "revise-svc[pathway]"     # pathway enrichment and AUCell
+pip install "revise-svc[cci]"         # reproduce-notebook CCI dependencies
+pip install "revise-svc[trajectory]"  # reproduce-notebook trajectory dependency
 pip install "revise-svc[spatialdata]"
 ```
+
+The CCI workflow still requires its separately obtained CellPhoneDB database
+asset; the Python extra does not download research data.
 
 Development install:
 

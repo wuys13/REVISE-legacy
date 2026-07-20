@@ -83,6 +83,10 @@ def bhattacharyya_coefficient(A, B, parallel=True):
 
     A = A.copy()
     B = B.copy()
+    if not np.issubdtype(A.dtype, np.floating):
+        A = A.astype(np.float64)
+    if not np.issubdtype(B.dtype, np.floating):
+        B = B.astype(np.float64)
 
     row_scale(A, 1 / Anorm)
     row_scale(B, 1 / Bnorm)

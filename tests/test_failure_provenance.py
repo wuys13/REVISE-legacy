@@ -19,7 +19,7 @@ from anndata import AnnData
 from revise.recon.context import PipelineContext
 from revise.recon.pipeline import UnifiedReconstructionPipeline
 from revise.svc import SVC
-from revise.utils.provenance import effective_run_status, write_json
+from revise.utils.provenance import completed_artifact, effective_run_status, write_json
 
 
 STAGE_NAMES = [
@@ -251,6 +251,72 @@ def _write_framework_inputs(data_root: Path, sample_name: str) -> None:
     )
     st.write_h5ad(data_root / f"{sample_name}_Xenium.h5ad")
     sc_ref.write_h5ad(data_root / "adata_sc_all_reanno.h5ad")
+
+
+def test_finalize_callback_failure_marks_finalize_and_run_failed(tmp_path):
+    from revise.framework import REVISEPipeline
+
+    output_root = tmp_path / "callback-failure"
+    _write_framework_inputs(tmp_path, "callback-case")
+    pipeline = REVISEPipeline()
+    pipeline.registry = _Registry(_FrameworkStrategy("ok"))
+
+    def fail_publication(ctx):
+        raise OSError("public result write failed")
+
+    with pytest.raises(OSError, match="public result write failed"):
+        pipeline.run(
+            profile="application_sp",
+            io_overrides={
+                "data_root": str(tmp_path),
+                "output_root": str(output_root),
+                "sample_name": "callback-case",
+            },
+            finalize_callback=fail_publication,
+        )
+
+    manifest = _framework_manifest(output_root, "callback-case")
+    assert manifest["run"]["status"] == "failed"
+    assert manifest["stages"][3]["status"] == "failed"
+    assert not any(
+        artifact["role"] == "public_result"
+        and artifact["status"] == "completed"
+        for artifact in manifest["artifacts"]
+    )
+
+
+def test_finalize_callback_can_register_public_result_before_success(tmp_path):
+    from revise.framework import REVISEPipeline
+
+    output_root = tmp_path / "callback-success"
+    _write_framework_inputs(tmp_path, "callback-case")
+    pipeline = REVISEPipeline()
+    pipeline.registry = _Registry(_FrameworkStrategy("ok"))
+
+    def publish(ctx):
+        path = output_root / "callback-case" / "public.bin"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"published")
+        ctx.record_artifact(completed_artifact("public_result", path))
+
+    pipeline.run(
+        profile="application_sp",
+        io_overrides={
+            "data_root": str(tmp_path),
+            "output_root": str(output_root),
+            "sample_name": "callback-case",
+        },
+        finalize_callback=publish,
+    )
+
+    manifest = _framework_manifest(output_root, "callback-case")
+    assert manifest["run"]["status"] == "succeeded"
+    assert manifest["stages"][3]["status"] == "succeeded"
+    assert any(
+        artifact["role"] == "public_result"
+        and artifact["status"] == "completed"
+        for artifact in manifest["artifacts"]
+    )
 
 
 @pytest.mark.parametrize("selected", STAGE_NAMES)

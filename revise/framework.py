@@ -102,6 +102,7 @@ class REVISEPipeline:
         io_overrides: Optional[Dict[str, Any]] = None,
         set_overrides: Optional[Iterable[str]] = None,
         dry_run: bool = False,
+        finalize_callback=None,
     ):
         # 1) Resolve final runtime config from single YAML entry:
         # defaults -> profile -> CLI runtime/io overrides -> --set overrides.
@@ -150,6 +151,7 @@ class REVISEPipeline:
                 sample_name=sample_name,
                 profile=profile,
                 dry_run=dry_run,
+                finalize_callback=finalize_callback,
             )
 
     def _run_in_directory(
@@ -163,6 +165,7 @@ class REVISEPipeline:
         sample_name: str,
         profile: Optional[str],
         dry_run: bool,
+        finalize_callback,
     ):
         logger_name = f"REVISEUnified::{sample_name}::{route_key}"
         if log_dir == run_dir:
@@ -185,6 +188,7 @@ class REVISEPipeline:
             run_dir=run_dir,
             logger=logger,
             dry_run=bool(dry_run),
+            finalize_callback=finalize_callback,
         )
         ctx.set_provenance_callback(self._write_final_metadata, notify=False)
 

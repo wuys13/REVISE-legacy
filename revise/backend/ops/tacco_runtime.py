@@ -5,7 +5,10 @@ import importlib.metadata
 
 
 SUPPORTED_TACCO_VERSION = "0.5.0"
-_INSTALL_HINT = 'run: python -m pip install "tacco==0.5.0"'
+_INSTALL_HINT = (
+    'run: python -m pip install "revise-svc[tacco]" '
+    'or python -m pip install "tacco==0.5.0"'
+)
 
 
 def require_tacco():

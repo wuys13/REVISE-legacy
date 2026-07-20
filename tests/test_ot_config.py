@@ -295,7 +295,7 @@ def _cli_args(**overrides):
 
 
 def test_cli_omitted_ot_method_parses_as_none(monkeypatch):
-    import reconstruct
+    from revise import cli
 
     monkeypatch.setattr(
         sys,
@@ -310,13 +310,13 @@ def test_cli_omitted_ot_method_parses_as_none(monkeypatch):
         ],
     )
 
-    assert reconstruct.get_args().ot_method is None
+    assert cli.get_args().ot_method is None
 
 
 def test_cli_without_ot_flag_preserves_mixed_set_solvers():
-    import reconstruct
+    from revise import cli
 
-    overrides = reconstruct._build_set_overrides(
+    overrides = cli._build_set_overrides(
         _cli_args(set_overrides=["ot.ga.solver=tacco", "ot.lr.solver=pot"])
     )
 
@@ -328,9 +328,9 @@ def test_cli_without_ot_flag_preserves_mixed_set_solvers():
 
 @pytest.mark.parametrize("method", ["pot", "tacco"])
 def test_explicit_cli_ot_flag_overrides_both_phases(method):
-    import reconstruct
+    from revise import cli
 
-    overrides = reconstruct._build_set_overrides(_cli_args(ot_method=method))
+    overrides = cli._build_set_overrides(_cli_args(ot_method=method))
 
     assert f"ot.ga.solver={method}" in overrides
     assert f"ot.lr.solver={method}" in overrides
@@ -346,10 +346,10 @@ def test_explicit_cli_ot_flag_overrides_both_phases(method):
     ],
 )
 def test_explicit_cli_ot_flag_conflicts_with_overlapping_set(override):
-    import reconstruct
+    from revise import cli
 
     with pytest.raises(ValueError, match="Conflicting high-level CLI option"):
-        reconstruct._build_set_overrides(
+        cli._build_set_overrides(
             _cli_args(ot_method="tacco", set_overrides=[override])
         )
 
@@ -381,34 +381,6 @@ def test_framework_provenance_records_resolved_ot_config_and_events(tmp_path):
     assert svc.provenance["ot_config"] == merged["ot"]
     assert svc.provenance["ot_events"] == ctx.ot_events
     assert not any("actual" in key or "completed" in key for key in svc.provenance)
-
-
-def test_reconstruct_provenance_records_override_config_and_execution_events():
-    import reconstruct
-
-    svc = SimpleNamespace(
-        provenance={
-            "ot_config": {
-                "ga": {"solver": "tacco", "pot": {}},
-                "lr": {"solver": "pot", "pot": {}},
-                "impute": {},
-            },
-            "ot_events": [
-                {"phase": "ga", "solver": "tacco", "status": "requested", "call": 0},
-                {"phase": "lr", "solver": "pot", "status": "requested", "call": 0},
-            ],
-        }
-    )
-
-    provenance = reconstruct._ot_provenance(_cli_args(ot_method=None), svc)
-
-    assert provenance == {
-        "ot_method_override": None,
-        "ot_config": svc.provenance["ot_config"],
-        "ot_events": svc.provenance["ot_events"],
-    }
-    assert "ot_method" not in provenance
-    assert not any("actual" in key or "completed" in key for key in provenance)
 
 
 def test_application_sc_sr_config_fields_accept_production_mapping(adapters):

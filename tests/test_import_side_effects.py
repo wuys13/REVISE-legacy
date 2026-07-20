@@ -134,7 +134,7 @@ try:
     else:
         pathway_network_plot(pd.DataFrame({{"Term": ["T1"]}}))
 except Exception as exc:
-    assert "install gseapy" in str(exc).lower(), str(exc)
+    assert "revise-svc[pathway]" in str(exc).lower(), str(exc)
 else:
     raise AssertionError("nonempty gseapy feature did not fail closed")
 """

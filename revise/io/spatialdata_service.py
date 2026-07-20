@@ -92,8 +92,7 @@ class SpatialDataService:
         except ImportError as exc:  # pragma: no cover - depends on optional env
             raise ImportError(
                 "SpatialData input requires optional dependencies. Install with "
-                "`pip install revise-svc[spatialdata]` or install `spatialdata` "
-                "and `spatialdata-io` in the active environment."
+                "`python -m pip install \"revise-svc[spatialdata]\"`."
             ) from exc
 
     def _select_table(self, sdata: Any, table_key: Optional[str]) -> Tuple[str, AnnData, str]:
@@ -242,8 +241,15 @@ class SpatialDataService:
     def _get_table_annotation_keys(adata: AnnData) -> Optional[Tuple[Iterable[str], str, str]]:
         try:
             models = importlib.import_module("spatialdata.models")
+        except ImportError as exc:
+            raise ImportError(
+                "SpatialData table metadata requires a working spatialdata "
+                "installation; run `python -m pip install "
+                "\"revise-svc[spatialdata]\"`."
+            ) from exc
+        try:
             region, region_key, instance_key = models.get_table_keys(adata)
-        except Exception:
+        except (AttributeError, KeyError, TypeError, ValueError):
             return None
 
         if isinstance(region, str):

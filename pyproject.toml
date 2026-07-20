@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "revise-svc"
-version = "0.0.32"
+dynamic = ["version"]
 description = "Vision-integrated spatial transcriptomics SVC reconstruction and Sim2Real-ST benchmarking."
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 license = { file = "LICENSE" }
 authors = [
   { name = "Yushuai Wu and Yifeng Jiao" }
@@ -25,8 +25,6 @@ classifiers = [
   "Intended Audience :: Science/Research",
   "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.8",
-  "Programming Language :: Python :: 3.9",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Topic :: Scientific/Engineering :: Bio-Informatics"
@@ -49,21 +47,33 @@ dependencies = [
   "tqdm>=4.64",
   "igraph",
   "leidenalg",
-  "scikit-misc",
-  "gseapy"
+  "scikit-misc"
 ]
 
+[project.scripts]
+revise-reconstruct = "revise.cli:main"
+
 [project.optional-dependencies]
-annotation = ["tacco>=0.2"]
+tacco = ["tacco==0.5.0"]
+pathway = [
+  "gseapy",
+  "networkx",
+  "omicverse==1.7.5"
+]
+cci = [
+  "cellphonedb",
+  "omicverse==1.7.5"
+]
+trajectory = ["omicverse==1.7.5"]
 spatialdata = [
-  "spatialdata>=0.2",
-  "spatialdata-io>=0.1"
+  "spatialdata>=0.2"
 ]
 dev = [
   "black",
   "ruff",
   "pytest",
-  "pytest-cov"
+  "pytest-cov",
+  "tomli; python_version < '3.11'"
 ]
 
 [project.urls]
@@ -76,6 +86,9 @@ Data = "https://zenodo.org/records/17705737"
 [tool.setuptools]
 packages = { find = { include = ["revise*"] } }
 include-package-data = true
+
+[tool.setuptools.dynamic]
+version = { attr = "revise._version.__version__" }
 
 [tool.setuptools.package-data]
 revise = ["revise.yaml"]

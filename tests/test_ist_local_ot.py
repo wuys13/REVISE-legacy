@@ -299,7 +299,7 @@ def test_ist_singleton_fallback_uses_configured_cell_type_column(monkeypatch):
 
 @pytest.mark.parametrize("method", ["pot", "tacco"])
 def test_unified_cli_switches_global_and_local_methods_together(method):
-    import reconstruct
+    from revise import cli
 
     args = SimpleNamespace(
         platform="iST",
@@ -310,7 +310,7 @@ def test_unified_cli_switches_global_and_local_methods_together(method):
         set_overrides=[],
     )
 
-    overrides = reconstruct._build_set_overrides(args)
+    overrides = cli._build_set_overrides(args)
 
     assert f"ot.ga.solver={method}" in overrides
     assert f"ot.lr.solver={method}" in overrides

@@ -420,8 +420,9 @@ def _require_omicverse():
         import omicverse as ov
     except ModuleNotFoundError as exc:
         raise ModuleNotFoundError(
-            "omicverse is required for pathway AUC scoring. Install omicverse "
-            "before using get_pathway_score(...) or plot_pathway(..., 'AUC')."
+            "omicverse is required for pathway AUC scoring. Install "
+            "`revise-svc[pathway]` before using get_pathway_score(...) or "
+            "plot_pathway(..., 'AUC')."
         ) from exc
     return ov
 

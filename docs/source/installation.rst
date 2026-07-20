@@ -21,11 +21,19 @@ Install the latest release from PyPI:
 
    pip install revise-svc
 
-Optional annotation support installs ``tacco``:
+Install only the optional scientific domains you use:
 
 .. code-block:: bash
 
-   pip install "revise-svc[annotation]"
+   pip install "revise-svc[tacco]"
+   pip install "revise-svc[pathway]"
+   pip install "revise-svc[cci]"
+   pip install "revise-svc[trajectory]"
+   pip install "revise-svc[spatialdata]"
+
+The ``cci`` and ``trajectory`` extras support the current reproduction
+notebooks; they do not add new :mod:`revise.analysis` APIs. CellPhoneDB data is
+a separate research asset and is not downloaded by the ``cci`` extra.
 
 
 Development Install
@@ -41,8 +49,8 @@ Clone the repository and install with development tooling:
 
 The source distribution and wheel include ``revise/revise.yaml``. Installed
 Python code can therefore use ``REVISEPipeline()`` without passing a config
-path. Source-tree scripts still default to ``--config revise/revise.yaml`` for
-backward compatibility.
+path. The installed command is ``revise-reconstruct``; the root
+``reconstruct.py`` script is its compatibility wrapper.
 
 Useful development checks in a maintainer checkout:
 

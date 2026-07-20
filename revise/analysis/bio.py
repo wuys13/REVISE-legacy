@@ -1,6 +1,5 @@
 import matplotlib as mpl
 import matplotlib.pyplot as plt
-import networkx as nx
 import numpy as np
 import pandas as pd
 import scanpy as sc
@@ -16,9 +15,20 @@ def _require_gseapy():
     except ImportError as exc:
         raise ImportError(
             "gseapy is required for pathway enrichment features; "
-            "install gseapy with `python -m pip install gseapy`."
+            "install it with `python -m pip install \"revise-svc[pathway]\"`."
         ) from exc
     return gseapy
+
+
+def _require_networkx():
+    try:
+        import networkx
+    except ImportError as exc:
+        raise ImportError(
+            "networkx is required for pathway network plots; install it with "
+            "`python -m pip install \"revise-svc[pathway]\"`."
+        ) from exc
+    return networkx
 
 
 def get_degs(adata, groupby, method="t-test", fc_threshold=None, reference="rest"):
@@ -269,6 +279,7 @@ def pathway_network_plot(pathway, top_term=6, save_file_name=None):
         print("Skipping pathway network plot: no enriched terms.")
         return
     gp = _require_gseapy()
+    nx = _require_networkx()
 
     nodes, edges = gp.enrichment_map(pathway, top_term=top_term)
     nodes["gene_num"] = (

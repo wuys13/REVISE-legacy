@@ -102,6 +102,8 @@ class UnifiedReconstructionPipeline:
     def finalize_svc(self, ctx) -> None:
         ctx.svc = self.strategy.finalize_svc(ctx)
         self._persist_outputs(ctx)
+        if ctx.finalize_callback is not None:
+            ctx.finalize_callback(ctx)
 
     def evaluate_if_needed(self, ctx) -> None:
         from revise.analysis.metrics import compute_metric

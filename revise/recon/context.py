@@ -33,6 +33,7 @@ class PipelineContext:
     run_dir: Path
     logger: logging.Logger
     dry_run: bool = False
+    finalize_callback: Optional[Callable[["PipelineContext"], None]] = None
 
     runner_config: Any = None
     runner: Any = None

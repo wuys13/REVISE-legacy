@@ -26,7 +26,7 @@ Resources
 - Package: `revise-svc on PyPI <https://pypi.org/project/revise-svc/>`_
 - Code: `GitHub repository <https://github.com/wuys13/REVISE>`_
 - Data and reproduced results: `Zenodo <https://zenodo.org/records/17705737>`_
-- Documented package version: ``0.0.32``
+- Documented package version: |release|
 
 .. figure:: ../png/REVISE_overview.png
    :alt: Overview of the REVISE framework

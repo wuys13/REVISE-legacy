@@ -238,28 +238,6 @@ def test_successful_events_are_persisted_to_svc_and_provenance_json(tmp_path):
     assert "tacco" in persisted["packages"]
 
 
-def test_reconstruct_metadata_carries_successful_execution_events():
-    import reconstruct
-
-    events = [
-        {"phase": "ga", "solver": "tacco", "status": "requested", "call": 0},
-        {"phase": "lr", "solver": "pot", "status": "requested", "call": 0},
-        {"phase": "ga", "solver": "tacco", "status": "attempted", "call": 1},
-        {"phase": "ga", "solver": "tacco", "status": "completed", "call": 1},
-    ]
-    svc = SVC(
-        expr=None,
-        spatial=None,
-        svc_kind="sc",
-        provenance={"ot_config": {"ga": {}, "lr": {}}, "ot_events": events},
-    )
-
-    provenance = reconstruct._ot_provenance(SimpleNamespace(ot_method=None), svc)
-
-    assert provenance["ot_events"] == events
-    assert provenance["ot_events"] is not events
-
-
 def test_local_empty_support_does_not_fabricate_branch_events(monkeypatch):
     events = []
 
