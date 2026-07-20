@@ -1,0 +1,1279 @@
+{
+  "schema_version": 1,
+  "record_role": "observed_legacy_lineage",
+  "observed_at": "2026-07-20T17:06:43Z",
+  "scope": "Current primary-source facts for the pre-0.1.0rc1 public release surfaces.",
+  "external_evidence_bundle": {
+    "role": "content_addressed_evidence_bundle",
+    "locator_base": "repository_parent",
+    "locator": "REVISE-release-evidence/933a33514fbbcbb476b9626132ec86042eb53f961b4aa2d84b18bd9d852cfeda.tar.gz",
+    "size": 4210187,
+    "sha256": "933a33514fbbcbb476b9626132ec86042eb53f961b4aa2d84b18bd9d852cfeda",
+    "readback": "verify_if_present",
+    "proof_boundary": "The tracked locator and digest identify the external bundle; byte-level readback is proven only when the bundle is present and re-hashed."
+  },
+  "services": {
+    "github": {
+      "status": "available",
+      "source": "https://api.github.com/repos/wuys13/REVISE",
+      "evidence": [
+        {
+          "locator": "release/legacy/evidence/github/repository.json",
+          "size": 5595,
+          "sha256": "2f7081e3f43a0cf18cb734c78cf05798e9f69e8610eb70c7530763f95ecd4147",
+          "source": "https://api.github.com/repos/wuys13/REVISE"
+        },
+        {
+          "locator": "release/legacy/evidence/github/branch-sl.json",
+          "size": 4405,
+          "sha256": "4540078d925ab8217476717dc9a72a73c1960a0828f275c0dfe22fa357b23aad",
+          "source": "https://api.github.com/repos/wuys13/REVISE/branches/sl"
+        },
+        {
+          "locator": "release/legacy/evidence/github/releases.json",
+          "size": 5,
+          "sha256": "2ba33ca0557f1bb5b7ba88d67f9d0093c7185a36ec51fe2b7bd9372d3e001d6d",
+          "source": "https://api.github.com/repos/wuys13/REVISE/releases?per_page=100"
+        },
+        {
+          "locator": "release/legacy/evidence/github/tags.json",
+          "size": 5,
+          "sha256": "2ba33ca0557f1bb5b7ba88d67f9d0093c7185a36ec51fe2b7bd9372d3e001d6d",
+          "source": "https://api.github.com/repos/wuys13/REVISE/tags?per_page=100"
+        }
+      ],
+      "repository": {
+        "full_name": "wuys13/REVISE",
+        "html_url": "https://github.com/wuys13/REVISE",
+        "visibility": "public",
+        "archived": false,
+        "disabled": false,
+        "default_branch": "sl",
+        "default_branch_head_sha": "148347e9b3346411d297bf203c6d62702c3b9a1d",
+        "default_branch_head_committed_at": "2026-07-13T15:16:49Z",
+        "default_branch_head_url": "https://github.com/wuys13/REVISE/commit/148347e9b3346411d297bf203c6d62702c3b9a1d",
+        "created_at": "2025-11-11T07:14:01Z",
+        "updated_at": "2026-07-13T15:19:22Z",
+        "pushed_at": "2026-07-18T05:04:15Z",
+        "license_spdx": "MIT",
+        "open_issues_count": 1,
+        "stargazers_count": 25,
+        "forks_count": 0
+      },
+      "release_count": 0,
+      "tag_count": 0,
+      "artifacts": [],
+      "unresolved": []
+    },
+    "pypi": {
+      "status": "available",
+      "source": "https://pypi.org/pypi/revise-svc/json",
+      "evidence": [
+        {
+          "locator": "release/legacy/evidence/pypi/project.json",
+          "size": 70663,
+          "sha256": "b26e37b2eb98b2afee0e4e814e8b245e2625d6ce5a6bee8c73a72b20f01fcfe3",
+          "source": "https://pypi.org/pypi/revise-svc/json"
+        }
+      ],
+      "project": {
+        "name": "revise-svc",
+        "latest_version": "0.0.34",
+        "requires_python": ">=3.8",
+        "project_url": "https://pypi.org/project/revise-svc/",
+        "package_url": "https://pypi.org/project/revise-svc/",
+        "release_count": 34
+      },
+      "artifacts": [
+        {
+          "version": "0.0.1",
+          "filename": "revise_svc-0.0.1-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/bd/dc/1366216bc4ddf2e010212f697feb399700b39c58af62139c84602f71ca63/revise_svc-0.0.1-py3-none-any.whl",
+          "size": 48960,
+          "sha256": "6e5069f38c0b2b19db753c6e833d34039c79d5842e2cd1ccd246edc9bb6214f8",
+          "publish_time": "2025-11-11T09:47:01.297503Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.1-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.1",
+          "filename": "revise_svc-0.0.1.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/a5/d3/4d29165d3a5e6865b861471c3568fb3afeee28a99465b261c36c48785aea/revise_svc-0.0.1.tar.gz",
+          "size": 35962,
+          "sha256": "3a843792fc717aa1df069f66ca291d9d911d0f91f54914cfa438de34f348617f",
+          "publish_time": "2025-11-11T09:47:02.966397Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.1.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.2",
+          "filename": "revise_svc-0.0.2-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/f2/eb/e0b4e74da7aa85ef9e65b2aa878a07dcec4cbeb8b180e2ce514ccdb2737a/revise_svc-0.0.2-py3-none-any.whl",
+          "size": 53904,
+          "sha256": "d503f7c683c8a32690d1b2934b77ce49ceba802c46a3e427bdbc12cbe1ea9214",
+          "publish_time": "2025-11-11T10:06:52.470273Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.2-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.2",
+          "filename": "revise_svc-0.0.2.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/ff/a3/ba5f8118d05f21e53d44f89e13301537c911280fcb823ef77506efbc6c2a/revise_svc-0.0.2.tar.gz",
+          "size": 39969,
+          "sha256": "647d742d77716fec323d250c86067c50baf3a9e1d9963ec20d8fb4b821146b0a",
+          "publish_time": "2025-11-11T10:06:53.884627Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.2.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.3",
+          "filename": "revise_svc-0.0.3-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/f7/f4/3352c50a53f1b3ab93d9f82b6e78f3aa1e4fc63669d548ebceaf35e207ab/revise_svc-0.0.3-py3-none-any.whl",
+          "size": 50152,
+          "sha256": "a40bd8aa4169fb700f874c63df52903f31f45c3c3905da231944598dd1456f57",
+          "publish_time": "2025-11-11T10:24:32.606972Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.3-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.3",
+          "filename": "revise_svc-0.0.3.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/a2/3b/f1ea321d7e8ad7e41349aebeac493f639ea445565471bb8609ddf1c31866/revise_svc-0.0.3.tar.gz",
+          "size": 39911,
+          "sha256": "c444515690dfd75d12e0540574dccbeeda161333dcf296896ca975be7389529a",
+          "publish_time": "2025-11-11T10:24:34.000509Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.3.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.4",
+          "filename": "revise_svc-0.0.4-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/64/98/8cb4a83791c6931e705d335bd18afb246eaf483fdc68593c887d3cd90ae4/revise_svc-0.0.4-py3-none-any.whl",
+          "size": 49625,
+          "sha256": "2d475158974a98b2a08c6357fb91277d3f1db0908707bc9db72c2c77bf53fe14",
+          "publish_time": "2025-11-13T03:38:15.583343Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.4-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.4",
+          "filename": "revise_svc-0.0.4.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/a7/35/6285bb5ef4275fce8b082affb4f308a7f452af723eb25741036ee8272402/revise_svc-0.0.4.tar.gz",
+          "size": 37636,
+          "sha256": "a69365aa105284d7648e6af87a6110f7d671f3671f3f5c723b5548a5d63703de",
+          "publish_time": "2025-11-13T03:38:17.317836Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.4.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.5",
+          "filename": "revise_svc-0.0.5-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/59/57/41ef2316a3c7d229dd2390f8efb2f01b0c8c2370bf613fa2ebdaac6329d3/revise_svc-0.0.5-py3-none-any.whl",
+          "size": 55361,
+          "sha256": "f52106738dbc5f22af291f29559ba13bba51c77f34245f0b594705b90fa3bcaa",
+          "publish_time": "2025-11-21T06:43:02.596366Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.5-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.5",
+          "filename": "revise_svc-0.0.5.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/b5/a2/200151878dce0472c06c780c942c91715a71966276c62a96440e0c6f872f/revise_svc-0.0.5.tar.gz",
+          "size": 40338,
+          "sha256": "790017845729dcaf3c9cba8b5112e03912b20f1c8687f30f65b731916e50b306",
+          "publish_time": "2025-11-21T06:43:04.328559Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.5.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.6",
+          "filename": "revise_svc-0.0.6-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/52/0b/3ba4f65b52440d2749156f82b4a348db2f6fb1f3fb6bd9de37279ef44bc5/revise_svc-0.0.6-py3-none-any.whl",
+          "size": 59572,
+          "sha256": "126ce796376039a13246e1e2122a26224cd931e316320f12b0579abeafdb044a",
+          "publish_time": "2025-11-25T02:48:49.940927Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.6-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.6",
+          "filename": "revise_svc-0.0.6.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/4e/68/abf0282511c9c980bbddb97ac71aa29ac0e6f86243fff1d446b12ad06750/revise_svc-0.0.6.tar.gz",
+          "size": 41497,
+          "sha256": "8ae2896a81d8c4727c0218827155d38530d72aa90dd4a683df6ba50e7c8b74ac",
+          "publish_time": "2025-11-25T02:48:51.457343Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.6.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.7",
+          "filename": "revise_svc-0.0.7-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/26/51/6a34eebe7374e9f73d31e0daca17ea8f6e3779052bd993f0ae14c6b3821e/revise_svc-0.0.7-py3-none-any.whl",
+          "size": 60508,
+          "sha256": "2b1c3920a8ed40925129f3a7bc5a1aec63b5f97973fba137828f68f5c5c559f0",
+          "publish_time": "2025-11-27T13:50:41.215220Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.7-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.7",
+          "filename": "revise_svc-0.0.7.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/e2/ca/0989789a51c5ff43d4c5d2deb0d6af881ccb3016cfd72c0910ac7d2dbdc8/revise_svc-0.0.7.tar.gz",
+          "size": 43044,
+          "sha256": "12852ffed5222e2450c48a4f4a6a933f268d37e8d6654bd80c4cbe57b08aa124",
+          "publish_time": "2025-11-27T13:50:43.207526Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.7.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.8",
+          "filename": "revise_svc-0.0.8-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/40/7d/3e26bf41319329e30e84443b4d850f8a5cd299a087738b19f2822b23c0ae/revise_svc-0.0.8-py3-none-any.whl",
+          "size": 61375,
+          "sha256": "a304904e5b3f58f82e60aca4b840203b357f1c7ca8b6f4ea492fc71a8c0d585f",
+          "publish_time": "2025-12-08T08:10:28.602942Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.8-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.8",
+          "filename": "revise_svc-0.0.8.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/7a/a3/7c6dcbb393664220b788b4ef8b0b65c0596fc22964b7c721977dab741595/revise_svc-0.0.8.tar.gz",
+          "size": 44248,
+          "sha256": "575843572118076ad216e39beca4ddcf834620ec2bb9e1c517061df80f68853e",
+          "publish_time": "2025-12-08T08:10:30.261596Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.8.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.9",
+          "filename": "revise_svc-0.0.9-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/06/ee/27cf5f91350b33cfec8a9bc92dbb38f3e0b7c31ba78c84ebd469a2a6c5c7/revise_svc-0.0.9-py3-none-any.whl",
+          "size": 61369,
+          "sha256": "830685b42756fb99bcf0240023135d878f29b3fa050c14791c836ce299806a45",
+          "publish_time": "2025-12-08T08:53:18.842202Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.9-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.9",
+          "filename": "revise_svc-0.0.9.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/a7/fd/e338958e27e25c0022bb53009d73a12e44e8621fb8cbc9a0bb089063afc6/revise_svc-0.0.9.tar.gz",
+          "size": 44209,
+          "sha256": "8668c1775ece7a0811a8fb650574a09c94f3a63afeb9c2bc5bad77613b5cca90",
+          "publish_time": "2025-12-08T08:53:20.579362Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.9.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.10",
+          "filename": "revise_svc-0.0.10-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/ec/c2/44d8d74b1303826cb63b2637bac16db1d3451db0f7149b9c8d7a8cd59a17/revise_svc-0.0.10-py3-none-any.whl",
+          "size": 61376,
+          "sha256": "1ddaa3233f9ee71dba274060ee6c5e602ee765cb0c1efcfb84c15e6832f7c8d8",
+          "publish_time": "2025-12-09T05:38:59.779965Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.10-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.10",
+          "filename": "revise_svc-0.0.10.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/d9/29/f231d4846d6918322b700224172ee95fbde929fb8741b2defbdda13b06d2/revise_svc-0.0.10.tar.gz",
+          "size": 44227,
+          "sha256": "93a67f79ac46fc17dd57bd17fd10bddecedb9508185dec80415389c257f35648",
+          "publish_time": "2025-12-09T05:39:01.601439Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.10.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.11",
+          "filename": "revise_svc-0.0.11-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/c6/9f/0da7992301a63eb421591454e40e18bdbd48397ed45ca61f6897c10690d3/revise_svc-0.0.11-py3-none-any.whl",
+          "size": 63414,
+          "sha256": "0445787ba366556b804928630bbb39bfc3c44835cb9e6956756ecc454f1b236e",
+          "publish_time": "2026-01-24T07:45:45.040021Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.11-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.11",
+          "filename": "revise_svc-0.0.11.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/59/64/b1f209c28e4751a46bb69ba24ac3cc672d769728179ad78f72ec0e397943/revise_svc-0.0.11.tar.gz",
+          "size": 45981,
+          "sha256": "1c697963c74a6abd9f169bf39c806b8351803bcc27d1e2cf1db4184a4a691d95",
+          "publish_time": "2026-01-24T07:45:46.967344Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.11.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.12",
+          "filename": "revise_svc-0.0.12-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/f4/5a/21820aa960495eaeee8221d1a1801fc9c9c5fdbe87bb7c86fa4c2c9b8808/revise_svc-0.0.12-py3-none-any.whl",
+          "size": 63413,
+          "sha256": "ba34752d45293904e572117ec8054c4bf9f190ee6794dab4d76fbf4323faadc6",
+          "publish_time": "2026-01-24T12:04:12.828025Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.12-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.12",
+          "filename": "revise_svc-0.0.12.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/39/ec/79bfc13817c99ef104e33417b29070f4978fcfd26f3402f31a3027b5cda0/revise_svc-0.0.12.tar.gz",
+          "size": 45979,
+          "sha256": "2ce5cb80efb4b835349e61f6346e21e443ff073e36a42d3440083853a59278a7",
+          "publish_time": "2026-01-24T12:04:15.403303Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.12.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.13",
+          "filename": "revise_svc-0.0.13-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/f2/94/e003bc1a0d88489c22adc77c7266c9df831d20ca990c3f9aabf6f97aa441/revise_svc-0.0.13-py3-none-any.whl",
+          "size": 63421,
+          "sha256": "ba9058c7ed21141de320f6383f7eb990ed6570cc4087a051a76d7b37eed6a310",
+          "publish_time": "2026-01-24T12:08:58.744251Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.13-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.13",
+          "filename": "revise_svc-0.0.13.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/7b/a0/2f1b175fcbab12690a12ba8aaab16a314f6cbfd2dc2748ba43f1cfadc973/revise_svc-0.0.13.tar.gz",
+          "size": 45993,
+          "sha256": "0ac295edb259b6df2d37df67648fadee7fd121549791a40716b26f8e0be8d400",
+          "publish_time": "2026-01-24T12:09:00.936531Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.13.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.14",
+          "filename": "revise_svc-0.0.14-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/9a/e3/5342da66610b58e4bb2baa03ea074f135331d9814da72c447484923c04ca/revise_svc-0.0.14-py3-none-any.whl",
+          "size": 63450,
+          "sha256": "b84b12ee6f26c0cea40027fdef636e1dfbbf574faff4aaac812bb5d70e10c18a",
+          "publish_time": "2026-01-24T12:24:34.717803Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.14-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.14",
+          "filename": "revise_svc-0.0.14.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/24/d2/0953d459052942ea058c48043149a919621eb2ede0bbd17c9f17d94aa429/revise_svc-0.0.14.tar.gz",
+          "size": 46007,
+          "sha256": "3605023b9eec7c201688e27b50bb3a82c205e5442cfb64dfcac63374eb8b3551",
+          "publish_time": "2026-01-24T12:24:46.400877Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.14.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.15",
+          "filename": "revise_svc-0.0.15-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/47/ef/117b94d02c71abe0fce16b02f4e49087d2f1f432c4f0a4380122fd52b11b/revise_svc-0.0.15-py3-none-any.whl",
+          "size": 63439,
+          "sha256": "0874bff379d45c40232b119703a4b84c695d7487251dd97f430b8a554ed02cd8",
+          "publish_time": "2026-01-24T12:27:02.288140Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.15-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.15",
+          "filename": "revise_svc-0.0.15.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/39/99/51a3608707ab5de38f9a6697aa7e5500d52d9a9e7bc07ce7e81b38d62514/revise_svc-0.0.15.tar.gz",
+          "size": 45983,
+          "sha256": "29c1b48321d6fc777874f8f743cffb148bef9d78e656c75d6c4673995ce1220c",
+          "publish_time": "2026-01-24T12:27:05.123886Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.15.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.16",
+          "filename": "revise_svc-0.0.16-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/cd/06/949f43478f1b98d2d7be5ff1ead2f0396569216e040a8e20e1e29ec94b0d/revise_svc-0.0.16-py3-none-any.whl",
+          "size": 63494,
+          "sha256": "e2c2bd5aedf5bd9c2505af84354ef2e73f99edc2ada051a93bad69e0f9508b36",
+          "publish_time": "2026-01-24T12:38:07.236661Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.16-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.16",
+          "filename": "revise_svc-0.0.16.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/ee/83/81161a4527dad2aafe1aeff85b26ae549d3ed5d29e7f1dcc0b69167fd1e8/revise_svc-0.0.16.tar.gz",
+          "size": 45981,
+          "sha256": "060d36a6184822f2a761e31dff16a91909d3a5443e9b321ef17384bc14264c59",
+          "publish_time": "2026-01-24T12:38:09.429263Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.16.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.17",
+          "filename": "revise_svc-0.0.17-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/d5/6e/39552cefb5dfebce36e08dc6c4da45920205d4891ce61d813af9155427b7/revise_svc-0.0.17-py3-none-any.whl",
+          "size": 63347,
+          "sha256": "a7acd33b9545e10e0ea2a1722f9e4ef52efce15464973b1a60c87d14dfc7438f",
+          "publish_time": "2026-01-24T13:28:21.430566Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.17-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.17",
+          "filename": "revise_svc-0.0.17.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/cc/88/6493b0edc7ebe8d08a0607aba6720b30813f4fc239f8718977f359149aeb/revise_svc-0.0.17.tar.gz",
+          "size": 45859,
+          "sha256": "f6a4c93dbd8078031e6ecb68c62f7587467a7d9d7c7869fc40379c22b24ab564",
+          "publish_time": "2026-01-24T13:28:22.899225Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.17.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.18",
+          "filename": "revise_svc-0.0.18-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/86/8f/ffc2f1819afc93174ab78089e31db967cf8659f79791aecec22495847c80/revise_svc-0.0.18-py3-none-any.whl",
+          "size": 63350,
+          "sha256": "faf679039be6d5d198bcda65dfb0096cf04b4b4b9d835a65ac345bead390b012",
+          "publish_time": "2026-01-24T13:36:14.504717Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.18-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.18",
+          "filename": "revise_svc-0.0.18.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/2d/e7/5bbb5100b59b7f1f9e1a4ec63600207cdc40f628843b57d5b8ab022f1008/revise_svc-0.0.18.tar.gz",
+          "size": 45854,
+          "sha256": "a72cd66b8747c5898421667dde596d20752a40134cb8b18f769ad608c0a1f1e7",
+          "publish_time": "2026-01-24T13:36:20.380246Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.18.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.19",
+          "filename": "revise_svc-0.0.19-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/50/71/d8e542c4bf28c1a2691ce99ca6262198a2ed252d19d2ad4852895b741d5b/revise_svc-0.0.19-py3-none-any.whl",
+          "size": 63823,
+          "sha256": "2d02a8bb1f2253c5cbc03ea39e1f0c7f70bde43011867f60d9b6894a3654a4e9",
+          "publish_time": "2026-01-26T08:39:12.471219Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.19-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.19",
+          "filename": "revise_svc-0.0.19.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/2d/df/37bfa33586aebd96a9ac3e6d9517e91fcba0e2014cdcba341fdd00355760/revise_svc-0.0.19.tar.gz",
+          "size": 46306,
+          "sha256": "09da47216931dac1f1dc79d173eda1949b49520f5df823ad997c653ffba34183",
+          "publish_time": "2026-01-26T08:39:13.933284Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.19.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.20",
+          "filename": "revise_svc-0.0.20-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/5a/aa/99bd21680a9d8d995186a663a451a53ad18eefccd178e145897b273d553d/revise_svc-0.0.20-py3-none-any.whl",
+          "size": 63842,
+          "sha256": "eac3f6e49e4259e07c70125914029cb4397f8ca0294008d7c3baf213bc45f1e7",
+          "publish_time": "2026-01-26T12:13:27.015999Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.20-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.20",
+          "filename": "revise_svc-0.0.20.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/61/72/d9e0d3fe31d381554947e9ba37ff6f9eb21a7fece93b0c8e2906357c0e75/revise_svc-0.0.20.tar.gz",
+          "size": 46548,
+          "sha256": "c24e87eca17f1fbc29d1dcb99e0526ce74adce15ea6765bac744415dde1d4bc0",
+          "publish_time": "2026-01-26T12:13:31.792389Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.20.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.21",
+          "filename": "revise_svc-0.0.21-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/f6/81/d21c1087d294b8214c8da449e83ba3f151520d8e1bdd87d820929e68c5f0/revise_svc-0.0.21-py3-none-any.whl",
+          "size": 66143,
+          "sha256": "a40a7fc58ec2651fe366cd3d61b8dd390f5a10c2eb087a3e17d13b3bb2ac385e",
+          "publish_time": "2026-01-26T14:19:05.562023Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.21-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.21",
+          "filename": "revise_svc-0.0.21.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/5f/ac/7bc1fcf3d6d553598fc20e26ae721772dc8ba03bcb73166eb00f97f13ba1/revise_svc-0.0.21.tar.gz",
+          "size": 47840,
+          "sha256": "d53635a26f48fcb377287d058eca24e5688f1536c7dd0dd55e206cd434f02770",
+          "publish_time": "2026-01-26T14:19:15.048406Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.21.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.22",
+          "filename": "revise_svc-0.0.22-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/70/af/6f59135cd1588349c366c3f9e46e610fff61da9753e7b3dff11fd2e5ac51/revise_svc-0.0.22-py3-none-any.whl",
+          "size": 69924,
+          "sha256": "81710a847b0e1307a4bc5830756609289de4c72f02c37944f05902bce7e9bb34",
+          "publish_time": "2026-01-27T13:04:04.931441Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.22-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.22",
+          "filename": "revise_svc-0.0.22.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/e8/45/d8e95130d01ac93baac3a6a72c86f1bcbc5961b22135bb0f16ddaa7255f6/revise_svc-0.0.22.tar.gz",
+          "size": 51316,
+          "sha256": "b53f2555eddd55dc8721c97154c5fffdbd84ee4c8c2e39cd74fc2f052d95f57c",
+          "publish_time": "2026-01-27T13:04:12.263701Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.22.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.23",
+          "filename": "revise_svc-0.0.23-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/cd/fb/2bf5a2c7e49995f250bf76bd7fd931307ea80e2f8f268bbcfdbb9dae06db/revise_svc-0.0.23-py3-none-any.whl",
+          "size": 70367,
+          "sha256": "ca4caa55ea05414caeb96a57b62e5a100803620e9a6c54c71058e856b3e3e0d0",
+          "publish_time": "2026-01-28T09:24:36.045338Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.23-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.23",
+          "filename": "revise_svc-0.0.23.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/81/b2/615fc30fbf2ea77fca5b761d5b228ebead963f901aca6acf5f8e430743f8/revise_svc-0.0.23.tar.gz",
+          "size": 51770,
+          "sha256": "b8f6adcbdb25d0f94d472877ee3988d72607643271e06e9af2fd85a3c4ca53d4",
+          "publish_time": "2026-01-28T09:24:37.446567Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.23.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.24",
+          "filename": "revise_svc-0.0.24-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/fb/0b/71035674fe30d0b9591216af9708caa88f18f6267feb91b53a38df8c745f/revise_svc-0.0.24-py3-none-any.whl",
+          "size": 70368,
+          "sha256": "c48a87c16848ddc8feb6172a884d33890b7445a815c1a4289d13bfc81b315a7f",
+          "publish_time": "2026-01-28T09:39:33.413956Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.24-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.24",
+          "filename": "revise_svc-0.0.24.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/b7/55/3595e776cd9c4f4a514d972bc04b735003b4de5f1346bb61b07bda4240d0/revise_svc-0.0.24.tar.gz",
+          "size": 51772,
+          "sha256": "7cbc6f48a4bfdbd1f6ad1100c0f0a29deeb8d2bbd10203969128d904a3c8bee3",
+          "publish_time": "2026-01-28T09:39:34.852621Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.24.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.25",
+          "filename": "revise_svc-0.0.25-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/f1/14/ff79e5ef9f540120e32126112cb5292e36411c8fbca68307f61e53546f7a/revise_svc-0.0.25-py3-none-any.whl",
+          "size": 70368,
+          "sha256": "e67bf292d2a16bb9af03b59cc82256bb71903f5380613ad89716f7b28343f9f1",
+          "publish_time": "2026-01-28T09:54:36.581961Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.25-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.25",
+          "filename": "revise_svc-0.0.25.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/80/7d/94e5e623adb2d70609cb04566d40c7b15c149210e66bf4c2651d35566596/revise_svc-0.0.25.tar.gz",
+          "size": 51780,
+          "sha256": "7ff822b59ce32db55cbb9e5b5b53878e20de6973727df3c325ee2819b377af8c",
+          "publish_time": "2026-01-28T09:54:38.451223Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.25.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.26",
+          "filename": "revise_svc-0.0.26-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/fe/28/228d19190f48a1155dea1a17d117c0d752822eebb3d770f75eb1313a788b/revise_svc-0.0.26-py3-none-any.whl",
+          "size": 71805,
+          "sha256": "6e2002b626f78a76e1fc84c89a58a230b7c15c10a3d748567fc88354f982cffa",
+          "publish_time": "2026-01-29T08:55:33.772021Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.26-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.26",
+          "filename": "revise_svc-0.0.26.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/e2/10/e17979e27c266a663541dac8605bf077f12d00e34a0dc7200788dc3dcf21/revise_svc-0.0.26.tar.gz",
+          "size": 52907,
+          "sha256": "fa30d138eec44d1ccdab3139ffd724b63aa985dd7e729cd84f928e7370e25318",
+          "publish_time": "2026-01-29T08:55:35.720953Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.26.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.27",
+          "filename": "revise_svc-0.0.27-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/7e/4b/c5ca1a62ac4f641e3c7a5bcc0563dd3cd7f223263f856544f664674754eb/revise_svc-0.0.27-py3-none-any.whl",
+          "size": 71719,
+          "sha256": "d74e846c2e256aa2d3796b16045b9384358cb4777a7e07b35356b7427ff45d37",
+          "publish_time": "2026-01-29T09:10:42.330452Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.27-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.27",
+          "filename": "revise_svc-0.0.27.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/2c/ac/2923bcbb9071147529f9a8923f4c9f9e450897e6b49ad22640f450042e77/revise_svc-0.0.27.tar.gz",
+          "size": 52835,
+          "sha256": "a890beeb2de9ffc07907dfa9c9e4204cb8d6aa3cde8f2bb6b5940e5f75f370b7",
+          "publish_time": "2026-01-29T09:10:43.780698Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.27.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.28",
+          "filename": "revise_svc-0.0.28-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/f8/db/315e4c3bda8b4e5f97fb57f6ae3e3900ce53b2828e69ccf65e8910e62d0e/revise_svc-0.0.28-py3-none-any.whl",
+          "size": 71592,
+          "sha256": "3fe23a92f02cd16b9af10f68f5a75f9ab4ae0bb6c4dda85cf7f9d25ac5509c99",
+          "publish_time": "2026-01-29T09:47:51.785510Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.28-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.28",
+          "filename": "revise_svc-0.0.28.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/d9/4d/579999f626f8688cde364e80de05b8a80f13bb0d3aedffe11a99ae33ec18/revise_svc-0.0.28.tar.gz",
+          "size": 52541,
+          "sha256": "27dff583cfade5ab93c7e793f598bfc2a39d9e13f238dcb2b010c06dee1591ad",
+          "publish_time": "2026-01-29T09:47:53.698659Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.28.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.29",
+          "filename": "revise_svc-0.0.29-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/bf/f1/4de38c2e3de75fef59e9acf8c10c0f6b5579a0a5f302029017ab670670c8/revise_svc-0.0.29-py3-none-any.whl",
+          "size": 71592,
+          "sha256": "803c02e7ff064ad784e06f3f6f4932af8540399a00187e62111951f77999934a",
+          "publish_time": "2026-01-29T11:42:47.578134Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.29-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.29",
+          "filename": "revise_svc-0.0.29.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/bd/d6/0a20f5fade2b526e5b55ea35cc83d409aee6d7f59c39eacd57a80d95a80d/revise_svc-0.0.29.tar.gz",
+          "size": 52569,
+          "sha256": "4f38f14c8adc32c50d80284b54644f29f02bfcc43114992a72a141ab51e7facc",
+          "publish_time": "2026-01-29T11:42:49.429203Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.29.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.30",
+          "filename": "revise_svc-0.0.30-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/89/98/e8262ca01ec89b9714ebaa7690a776b04e56db71cfd65aaf1ce0e11024e1/revise_svc-0.0.30-py3-none-any.whl",
+          "size": 115391,
+          "sha256": "227f73c3ef9a360bf5bf6732188accec83b773e110b00291ab25a02fd8a8587f",
+          "publish_time": "2026-05-07T03:45:44.571596Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.30-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.30",
+          "filename": "revise_svc-0.0.30.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/ae/63/a1195f28829889c13d5d70cf718fc08c1d1b233dcaf36b3a9364ab6f7a71/revise_svc-0.0.30.tar.gz",
+          "size": 92198,
+          "sha256": "731302069d928524fed4d23ce0dc1157f8c03b30ba366dab42a32f81e79ec25a",
+          "publish_time": "2026-05-07T03:45:46.420512Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.30.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.31",
+          "filename": "revise_svc-0.0.31-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/88/42/5fadcb50fa8b81247e7fb9a8b86875b435e64675f0352e0509ff77a8a0ac/revise_svc-0.0.31-py3-none-any.whl",
+          "size": 117175,
+          "sha256": "30dff6c09c5b22de3642c0a12003627d949ff0ad7b28258cb567e838a110b69e",
+          "publish_time": "2026-05-07T04:59:47.862144Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.31-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.31",
+          "filename": "revise_svc-0.0.31.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/1b/e1/33c2128b399c2dc50fbf4c3fe8d34448a31bc863a413428d421d640a3e13/revise_svc-0.0.31.tar.gz",
+          "size": 93803,
+          "sha256": "9b409a3a8feadcfa4404f647a602c4dec5c84644c143cecaa4ffd61a0a659f07",
+          "publish_time": "2026-05-07T04:59:49.969732Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.31.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.32",
+          "filename": "revise_svc-0.0.32-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/42/c4/f94f35f675f03f078337bb44efb677fa8f915f34e1331c782a2c3e01e18a/revise_svc-0.0.32-py3-none-any.whl",
+          "size": 118763,
+          "sha256": "4202e51cff46e6edc74d1e31eb3db36b70f165d25a8a013ebaf0b57448e8b468",
+          "publish_time": "2026-05-13T13:08:36.850281Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.32-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.32",
+          "filename": "revise_svc-0.0.32.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/27/7a/f3ec6b5eba25814e88179ea71e34ea344bda26e70fa529ed16076aa9d99b/revise_svc-0.0.32.tar.gz",
+          "size": 95482,
+          "sha256": "643020efc23dc1c09e18f296da596e6778a46cce8fc78ce8efd89c670b1d893d",
+          "publish_time": "2026-05-13T13:08:38.225477Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.32.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.33",
+          "filename": "revise_svc-0.0.33-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/20/10/957f77ef226b282045d6f2dfbcae791f4624378cd5e447cab2ca82e01fc4/revise_svc-0.0.33-py3-none-any.whl",
+          "size": 136885,
+          "sha256": "876200b5a6e4b2f31253716500dde184b1bcd24e307107608df3161ae5d93a03",
+          "publish_time": "2026-06-22T14:15:01.265476Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.33-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.33",
+          "filename": "revise_svc-0.0.33.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/94/c7/cf3b4a052a03b3f30371ca37af145aaec141d9eb7a2be88e590312163a21/revise_svc-0.0.33.tar.gz",
+          "size": 124123,
+          "sha256": "01d7d8d9dd26c6e2ac26c3fd7db968d8ca04a156918450374dd26b7b072e96f0",
+          "publish_time": "2026-06-22T14:15:02.976010Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.33.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.34",
+          "filename": "revise_svc-0.0.34-py3-none-any.whl",
+          "package_type": "bdist_wheel",
+          "python_version": "py3",
+          "url": "https://files.pythonhosted.org/packages/b9/ff/2b219fabce8c6373403540eaa8fd0e3d57a73d4f1ef5cdc4bbb20a6c5279/revise_svc-0.0.34-py3-none-any.whl",
+          "size": 137425,
+          "sha256": "ca4e503e892987c5a5a039bf35e92b177afcf2a6f4e878bd565ec67e1eedb344",
+          "publish_time": "2026-06-23T00:50:00.142356Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.34-py3-none-any.whl",
+          "yanked": false,
+          "yanked_reason": null
+        },
+        {
+          "version": "0.0.34",
+          "filename": "revise_svc-0.0.34.tar.gz",
+          "package_type": "sdist",
+          "python_version": "source",
+          "url": "https://files.pythonhosted.org/packages/2d/90/edb901e033e7388977e12ca3d7da888d055b7df0317fb15831bc882ec446/revise_svc-0.0.34.tar.gz",
+          "size": 124608,
+          "sha256": "6159375d52a21cd01229892662c587538bf0939aa185af05cfdbb2cb826f2ca1",
+          "publish_time": "2026-06-23T00:50:01.783536Z",
+          "source": "https://pypi.org/pypi/revise-svc/json",
+          "evidence_locator": "release/legacy/evidence/artifacts/revise_svc-0.0.34.tar.gz",
+          "yanked": false,
+          "yanked_reason": null
+        }
+      ],
+      "unresolved": []
+    },
+    "readthedocs": {
+      "status": "available",
+      "source": "https://readthedocs.org/api/v3/projects/revise-svc/",
+      "evidence": [
+        {
+          "locator": "release/legacy/evidence/readthedocs/project-v3.json",
+          "size": 1788,
+          "sha256": "c57d9b5e9d2014d8a0a56fe23b0c5e2e3317fc0dc47ff5c304b9d9c86e03792d",
+          "source": "https://readthedocs.org/api/v3/projects/revise-svc/"
+        },
+        {
+          "locator": "release/legacy/evidence/readthedocs/versions-v3.json",
+          "size": 2049,
+          "sha256": "3fb321bacf3cb49fca39ddb39ffe92087a55822e88dd12d5fc61e26082de789a",
+          "source": "https://readthedocs.org/api/v3/projects/revise-svc/versions/?limit=100"
+        },
+        {
+          "locator": "release/legacy/evidence/readthedocs/builds-v3.json",
+          "size": 49540,
+          "sha256": "dd2e94a1a3494956b8f3c1ec6ba9e8880ec5528ebcc896452b84a02332087e2a",
+          "source": "https://readthedocs.org/api/v3/projects/revise-svc/builds/?limit=100"
+        }
+      ],
+      "project": {
+        "slug": "revise-svc",
+        "name": "revise-svc",
+        "repository_url": "https://github.com/wuys13/REVISE",
+        "default_version": "latest",
+        "documentation_url": "https://revise-svc.readthedocs.io/en/latest/",
+        "downloads_url": null,
+        "created_at": "2025-11-12T12:49:00.614008Z",
+        "modified_at": "2025-11-13T02:46:20.191738Z"
+      },
+      "versions": [
+        {
+          "slug": "sl",
+          "identifier": "sl",
+          "type": "branch",
+          "active": false,
+          "built": false,
+          "documentation_url": "https://revise-svc.readthedocs.io/en/sl/",
+          "vcs_url": "https://github.com/wuys13/REVISE/tree/sl/"
+        },
+        {
+          "slug": "reproduce",
+          "identifier": "reproduce",
+          "type": "branch",
+          "active": false,
+          "built": false,
+          "documentation_url": "https://revise-svc.readthedocs.io/en/reproduce/",
+          "vcs_url": "https://github.com/wuys13/REVISE/tree/reproduce/"
+        },
+        {
+          "slug": "latest",
+          "identifier": "sl",
+          "type": "branch",
+          "active": true,
+          "built": true,
+          "documentation_url": "https://revise-svc.readthedocs.io/en/latest/",
+          "vcs_url": "https://github.com/wuys13/REVISE/tree/sl/"
+        }
+      ],
+      "builds": {
+        "count": 58,
+        "latest": {
+          "id": 32699176,
+          "version": "latest",
+          "commit": "9d4bbce456edae4373b595dcd69c9a371fa2047c",
+          "state": "finished",
+          "success": true,
+          "created_at": "2026-05-15T03:06:27.353527Z",
+          "finished_at": "2026-05-15T03:07:14.353527Z",
+          "duration_seconds": 47,
+          "build_url": "https://app.readthedocs.org/projects/revise-svc/builds/32699176/"
+        }
+      },
+      "artifacts": [],
+      "unresolved": []
+    },
+    "zenodo": {
+      "status": "available",
+      "source": "https://zenodo.org/api/records/",
+      "evidence": [
+        {
+          "locator": "release/legacy/evidence/zenodo/record-17607778.json",
+          "size": 3778,
+          "sha256": "c2b5fed549b1ae7ac6b4a722330067902d7daec7cfae5c6b1303dea4d9831c2a",
+          "source": "https://zenodo.org/api/records/17607778"
+        },
+        {
+          "locator": "release/legacy/evidence/zenodo/record-17705737.json",
+          "size": 4266,
+          "sha256": "37c7f7d6801e480c40d98ba2145935f64ae2832bff2a7568ee7f10eb1051e430",
+          "source": "https://zenodo.org/api/records/17705737"
+        }
+      ],
+      "documentation_references": [
+        {
+          "path": "README.md",
+          "lines": [
+            31,
+            108
+          ],
+          "record_id": 17705737,
+          "url": "https://zenodo.org/records/17705737"
+        },
+        {
+          "path": "docs/index.rst",
+          "lines": [
+            28
+          ],
+          "record_id": 17705737,
+          "url": "https://zenodo.org/records/17705737"
+        },
+        {
+          "path": "docs/source/gallery.rst",
+          "lines": [
+            15
+          ],
+          "record_id": 17607778,
+          "url": "https://zenodo.org/record/17607778"
+        },
+        {
+          "path": "docs/source/installation.rst",
+          "lines": [
+            85
+          ],
+          "record_id": 17705737,
+          "url": "https://zenodo.org/records/17705737"
+        },
+        {
+          "path": "docs/source/quickstart.rst",
+          "lines": [
+            33
+          ],
+          "record_id": 17705737,
+          "url": "https://zenodo.org/records/17705737"
+        },
+        {
+          "path": "pyproject.toml",
+          "lines": [
+            74
+          ],
+          "record_id": 17705737,
+          "url": "https://zenodo.org/records/17705737"
+        }
+      ],
+      "records": [
+        {
+          "id": 17607778,
+          "concept_record_id": "17607777",
+          "doi": "10.5281/zenodo.17607778",
+          "doi_url": "https://doi.org/10.5281/zenodo.17607778",
+          "api_url": "https://zenodo.org/api/records/17607778",
+          "html_url": "https://zenodo.org/records/17607778",
+          "title": "Sim2Real-ST benchmark and generated results",
+          "publication_date": "2025-11-14",
+          "created_at": "2025-11-14T09:57:45.993594+00:00",
+          "updated_at": "2025-11-14T09:57:46.153368+00:00",
+          "access_right": "open",
+          "status": "published",
+          "state": "done",
+          "files": [
+            {
+              "filename": "Result.zip",
+              "size": 438993978,
+              "checksum": "md5:942c5d2b44965e39dcdd523aa1fd35c1",
+              "url": "https://zenodo.org/api/records/17607778/files/Result.zip/content"
+            }
+          ]
+        },
+        {
+          "id": 17705737,
+          "concept_record_id": "17607777",
+          "doi": "10.5281/zenodo.17705737",
+          "doi_url": "https://doi.org/10.5281/zenodo.17705737",
+          "api_url": "https://zenodo.org/api/records/17705737",
+          "html_url": "https://zenodo.org/records/17705737",
+          "title": "Sim2Real-ST benchmark and generated results",
+          "publication_date": "2025-11-25",
+          "created_at": "2025-11-25T02:09:13.636450+00:00",
+          "updated_at": "2025-12-08T08:48:54.189540+00:00",
+          "access_right": "open",
+          "status": "published",
+          "state": "done",
+          "files": [
+            {
+              "filename": "Sim2Real-ST.zip",
+              "size": 2398969799,
+              "checksum": "md5:b0802d02443aa198531b274ecc3ae8f8",
+              "url": "https://zenodo.org/api/records/17705737/files/Sim2Real-ST.zip/content"
+            },
+            {
+              "filename": "Real_application.zip",
+              "size": 2004646416,
+              "checksum": "md5:a1eeac77a6d04ecd9b984f2d5a63f0eb",
+              "url": "https://zenodo.org/api/records/17705737/files/Real_application.zip/content"
+            },
+            {
+              "filename": "Result.zip",
+              "size": 438993978,
+              "checksum": "md5:942c5d2b44965e39dcdd523aa1fd35c1",
+              "url": "https://zenodo.org/api/records/17705737/files/Result.zip/content"
+            }
+          ]
+        }
+      ],
+      "artifacts": [],
+      "unresolved": [
+        {
+          "fact": "zenodo_file_bytes_and_sha256_validation",
+          "reason": "The primary API publishes MD5 checksums only; downloading and hashing the multi-gigabyte data archives is deferred until the non-data gates pass and the owner confirms the real-data validation step.",
+          "deferred_until": "after_non_data_gates_and_owner_confirmation",
+          "source": "https://zenodo.org/api/records/17607778"
+        },
+        {
+          "fact": "zenodo_file_bytes_and_sha256_validation",
+          "reason": "The primary API publishes MD5 checksums only; downloading and hashing the multi-gigabyte data archives is deferred until the non-data gates pass and the owner confirms the real-data validation step.",
+          "deferred_until": "after_non_data_gates_and_owner_confirmation",
+          "source": "https://zenodo.org/api/records/17705737"
+        }
+      ]
+    }
+  },
+  "proof_boundary": {
+    "confirms": [
+      "Primary service metadata as observed at observed_at.",
+      "The ignored local evidence cache, when present, allows all 68 PyPI sdist/Wheel files listed by the primary project JSON to be normalized and hash-verified."
+    ],
+    "does_not_confirm": [
+      "That future service state or artifact availability will remain unchanged.",
+      "Without the ignored local evidence cache or the external bundle, this tracked index alone cannot prove historical bytes or normalization completeness.",
+      "Zenodo file bytes and SHA-256 validation; that real-data step is deferred until after non-data gates and owner confirmation.",
+      "Semantic equivalence between any public artifact and the current working tree."
+    ]
+  }
+}

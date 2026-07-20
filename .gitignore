@@ -17,6 +17,11 @@ tools/local_validation/
 !tests/
 tests/*
 !tests/test_ist_local_ot.py
+!tests/test_legacy_release_index.py
+
+# Local evidence for the normalized legacy release index. The JSON index is
+# tracked; downloaded distributions and raw service responses are not.
+release/legacy/evidence/
 
 plot/
 results/
