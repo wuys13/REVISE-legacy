@@ -63,6 +63,58 @@ def get_posterior_matrix(adata, key: str, eps: float = 1e-12) -> np.ndarray | No
     return q / np.maximum(row_sums, eps)
 
 
+def _normalized_category_axis(labels, name: str) -> pd.Index:
+    labels = pd.Index(labels)
+    if bool(pd.isna(labels).any()):
+        raise ValueError(f"{name} contain null category labels")
+    original_duplicates = labels[labels.duplicated()].tolist()
+    if original_duplicates:
+        raise ValueError(
+            f"{name} contain duplicate category labels: {original_duplicates}"
+        )
+    normalized = pd.Index([str(label).replace("/", "_") for label in labels])
+    normalized_duplicates = normalized[normalized.duplicated()].tolist()
+    if normalized_duplicates:
+        raise ValueError(
+            f"{name} collide after '/' normalization: {normalized_duplicates}"
+        )
+    return normalized
+
+
+def align_posterior_categories(
+    posterior: pd.DataFrame,
+    reference_labels,
+    *,
+    posterior_name: str = "posterior columns",
+    reference_name: str = "reference categories",
+) -> pd.DataFrame:
+    """Validate and align posterior columns to a labeled category axis."""
+    if not isinstance(posterior, pd.DataFrame):
+        raise ValueError("posterior must be a pandas DataFrame with category columns")
+
+    posterior_normalized = _normalized_category_axis(
+        posterior.columns,
+        posterior_name,
+    )
+    reference_normalized = _normalized_category_axis(
+        reference_labels,
+        reference_name,
+    )
+    posterior_set = set(posterior_normalized.tolist())
+    reference_set = set(reference_normalized.tolist())
+    missing = [label for label in reference_normalized if label not in posterior_set]
+    extra = [label for label in posterior_normalized if label not in reference_set]
+    if missing or extra:
+        raise ValueError(
+            "posterior and reference categories differ after '/' normalization: "
+            f"missing={missing}, extra={extra}"
+        )
+
+    aligned = posterior.copy()
+    aligned.columns = posterior_normalized
+    return aligned.reindex(columns=reference_normalized)
+
+
 def posterior_affinity(
     q_left: np.ndarray,
     q_right: np.ndarray | None = None,
@@ -163,44 +215,14 @@ def posterior_reference_allocation(
             "reference_profiles must be a pandas DataFrame with category rows"
         )
 
-    posterior_labels = pd.Index(posterior.columns)
     reference_labels = pd.Index(reference_profiles.index)
-    normalized_axes = []
-    for name, labels in (
-        ("posterior columns", posterior_labels),
-        ("reference profile index", reference_labels),
-    ):
-        if bool(pd.isna(labels).any()):
-            raise ValueError(f"{name} contain null category labels")
-        original_duplicates = labels[labels.duplicated()].tolist()
-        if original_duplicates:
-            raise ValueError(
-                f"{name} contain duplicate category labels: {original_duplicates}"
-            )
-        normalized = pd.Index([str(label).replace("/", "_") for label in labels])
-        normalized_duplicates = normalized[normalized.duplicated()].tolist()
-        if normalized_duplicates:
-            raise ValueError(
-                f"{name} collide after '/' normalization: {normalized_duplicates}"
-            )
-        normalized_axes.append(normalized)
-
-    posterior_normalized, reference_normalized = normalized_axes
-    posterior_set = set(posterior_normalized.tolist())
-    reference_set = set(reference_normalized.tolist())
-    missing = [label for label in reference_normalized if label not in posterior_set]
-    extra = [label for label in posterior_normalized if label not in reference_set]
-    if missing or extra:
-        raise ValueError(
-            "posterior and reference categories differ after '/' normalization: "
-            f"missing={missing}, extra={extra}"
-        )
-
-    posterior_aligned = posterior.copy()
-    posterior_aligned.columns = posterior_normalized
+    posterior_aligned = align_posterior_categories(
+        posterior,
+        reference_labels,
+        reference_name="reference profile index",
+    )
     reference_aligned = reference_profiles.copy()
-    reference_aligned.index = reference_normalized
-    posterior_aligned = posterior_aligned.reindex(columns=reference_aligned.index)
+    reference_aligned.index = posterior_aligned.columns
 
     spot_expression = np.asarray(spot_expression, dtype=np.float64)
     posterior_values = posterior_aligned.to_numpy(dtype=np.float64, copy=False)

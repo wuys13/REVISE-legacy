@@ -15,6 +15,7 @@ from revise.backend.ops.local_ot import solve_local_ot
 from revise.backend.ops.meta import get_subcluster
 from revise.backend.ops.meta import merge_subcluster
 from revise.backend.ops.posterior_conditioning import (
+    align_posterior_categories,
     condition_cost_matrix,
     get_posterior_matrix,
     posterior_affinity,
@@ -251,6 +252,38 @@ class ScSVCImpute(BenchmarkSVC):
 
         q_type = None
         q_sc = get_posterior_matrix(ct_adata_sc, posterior_key)
+        spot_posterior = ct_adata_sp.obsm.get(posterior_key)
+        sc_posterior = ct_adata_sc.obsm.get(posterior_key)
+        spot_has_labels = isinstance(spot_posterior, pd.DataFrame)
+        sc_has_labels = isinstance(sc_posterior, pd.DataFrame)
+        if q_sc is not None:
+            if spot_has_labels and sc_has_labels:
+                q_sc = align_posterior_categories(
+                    pd.DataFrame(
+                        q_sc,
+                        index=sc_posterior.index,
+                        columns=sc_posterior.columns,
+                    ),
+                    spot_posterior.columns,
+                    posterior_name="reference posterior columns",
+                    reference_name="spot posterior columns",
+                ).to_numpy(dtype=np.float64, copy=False)
+            elif spot_has_labels:
+                # A labeled spot axis plus select_ct can derive the existing
+                # one-hot target fallback without trusting reference positions.
+                q_sc = None
+            elif sc_has_labels:
+                msg = (
+                    "Posterior conditioning requested for impute cell type "
+                    f"{select_ct} but only the reference posterior has labeled "
+                    "category axes; spot category identity cannot be aligned"
+                )
+                if posterior_conditioning_strict(self.config):
+                    raise ValueError(msg)
+                self.logger.warning(
+                    "%s; falling back to the unconditioned OT objective.", msg
+                )
+                return None
         if q_sc is not None and q_sc.shape[1] == q_spot.shape[1]:
             groups = ct_adata_sc.obs[sc_subcluster].astype(str).to_numpy()
             q_type = np.zeros((len(subcluster_order), q_spot.shape[1]), dtype=np.float64)
@@ -262,7 +295,16 @@ class ScSVCImpute(BenchmarkSVC):
             if np.any(zero_rows):
                 q_type[zero_rows] = 1.0 / q_type.shape[1]
         else:
-            columns = _posterior_columns(ct_adata_sp, posterior_key)
+            if spot_has_labels:
+                spot_posterior = align_posterior_categories(
+                    spot_posterior,
+                    spot_posterior.columns,
+                    posterior_name="spot posterior columns",
+                    reference_name="spot posterior columns",
+                )
+                columns = list(spot_posterior.columns)
+            else:
+                columns = _posterior_columns(ct_adata_sp, posterior_key)
             label_idx = _label_column_index(columns, select_ct)
             if label_idx is not None:
                 q_type = np.zeros((len(subcluster_order), q_spot.shape[1]), dtype=np.float64)
