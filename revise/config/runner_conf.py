@@ -159,6 +159,7 @@ class ApplicationScSrConf(BaseConf):
 
     # svc parameters
     svc_completeness: bool = True
+    sr_assignment_seed: int = 42
 
     @property
     def result_dir(self):
@@ -245,6 +246,7 @@ class BenchmarkSrConf(BaseConf):
 
     # svc parameters
     svc_completeness: bool = True
+    sr_assignment_seed: int = 42
 
     # optional graph aggregation (SR robustness benchmark)
     rec_graph_n_neighbors: int = 20

@@ -2,18 +2,14 @@ import os
 
 import numpy as np
 import pandas as pd
-from tqdm import tqdm
+from scipy.optimize import linear_sum_assignment
 
 from revise.backend.kernels.base import BaseKernel
 
 
 class SpotSrKernel(BaseKernel):
-    """
-    Spot-level cell type allocation method for virtual cells.
-    
-    This class assigns cell types to each virtual cell within spots based on
-    cell type probability matrices and spot-level cell type distributions.
-    """
+    """Assign spot-level cell-type quotas to virtual cells."""
+
     def __init__(self, config, logger):
         super().__init__(config, logger)
         if os.path.exists(self.config.pm_on_cell_file):
@@ -22,248 +18,206 @@ class SpotSrKernel(BaseKernel):
             self.pm_on_cell = None
 
     def run(self, sc_svc):
-        """
-        Assign cell types to virtual cells based on spot-level profiles.
-        
-        Args:
-            sc_svc: ScSVCSr instance containing:
-                - st_adata: Spatial data with cell type contributions in obsm
-                - svc_obs: DataFrame with spot_name and cell_id columns
-                
-        This method:
-        1. Calculates optimal cell type distribution for each spot
-        2. Assigns cell types to cells based on probabilities and distributions
-        3. Logs matching statistics between assigned and true cell types
-        """
-        sc_svc.svc_obs = self.assign_cell_types_easy(sc_svc.svc_obs, sc_svc.st_adata.obsm["Level1"], "max")
-        sc_svc.svc_obs['match'] = sc_svc.svc_obs['cell_type'] == sc_svc.svc_obs['true_cell_type']
-        max_match = sum(sc_svc.svc_obs['match'] == True) / len(sc_svc.svc_obs)
-        self.logger.info(f"{sc_svc.svc_obs['match'].value_counts()} \n {max_match}")
-
         spot_cell_distribution = self.get_spot_cell_distribution(
-            cell_contributions=sc_svc.st_adata.obsm["Level1"], SVC_obs=sc_svc.svc_obs
+            cell_contributions=sc_svc.st_adata.obsm["Level1"],
+            SVC_obs=sc_svc.svc_obs,
         )
         if self.pm_on_cell is not None:
-            sc_svc.svc_obs = self.assign_cell_types(
-                SVC_obs=sc_svc.svc_obs, spot_cell_distribution=spot_cell_distribution)
+            assigned = self.assign_cell_types(sc_svc.svc_obs, spot_cell_distribution)
         else:
-            self.logger.warning(f"No pm_on_cell file: {self.pm_on_cell}, random assign!")
-            sc_svc.svc_obs = self.assign_cell_types_easy(
-                SVC_obs=sc_svc.svc_obs, cell_contributions=sc_svc.st_adata.obsm["Level1"], mode="random"
-            )
-        sc_svc.svc_obs['match'] = sc_svc.svc_obs['cell_type'] == sc_svc.svc_obs['true_cell_type']
-        enhance_match = sum(sc_svc.svc_obs['match'] == True) / len(sc_svc.svc_obs)
-        self.logger.info(f"{sc_svc.svc_obs['match'].value_counts()} \n {enhance_match}")
+            self.logger.warning("No pm_on_cell file; assigning quota slots randomly")
+            assigned = self.assign_cell_types_random(sc_svc.svc_obs, spot_cell_distribution)
 
-    def assign_cell_types(self, SVC_obs, spot_cell_distribution):
-        """
-        Args:
-            SVC_obs: DataFrame containing 'spot_name' and 'cell_id' columns
-            spot_cell_distribution: DataFrame, number of cells of each cell type in each spot
-
-        Returns:
-            SVC_obs: Updated SVC_obs containing 'cell_type' column
-        """
-        SVC_obs = SVC_obs.copy()
-        spot_cell_distribution = spot_cell_distribution.copy()
-        spot_cell_distribution.columns = [str(c).replace("/", "_") for c in spot_cell_distribution.columns]
-        type_list = list(spot_cell_distribution.columns)
-
-        pm_on_cell = self.pm_on_cell.copy()
-        pm_on_cell.columns = [str(c).replace("/", "_") for c in pm_on_cell.columns]
-        if pm_on_cell.columns.duplicated().any():
-            # Merge duplicated columns after normalization.
-            pm_on_cell = pm_on_cell.T.groupby(level=0).sum().T
-        missing_cols = [c for c in type_list if c not in pm_on_cell.columns]
-        for col in missing_cols:
-            pm_on_cell[col] = 0.0
-        pm_on_cell = pm_on_cell.loc[:, type_list]
-        self.pm_on_cell = pm_on_cell.loc[SVC_obs['cell_id'].values, type_list]
-        self.logger.info(f"pm_on_cell shape: {self.pm_on_cell.shape}")
-
-        if 'cell_type' not in SVC_obs.columns:
-            SVC_obs['cell_type'] = "Unknown"
-
-        spot_groups = SVC_obs.groupby('spot_name')
-
-        for spot_name in tqdm(spot_cell_distribution.index, desc="Assigning cell types"):
-            spot_cells_df = spot_groups.get_group(spot_name)
-            valid_cells = spot_cells_df[spot_cells_df['cell_id'].isin(self.pm_on_cell.index)]
-            if len(valid_cells) == 0:
-                self.logger.warn(f"Warning: No valid cells found for spot {spot_name}")
-                continue
-
-            cell_probs = self.pm_on_cell.loc[valid_cells['cell_id']].values
-            target_counts = spot_cell_distribution.loc[spot_name].astype(int)
-
-            cell_type_indices = np.argmax(cell_probs, axis=1)
-            initial_types = np.array(type_list)[cell_type_indices]
-
-            type_counts = pd.Series(0, index=type_list)
-            for t in initial_types:
-                type_counts[t] += 1
-
-            adjustments = []
-            for cell_type in type_list:
-                target = int(target_counts[cell_type])
-                current = type_counts[cell_type]
-                if current != target:
-                    adjustments.append({
-                        'cell_type': cell_type,
-                        'difference': current - target,
-                        'target': target
-                    })
-
-            adjustments.sort(key=lambda x: abs(x['difference']), reverse=True)
-
-            for adj in adjustments:
-                cell_type = adj['cell_type']
-                difference = adj['difference']
-
-                if difference > 0:
-                    mask = initial_types == cell_type
-                    cells_of_type = np.where(mask)[0]
-
-                    if len(cells_of_type) > 0:
-                        probs = cell_probs[cells_of_type]
-                        probs[:, type_list.index(cell_type)] = -np.inf
-
-                        best_alternative_scores = np.max(probs, axis=1)
-                        cells_to_change = cells_of_type[np.argsort(best_alternative_scores)[-difference:]]
-
-                        for cell_idx in cells_to_change:
-                            new_type_idx = np.argmax(cell_probs[cell_idx])
-                            initial_types[cell_idx] = type_list[new_type_idx]
-
-                elif difference < 0:
-                    mask = initial_types != cell_type
-                    other_cells = np.where(mask)[0]
-
-                    if len(other_cells) > 0:
-                        probs = cell_probs[other_cells]
-                        type_idx = type_list.index(cell_type)
-
-                        best_cells = other_cells[np.argsort(probs[:, type_idx])[-abs(difference):]]
-                        initial_types[best_cells] = cell_type
-
-            SVC_obs.loc[valid_cells.index, 'cell_type'] = initial_types
-
-        return SVC_obs
+        assigned["match"] = assigned["cell_type"] == assigned["true_cell_type"]
+        match_rate = float(assigned["match"].mean())
+        self.logger.info("%s \n %s", assigned["match"].value_counts(), match_rate)
+        sc_svc.svc_obs = assigned
 
     def get_spot_cell_distribution(self, cell_contributions, SVC_obs):
-        """
-        Optimize cell type proportions for each spot to match actual cell counts.
-        
-        This function converts continuous cell type contribution proportions
-        to integer cell counts that sum to the actual number of cells in each spot.
-        
-        Args:
-            cell_contributions: DataFrame or array of shape (n_spots, n_cell_types)
-                containing cell type contribution proportions for each spot
-            SVC_obs: DataFrame with 'spot_name' and 'cell_id' columns
-                used to determine actual cell counts per spot
-                
-        Returns:
-            pd.DataFrame: DataFrame of shape (n_spots, n_cell_types) with
-                integer cell counts for each cell type in each spot
-        """
-        spot_cell_counts = SVC_obs.groupby('spot_name')['cell_id'].count().to_dict()
-        spot_names = cell_contributions.index
+        """Convert validated spot proportions into exact integer cell quotas."""
+        if self.config.svc_completeness is not True:
+            raise ValueError("svc_completeness must be exactly true")
+        if not isinstance(cell_contributions, pd.DataFrame):
+            raise TypeError("cell_contributions must be a pandas DataFrame")
+        if cell_contributions.index.has_duplicates:
+            raise ValueError("cell_contributions must have unique spot labels")
+        if cell_contributions.columns.has_duplicates:
+            raise ValueError("cell_contributions must have unique category labels")
+        if not isinstance(SVC_obs, pd.DataFrame) or not {"spot_name", "cell_id"} <= set(SVC_obs.columns):
+            raise ValueError("SVC_obs must contain spot_name and cell_id columns")
 
-        spot_cell_distribution = []
+        contribution_spots = set(cell_contributions.index)
+        svc_spots = set(pd.unique(SVC_obs["spot_name"]))
+        if contribution_spots != svc_spots:
+            missing = sorted(svc_spots - contribution_spots, key=str)
+            extra = sorted(contribution_spots - svc_spots, key=str)
+            raise ValueError(
+                f"cell_contributions spot set must exactly match SVC_obs; missing={missing}, extra={extra}"
+            )
 
-        for spot_idx, spot_name in enumerate(spot_names):
-            total_cells = spot_cell_counts[spot_name]
-            original_contrib = cell_contributions.loc[spot_name].values
-            cell_counts = original_contrib * total_cells
+        try:
+            values = cell_contributions.to_numpy(dtype=np.float64, copy=True)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("cell_contributions values must be convertible to float64") from exc
+        if not np.isfinite(values).all():
+            raise ValueError("cell_contributions values must be finite")
+        if np.any(values < 0):
+            raise ValueError("cell_contributions values must be nonnegative")
+        row_sums = values.sum(axis=1)
+        if not np.all(np.isclose(row_sums, 1.0)):
+            raise ValueError("each cell_contributions row must sum to 1")
 
-            if self.config.svc_completeness:
-                cell_counts = np.round(cell_counts)
-
-                current_sum = np.sum(cell_counts)
-                if current_sum != total_cells:
-                    adjustment = total_cells - current_sum
-                    if adjustment > 0:
-                        max_idx = np.argmax(cell_counts)
-                        cell_counts[max_idx] += adjustment
-                    elif adjustment < 0:
-                        self.logger.debug(
-                            "spot %s over-allocated by %s cells before adjustment: total=%s current=%s counts=%s",
-                            spot_name,
-                            adjustment,
-                            total_cells,
-                            current_sum,
-                            cell_counts,
+        spot_cell_counts = SVC_obs.groupby("spot_name", sort=False)["cell_id"].size().to_dict()
+        quotas = np.empty(values.shape, dtype=np.int64)
+        for row_idx, spot_name in enumerate(cell_contributions.index):
+            total_cells = int(spot_cell_counts[spot_name])
+            counts = np.round(values[row_idx] * total_cells).astype(np.int64)
+            adjustment = total_cells - int(counts.sum())
+            if adjustment > 0:
+                counts[int(np.argmax(counts))] += adjustment
+                adjustment = 0
+            elif adjustment < 0:
+                while adjustment < 0:
+                    previous_adjustment = adjustment
+                    positive = np.flatnonzero(counts > 0)
+                    order = positive[np.argsort(counts[positive], kind="stable")]
+                    for column_idx in order:
+                        counts[column_idx] -= 1
+                        adjustment += 1
+                        if adjustment == 0:
+                            break
+                    if adjustment == previous_adjustment:
+                        raise RuntimeError(
+                            f"failed to reduce excess quota for spot {spot_name!r}"
                         )
-                        non_zero_indices = np.where(cell_counts >= 1)[0]
-                        sorted_indices = non_zero_indices[np.argsort(cell_counts[non_zero_indices])]
+            if adjustment != 0 or np.any(counts < 0) or int(counts.sum()) != total_cells:
+                raise RuntimeError(f"failed to construct an exact nonnegative quota for spot {spot_name!r}")
+            quotas[row_idx] = counts
 
-                        for idx in sorted_indices:
-                            if adjustment >= 0:
-                                break
-                            cell_counts[idx] -= 1
-                            adjustment += 1
-                        self.logger.debug(
-                            "spot %s adjusted allocation: remaining=%s total=%s initial=%s counts=%s",
-                            spot_name,
-                            adjustment,
-                            total_cells,
-                            current_sum,
-                            cell_counts,
-                        )
+        return pd.DataFrame(
+            quotas,
+            index=cell_contributions.index.copy(),
+            columns=cell_contributions.columns.copy(),
+        )
 
-                spot_cell_distribution.append(cell_counts)
+    def assign_cell_types(self, SVC_obs, spot_cell_distribution):
+        """Maximize raw PM score subject to each spot's exact cell-type quota."""
+        assigned, quotas, type_list = self._validate_assignment_inputs(
+            SVC_obs,
+            spot_cell_distribution,
+        )
+        pm_on_cell = self._validate_and_align_pm(assigned, type_list)
+        self.pm_on_cell = pm_on_cell
+        assigned["cell_type"] = "Unknown"
+        cell_type_column = assigned.columns.get_loc("cell_type")
 
-        spot_cell_distribution = pd.DataFrame(np.array(spot_cell_distribution), index=spot_names,
-                                              columns=cell_contributions.columns)
+        for spot_name in quotas.index:
+            positions = np.flatnonzero(assigned["spot_name"].to_numpy() == spot_name)
+            cell_ids = assigned.iloc[positions]["cell_id"].tolist()
+            counts = quotas.loc[spot_name].to_numpy(dtype=np.int64, copy=False)
+            slots = np.repeat(np.asarray(type_list, dtype=object), counts)
+            scores = pm_on_cell.loc[cell_ids, type_list].to_numpy(dtype=np.float64, copy=False)
+            slot_columns = np.repeat(np.arange(len(type_list)), counts)
+            row_indices, column_indices = linear_sum_assignment(
+                scores[:, slot_columns],
+                maximize=True,
+            )
+            labels = np.empty(len(positions), dtype=object)
+            labels[row_indices] = slots[column_indices]
+            assigned.iloc[positions, cell_type_column] = labels
 
-        return spot_cell_distribution
+        return assigned
 
-    def assign_cell_types_easy(self, SVC_obs, cell_contributions, mode):
-        """
-        Args:
-            SVC_obs: DataFrame，包含'spot_name'和'cell_id'列
-            cell_contributions: DataFrame，每个spot中存在的cell类型贡献
+    def assign_cell_types_random(self, SVC_obs, spot_cell_distribution):
+        """Randomly place exact quota slots using one deterministic generator."""
+        assigned, quotas, type_list = self._validate_assignment_inputs(
+            SVC_obs,
+            spot_cell_distribution,
+        )
+        assigned["cell_type"] = "Unknown"
+        cell_type_column = assigned.columns.get_loc("cell_type")
+        rng = np.random.default_rng(int(self.config.sr_assignment_seed))
 
-        Returns:
-            SVC_obs: 更新后的SVC_obs，包含'cell_type'列
-        """
-        SVC_obs = SVC_obs.copy()
-        cell_contributions = cell_contributions.copy()
+        for spot_name in quotas.index:
+            positions = np.flatnonzero(assigned["spot_name"].to_numpy() == spot_name)
+            counts = quotas.loc[spot_name].to_numpy(dtype=np.int64, copy=False)
+            slots = np.repeat(np.asarray(type_list, dtype=object), counts)
+            assigned.iloc[positions, cell_type_column] = rng.permutation(slots)
 
-        assert set(cell_contributions.index) == set(
-            SVC_obs['spot_name'].unique()), "cell_contributions的index与SVC_obs中的spot_name不匹配"
+        return assigned
 
-        if 'cell_type' not in SVC_obs.columns:
-            SVC_obs['cell_type'] = "Unknown"
+    @staticmethod
+    def _validate_assignment_inputs(SVC_obs, spot_cell_distribution):
+        if not isinstance(SVC_obs, pd.DataFrame) or not {"spot_name", "cell_id"} <= set(SVC_obs.columns):
+            raise ValueError("SVC_obs must contain spot_name and cell_id columns")
+        assigned = SVC_obs.copy()
+        assigned["cell_id"] = assigned["cell_id"].astype(str)
+        if assigned["cell_id"].duplicated().any():
+            raise ValueError("SVC_obs cell_id values must be unique after string conversion")
+        if not isinstance(spot_cell_distribution, pd.DataFrame):
+            raise TypeError("spot_cell_distribution must be a pandas DataFrame")
+        if spot_cell_distribution.index.has_duplicates:
+            raise ValueError("spot_cell_distribution must have unique spot labels")
+        if spot_cell_distribution.columns.has_duplicates:
+            raise ValueError("spot_cell_distribution must have unique category labels")
+        if set(spot_cell_distribution.index) != set(pd.unique(assigned["spot_name"])):
+            raise ValueError("spot_cell_distribution spot set must exactly match SVC_obs")
 
-        spot_groups = SVC_obs.groupby('spot_name')
+        normalized_types = [str(value).replace("/", "_") for value in spot_cell_distribution.columns]
+        if pd.Index(normalized_types).has_duplicates:
+            raise ValueError("contribution classes collide after slash normalization")
+        try:
+            quota_values = spot_cell_distribution.to_numpy(dtype=np.float64, copy=True)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("spot_cell_distribution values must be numeric") from exc
+        if not np.isfinite(quota_values).all():
+            raise ValueError("spot_cell_distribution values must be finite")
+        if np.any(quota_values < 0) or np.any(quota_values != np.round(quota_values)):
+            raise ValueError("spot_cell_distribution must contain nonnegative integer quotas")
 
-        for spot_name in tqdm(cell_contributions.index, desc="Assigning cell types"):
-            spot_cells_df = spot_groups.get_group(spot_name)
-            spot_cells = spot_cells_df['cell_id'].values
+        quotas = pd.DataFrame(
+            quota_values.astype(np.int64),
+            index=spot_cell_distribution.index.copy(),
+            columns=normalized_types,
+        )
+        spot_counts = assigned.groupby("spot_name", sort=False)["cell_id"].size()
+        if any(int(quotas.loc[spot].sum()) != int(spot_counts.loc[spot]) for spot in quotas.index):
+            raise ValueError("each spot quota must equal its SVC cell count")
+        return assigned, quotas, normalized_types
 
-            spot_contributions = cell_contributions.loc[spot_name]
+    def _validate_and_align_pm(self, SVC_obs, type_list):
+        if not isinstance(self.pm_on_cell, pd.DataFrame):
+            raise TypeError("pm_on_cell must be a pandas DataFrame")
+        pm_on_cell = self.pm_on_cell.copy()
+        if pm_on_cell.index.has_duplicates:
+            raise ValueError("pm_on_cell has a duplicate row label")
+        if pm_on_cell.columns.has_duplicates:
+            raise ValueError("pm_on_cell has a duplicate column label")
 
-            if mode == "max":
-                max_type = spot_contributions.idxmax()
-                SVC_obs.loc[spot_cells_df.index, 'cell_type'] = max_type
-            elif mode == "random":
-                if len(spot_cells) == 1:
-                    max_type = spot_contributions.idxmax()
-                    SVC_obs.loc[spot_cells_df.index, 'cell_type'] = max_type
-                else:
-                    sorted_types = spot_contributions.sort_values(ascending=False).index
-                    if len(sorted_types) >= 2:
-                        max_type = sorted_types[0]
-                        second_type = sorted_types[1]
-                        SVC_obs.loc[spot_cells_df.index, 'cell_type'] = max_type
-                        random_index = np.random.choice(spot_cells_df.index)
-                        SVC_obs.loc[random_index, 'cell_type'] = second_type
-                    else:
-                        max_type = sorted_types[0]
-                        SVC_obs.loc[spot_cells_df.index, 'cell_type'] = max_type
-            else:
-                raise ValueError("mode has to be 'random' or 'max'.")
+        string_index = pm_on_cell.index.astype(str)
+        if string_index.has_duplicates:
+            raise ValueError("pm_on_cell row labels collide after string conversion")
+        normalized_columns = [str(value).replace("/", "_") for value in pm_on_cell.columns]
+        if pd.Index(normalized_columns).has_duplicates:
+            raise ValueError("pm_on_cell columns collide after slash normalization")
+        pm_on_cell.index = string_index
+        pm_on_cell.columns = normalized_columns
 
-        return SVC_obs
+        svc_cell_ids = SVC_obs["cell_id"].tolist()
+        if set(pm_on_cell.index) != set(svc_cell_ids):
+            missing = sorted(set(svc_cell_ids) - set(pm_on_cell.index))
+            extra = sorted(set(pm_on_cell.index) - set(svc_cell_ids))
+            raise ValueError(f"pm_on_cell cell IDs must match exactly; missing={missing}, extra={extra}")
+        if set(pm_on_cell.columns) != set(type_list):
+            missing = sorted(set(type_list) - set(pm_on_cell.columns))
+            extra = sorted(set(pm_on_cell.columns) - set(type_list))
+            raise ValueError(f"pm_on_cell classes must match exactly; missing={missing}, extra={extra}")
+        try:
+            values = pm_on_cell.to_numpy(dtype=np.float64, copy=True)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("pm_on_cell values must be convertible to float64") from exc
+        if not np.isfinite(values).all():
+            raise ValueError("pm_on_cell values must be finite")
+
+        numeric = pd.DataFrame(values, index=pm_on_cell.index, columns=pm_on_cell.columns)
+        return numeric.loc[svc_cell_ids, type_list]

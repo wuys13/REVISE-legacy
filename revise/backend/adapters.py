@@ -779,6 +779,7 @@ class ScSvcSrApplicationStrategy(RunnerBackedStrategy):
             rec_graph_spatial_neighbor_num=int(_cfg_get(cfg, "graph", "spatial_neighbors", default=20)),
             rec_match_spot_sum=bool(_cfg_get(cfg, "sc", "match_spot_sum", default=False)),
             svc_completeness=_cfg_get(cfg, "sc", "svc_completeness"),
+            sr_assignment_seed=int((getattr(ctx, "runtime", None) or cfg.get("runtime", {})).get("seed", 42)),
             **_ot_runner_kwargs(cfg),
         )
         _attach_posterior_conditioning_conf(conf, cfg)
@@ -892,6 +893,7 @@ class ScSvcSrBenchmarkStrategy(RunnerBackedStrategy):
             spot_size=int(io_cfg.get("spot_size", 50)),
             case_subdir=case_subdir,
             svc_completeness=_cfg_get(cfg, "sc", "svc_completeness"),
+            sr_assignment_seed=int((getattr(ctx, "runtime", None) or cfg.get("runtime", {})).get("seed", 42)),
             rec_graph_n_neighbors=int(_cfg_get(cfg, "graph", "n_neighbors", default=20)),
             rec_graph_exp_neighbor_num=int(_cfg_get(cfg, "graph", "exp_neighbors", default=10)),
             rec_graph_spatial_neighbor_num=int(_cfg_get(cfg, "graph", "spatial_neighbors", default=20)),
