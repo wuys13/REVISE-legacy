@@ -157,10 +157,14 @@
     },
     {
       "id": "U7",
-      "state": "in_progress",
+      "state": "verified",
       "depends_on": ["U2", "U3", "U15"],
       "owner": "root",
       "evidence": [
+        {
+          "kind": "git",
+          "value": "50d3a94de129829ad11b021d4432f0cba5cac477"
+        },
         {
           "kind": "repo",
           "value": "docs/plans/2026-07-21-001-refactor-revise-release-contract-plan.md"
@@ -170,10 +174,15 @@
     },
     {
       "id": "U8",
-      "state": "pending",
+      "state": "in_progress",
       "depends_on": ["U2", "U7"],
-      "owner": null,
-      "evidence": [],
+      "owner": "root",
+      "evidence": [
+        {
+          "kind": "repo",
+          "value": "docs/plans/2026-07-21-001-refactor-revise-release-contract-plan.md"
+        }
+      ],
       "blocker_reason": null
     },
     {
