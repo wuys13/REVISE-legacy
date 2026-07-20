@@ -177,9 +177,10 @@ def test_json_compatible_wrong_types_return_validation_errors(
 
 def test_at_most_one_unit_is_in_progress() -> None:
     state = _valid_state()
-    unit = _unit(state, "U2")
-    unit["state"] = "in_progress"
-    unit["owner"] = "root"
+    for unit_id in ("U1", "U5"):
+        unit = _unit(state, unit_id)
+        unit["state"] = "in_progress"
+        unit["owner"] = "root"
     _assert_error(state, "multiple in_progress units")
 
 
