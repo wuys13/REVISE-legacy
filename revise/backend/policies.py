@@ -1,19 +1,15 @@
 from __future__ import annotations
 
+import tempfile
 from pathlib import Path
 
 from revise.backend.contracts import EvaluationPolicy
 from revise.backend.contracts import InputValidationPolicy
-
-
-REQUIRED_IO_BY_MODE_TASK = {
-    ("application", "sp_svc"): {"st_file", "sc_ref_file"},
-    ("application", "sc_svc"): {"st_file", "sc_ref_file"},
-    ("application", "sc_svc_sr"): {"st_file", "sc_ref_file"},
-    ("benchmark", "sp_svc"): {"st_file", "sc_ref_file", "gt_svc_file"},
-    ("benchmark", "sc_svc_sr"): {"st_file", "sc_ref_file", "gt_svc_file", "spot_size"},
-    ("benchmark", "sc_svc_impute"): {"st_file", "sc_ref_file", "gt_svc_file"},
-}
+from revise.backend.ops.tacco_runtime import require_tacco
+from revise.config.runner_conf import REQUIRED_IO_BY_MODE_TASK
+from revise.config.runner_conf import resolve_input_specs
+from revise.io import REVISEInputService
+from revise.utils import completed_artifact, write_json
 
 
 class ModeValidationPolicy(InputValidationPolicy):
@@ -36,6 +32,9 @@ class ModeValidationPolicy(InputValidationPolicy):
         sample_name = io_cfg.get("sample_name")
         if not sample_name:
             raise ValueError("io.sample_name is required")
+        output_root = io_cfg.get("output_root")
+        if not output_root:
+            raise ValueError("io.output_root is required")
 
         key = (mode, task)
         if key not in REQUIRED_IO_BY_MODE_TASK:
@@ -50,6 +49,52 @@ class ModeValidationPolicy(InputValidationPolicy):
         if missing:
             raise ValueError(
                 f"Missing required io keys for {mode}:{task}: {missing}"
+            )
+
+        self._validate_solver_compatibility(ctx)
+        if any(
+            str(ctx.merged_config["ot"][phase]["solver"]) == "tacco"
+            for phase in ("ga", "lr")
+        ):
+            require_tacco()
+
+        specs = resolve_input_specs(runtime, io_cfg)
+        ctx.input_specs = specs
+        report = REVISEInputService.from_context(ctx).preflight(
+            specs,
+            runtime=runtime,
+            columns=ctx.columns,
+        )
+        run_dir = Path(ctx.run_dir)
+        run_dir.mkdir(parents=True, exist_ok=True)
+        publication_dir = Path(output_root) / str(sample_name)
+        publication_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            dir=publication_dir,
+            prefix=".preflight-write-",
+        ):
+            pass
+        report["output"] = {
+            "run_dir": str(run_dir),
+            "publication_dir": str(publication_dir),
+            "writable": True,
+        }
+        report_path = run_dir / "preflight.json"
+        write_json(report_path, report)
+        ctx.record_artifact(completed_artifact("preflight", report_path))
+
+    @staticmethod
+    def _validate_solver_compatibility(ctx) -> None:
+        conditioning = ctx.merged_config.get("posterior_conditioning", {}) or {}
+        uses_reference = bool(conditioning.get("enabled", False)) and str(
+            conditioning.get("mode", "off")
+        ) == "reference"
+        lr_solver = str(ctx.merged_config["ot"]["lr"]["solver"])
+        if uses_reference and lr_solver == "tacco":
+            raise ValueError(
+                "TACCO local refinement is incompatible with reference "
+                "posterior conditioning; use conditioning mode 'cost'/'off' "
+                "or set ot.lr.solver=pot"
             )
 
 

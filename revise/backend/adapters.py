@@ -18,6 +18,7 @@ from revise.config.runner_conf import (
     BenchmarkImputeConf,
     BenchmarkSegConf,
     BenchmarkSrConf,
+    resolved_input_path,
 )
 from revise.io import REVISEInputService
 from revise.svc import SVC
@@ -114,6 +115,14 @@ def _ensure_transcript_counts(adata) -> None:
 
 def _input_service(ctx) -> REVISEInputService:
     return REVISEInputService.from_context(ctx)
+
+
+def _input_path(ctx, role: str, fallback: str) -> str:
+    return resolved_input_path(
+        getattr(ctx, "input_specs", None),
+        role,
+        fallback,
+    )
 
 
 def _inject_sr_spatial_leakage_noise(
@@ -274,14 +283,23 @@ def _prefix_svc_cluster_labels(adata, cell_type: str, cluster_col: str = "SVC_cl
     return adata
 
 
-def _singleton_sc_svc_outputs(runner, cell_type: str, sub_cell_type_col: str):
-    spatial = runner.st_adata[runner.st_adata.obs["Level1"].astype(str) == str(cell_type)].copy()
-    expr = runner.sc_ref_adata[runner.sc_ref_adata.obs["Level1"].astype(str) == str(cell_type)].copy()
+def _singleton_sc_svc_outputs(
+    runner,
+    cell_type: str,
+    cell_type_col: str,
+    sub_cell_type_col: str,
+):
+    spatial = runner.st_adata[
+        runner.st_adata.obs[cell_type_col].astype(str) == str(cell_type)
+    ].copy()
+    expr = runner.sc_ref_adata[
+        runner.sc_ref_adata.obs[cell_type_col].astype(str) == str(cell_type)
+    ].copy()
     cluster = f"{str(cell_type).replace('/', '_').replace(' ', '_')}_singleton"
     for adata in (spatial, expr):
         adata.obs["SVC_cluster"] = pd.Categorical([cluster] * adata.n_obs)
         if sub_cell_type_col not in adata.obs:
-            adata.obs[sub_cell_type_col] = adata.obs["Level1"].astype(str)
+            adata.obs[sub_cell_type_col] = adata.obs[cell_type_col].astype(str)
         if "Confidence" not in adata.obs:
             adata.obs["Confidence"] = 1.0
     return spatial, expr
@@ -481,7 +499,9 @@ class SpSvcApplicationStrategy(RunnerBackedStrategy):
         _attach_posterior_conditioning_conf(conf, cfg)
 
         input_service = _input_service(ctx)
-        adata_st = input_service.read_st_adata(conf.st_file_path)
+        adata_st = input_service.read_st_adata(
+            _input_path(ctx, "st", conf.st_file_path)
+        )
         sample_size = io_cfg.get("sample_size")
         if sample_size is not None:
             # Match original script behavior when compatibility_mode=true.
@@ -492,7 +512,9 @@ class SpSvcApplicationStrategy(RunnerBackedStrategy):
         sc.pp.filter_cells(adata_st, min_counts=conf.prep_st_min_counts)
         sc.pp.filter_genes(adata_st, min_cells=conf.prep_st_min_cells)
 
-        adata_sc = input_service.read_sc_ref_adata(conf.sc_ref_file_path)
+        adata_sc = input_service.read_sc_ref_adata(
+            _input_path(ctx, "sc_ref", conf.sc_ref_file_path)
+        )
         patient_key = io_cfg.get("patient_key")
         if patient_key and patient_key in adata_sc.obs:
             adata_sc = adata_sc[adata_sc.obs[patient_key] == io_cfg["sample_name"], :].copy()
@@ -545,23 +567,31 @@ class ScSvcApplicationStrategy(RunnerBackedStrategy):
         _attach_posterior_conditioning_conf(conf, cfg)
 
         input_service = _input_service(ctx)
-        adata_sp = input_service.read_st_adata(conf.st_file_path)
+        adata_sp = input_service.read_st_adata(
+            _input_path(ctx, "st", conf.st_file_path)
+        )
         _ensure_transcript_counts(adata_sp)
         adata_sp = adata_sp[adata_sp.obs["transcript_counts"] >= conf.prep_st_min_counts, :].copy()
         sc.pp.filter_genes(adata_sp, min_cells=conf.prep_st_min_cells)
 
-        adata_sc = input_service.read_sc_ref_adata(conf.sc_ref_file_path)
+        adata_sc = input_service.read_sc_ref_adata(
+            _input_path(ctx, "sc_ref", conf.sc_ref_file_path)
+        )
         patient_key = io_cfg.get("patient_key", "Patient")
         if patient_key in adata_sc.obs:
             adata_sc = adata_sc[adata_sc.obs[patient_key] == io_cfg["sample_name"], :].copy()
 
-        required_cols = ["Level1", "Level2"]
+        cell_type_col = columns.get("cell_type_col", "Level1")
+        sub_cell_type_col = columns.get("sub_cell_type_col", "Level2")
+        required_cols = list(dict.fromkeys([cell_type_col, sub_cell_type_col]))
         missing = [c for c in required_cols if c not in adata_sc.obs.columns]
         if missing:
             raise KeyError(f"Missing required columns in sc reference: {missing}")
         adata_sc.obs = adata_sc.obs.loc[:, required_cols].copy()
         sc.pp.filter_genes(adata_sc, min_cells=conf.prep_sc_min_cells)
-        adata_sc.obs["Level1"] = adata_sc.obs["Level1"].replace({"Mono/Macro": "Mono_Macro"})
+        adata_sc.obs[cell_type_col] = adata_sc.obs[cell_type_col].replace(
+            {"Mono/Macro": "Mono_Macro"}
+        )
 
         overlap_genes = adata_sp.var_names.intersection(adata_sc.var_names)
         if overlap_genes.empty:
@@ -615,6 +645,7 @@ class ScSvcApplicationStrategy(RunnerBackedStrategy):
                     sc_svc_spatial_part, sc_svc_expr_part = _singleton_sc_svc_outputs(
                         ctx.runner,
                         candidate,
+                        cell_type_col,
                         sub_cell_type_col,
                     )
                     spatial_parts.append(sc_svc_spatial_part)
@@ -781,9 +812,13 @@ class ScSvcSrApplicationStrategy(RunnerBackedStrategy):
         _attach_posterior_conditioning_conf(conf, cfg)
 
         input_service = _input_service(ctx)
-        adata_st = input_service.read_st_adata(conf.st_file_path)
+        adata_st = input_service.read_st_adata(
+            _input_path(ctx, "st", conf.st_file_path)
+        )
         ensure_all_cells_in_spot(adata_st, logger=ctx.logger)
-        adata_sc = input_service.read_sc_ref_adata(conf.sc_ref_file_path)
+        adata_sc = input_service.read_sc_ref_adata(
+            _input_path(ctx, "sc_ref", conf.sc_ref_file_path)
+        )
         patient_key = io_cfg.get("patient_key", "Patient")
         if patient_key in adata_sc.obs:
             adata_sc = adata_sc[adata_sc.obs[patient_key] == io_cfg["sample_name"], :].copy()
@@ -839,9 +874,15 @@ class SpSvcBenchmarkSegStrategy(RunnerBackedStrategy):
         os.makedirs(conf.result_dir, exist_ok=True)
 
         input_service = _input_service(ctx)
-        adata_st = input_service.read_st_adata(conf.st_file_path)
-        adata_real = input_service.read_real_adata(conf.gt_svc_file_path)
-        adata_sc = input_service.read_sc_ref_adata(conf.sc_ref_file_path)
+        adata_st = input_service.read_st_adata(
+            _input_path(ctx, "st", conf.st_file_path)
+        )
+        adata_real = input_service.read_real_adata(
+            _input_path(ctx, "gt", conf.gt_svc_file_path)
+        )
+        adata_sc = input_service.read_sc_ref_adata(
+            _input_path(ctx, "sc_ref", conf.sc_ref_file_path)
+        )
 
         # Optional fast-compare mode: sample benchmark cells while keeping
         # prediction/ground-truth perfectly aligned on obs index.
@@ -932,9 +973,15 @@ class ScSvcSrBenchmarkStrategy(RunnerBackedStrategy):
         os.makedirs(conf.result_dir, exist_ok=True)
 
         input_service = _input_service(ctx)
-        adata_st = input_service.read_st_adata(conf.st_file_path)
-        adata_real = input_service.read_real_adata(conf.gt_svc_file_path)
-        adata_sc = input_service.read_sc_ref_adata(conf.sc_ref_file_path)
+        adata_st = input_service.read_st_adata(
+            _input_path(ctx, "st", conf.st_file_path)
+        )
+        adata_real = input_service.read_real_adata(
+            _input_path(ctx, "gt", conf.gt_svc_file_path)
+        )
+        adata_sc = input_service.read_sc_ref_adata(
+            _input_path(ctx, "sc_ref", conf.sc_ref_file_path)
+        )
         ensure_all_cells_in_spot(adata_st, logger=ctx.logger, real_adata=adata_real)
 
         sample_size = io_cfg.get("sample_size")
@@ -1043,9 +1090,15 @@ class ScSvcImputeBenchmarkStrategy(RunnerBackedStrategy):
         os.makedirs(conf.result_dir, exist_ok=True)
 
         input_service = _input_service(ctx)
-        adata_st = input_service.read_st_adata(conf.st_file_path)
-        adata_real = input_service.read_real_adata(conf.gt_svc_file_path)
-        adata_sc = input_service.read_sc_ref_adata(conf.sc_ref_file_path)
+        adata_st = input_service.read_st_adata(
+            _input_path(ctx, "st", conf.st_file_path)
+        )
+        adata_real = input_service.read_real_adata(
+            _input_path(ctx, "gt", conf.gt_svc_file_path)
+        )
+        adata_sc = input_service.read_sc_ref_adata(
+            _input_path(ctx, "sc_ref", conf.sc_ref_file_path)
+        )
 
         sample_size = io_cfg.get("sample_size")
         if sample_size is not None:

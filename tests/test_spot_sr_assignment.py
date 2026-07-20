@@ -284,6 +284,33 @@ def adapters(monkeypatch):
     return importlib.import_module("revise.backend.adapters")
 
 
+def test_true_cell_type_keeps_randomly_allocated_cells_as_unknown(adapters):
+    meta = importlib.import_module("revise.backend.ops.meta")
+    svc_obs = pd.DataFrame(
+        {
+            "cell_id": ["known", "synthetic"],
+            "x": [1.0, 9.0],
+            "y": [2.0, 8.0],
+        }
+    )
+    gt = SimpleNamespace(
+        obs=pd.DataFrame(
+            {
+                "cell_id": ["known"],
+                "clusters": ["T"],
+                "x": [3.0],
+                "y": [4.0],
+            }
+        )
+    )
+
+    result = meta.get_true_cell_type(svc_obs, gt)
+
+    assert result["true_cell_type"].tolist() == ["T", "Unknown"]
+    assert result.loc[0, ["x", "y"]].tolist() == [3.0, 4.0]
+    assert result.loc[1, ["x", "y"]].tolist() == [9.0, 8.0]
+
+
 @pytest.mark.parametrize(
     ("strategy_name", "profile", "runner_module", "runner_class"),
     [

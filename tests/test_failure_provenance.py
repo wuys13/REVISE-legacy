@@ -237,6 +237,22 @@ def _framework_manifest(output_root: Path, sample_name: str) -> dict:
     return json.loads(paths[0].read_text(encoding="utf-8"))
 
 
+def _write_framework_inputs(data_root: Path, sample_name: str) -> None:
+    st = AnnData(
+        X=np.ones((2, 1)),
+        obs=pd.DataFrame(index=["spot-1", "spot-2"]),
+        var=pd.DataFrame(index=["g1"]),
+    )
+    st.obsm["spatial"] = np.array([[0.0, 0.0], [1.0, 1.0]])
+    sc_ref = AnnData(
+        X=np.ones((2, 1)),
+        obs=pd.DataFrame({"Level1": ["A", "B"]}, index=["cell-1", "cell-2"]),
+        var=pd.DataFrame(index=["g1"]),
+    )
+    st.write_h5ad(data_root / f"{sample_name}_Xenium.h5ad")
+    sc_ref.write_h5ad(data_root / "adata_sc_all_reanno.h5ad")
+
+
 @pytest.mark.parametrize("selected", STAGE_NAMES)
 def test_framework_each_stage_failure_keeps_terminal_manifest(
     monkeypatch,
@@ -253,6 +269,7 @@ def test_framework_each_stage_failure_keeps_terminal_manifest(
     _install_metrics(monkeypatch, selected, interrupt=False)
     monkeypatch.setattr(framework, "ModeEvaluationPolicy", EvaluateAlways)
     output_root = tmp_path / f"failure-{selected}"
+    _write_framework_inputs(tmp_path, "failure-case")
     pipeline = framework.REVISEPipeline()
     pipeline.registry = _Registry(FailingStrategy(selected, False, output))
 
@@ -297,6 +314,7 @@ def test_framework_retries_terminal_manifest_without_masking_science_error(
             return super()._write_final_metadata(ctx)
 
     output_root = tmp_path / "retry-output"
+    _write_framework_inputs(tmp_path, "retry-case")
     pipeline = FailFirstTerminalWrite()
     pipeline.registry = _Registry(_FrameworkStrategy("fail"))
 
@@ -328,6 +346,7 @@ def test_persistent_terminal_write_failure_preserves_running_disk_truth(
             return super()._write_final_metadata(ctx)
 
     output_root = tmp_path / "persistent-output"
+    _write_framework_inputs(tmp_path, "persistent-case")
     pipeline = RefuseTerminalWrites()
     pipeline.registry = _Registry(_FrameworkStrategy("fail"))
 
@@ -385,6 +404,7 @@ def test_framework_sigterm_is_persisted_and_host_handler_is_restored(tmp_path):
     from revise.framework import REVISEPipeline
 
     output_root = tmp_path / "sigterm-output"
+    _write_framework_inputs(tmp_path, "sigterm-case")
     previous_handler = signal.getsignal(signal.SIGTERM)
     pipeline = REVISEPipeline()
     pipeline.registry = _Registry(_FrameworkStrategy("sigterm"))
@@ -415,6 +435,7 @@ def test_framework_sigterm_chains_custom_handler_after_terminal_persistence(
     from revise.framework import REVISEPipeline
 
     output_root = tmp_path / "custom-sigterm-output"
+    _write_framework_inputs(tmp_path, "custom-sigterm-case")
     original_handler = signal.getsignal(signal.SIGTERM)
     observed_statuses = []
 
@@ -459,6 +480,7 @@ def test_temporary_sigterm_handler_respects_ignored_host_signal():
 
 def test_abrupt_death_leaves_running_manifest_for_incomplete_inspection(tmp_path):
     output_root = tmp_path / "abrupt-output"
+    _write_framework_inputs(tmp_path, "abrupt-case")
     code = f"""
 import os
 
@@ -536,6 +558,7 @@ def test_only_completed_artifacts_are_registered_before_finalize_failure(tmp_pat
     from revise.framework import REVISEPipeline
 
     output_root = tmp_path / "artifact-output"
+    _write_framework_inputs(tmp_path, "artifact-case")
     pipeline = REVISEPipeline()
     pipeline.registry = _Registry(_ArtifactStrategy())
 
@@ -552,10 +575,13 @@ def test_only_completed_artifacts_are_registered_before_finalize_failure(tmp_pat
     manifest = _framework_manifest(output_root, "artifact-case")
     assert manifest["run"]["status"] == "failed"
     assert [artifact["role"] for artifact in manifest["artifacts"]] == [
-        "output:first"
+        "preflight",
+        "output:first",
     ]
-    assert manifest["artifacts"][0]["status"] == "completed"
-    assert len(manifest["artifacts"][0]["sha256"]) == 64
+    assert all(
+        artifact["status"] == "completed" for artifact in manifest["artifacts"]
+    )
+    assert all(len(artifact["sha256"]) == 64 for artifact in manifest["artifacts"])
 
 
 @pytest.mark.parametrize("selected", STAGE_NAMES)

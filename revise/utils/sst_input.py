@@ -198,7 +198,19 @@ def _build_mapping_from_nearest_ground_truth_cells(
     max_distance = _estimate_spot_assignment_radius(spot_xy)
 
     mapping: Dict[str, List[str]] = {str(spot): [] for spot in spot_names}
-    real_ids = real_adata.obs_names.astype(str).to_numpy()
+    if "cell_id" in real_adata.obs:
+        raw_ids = real_adata.obs["cell_id"]
+        real_ids = raw_ids.astype(str).to_numpy()
+        if (
+            raw_ids.isna().any()
+            or pd.Series(real_ids).str.strip().eq("").any()
+            or pd.Index(real_ids).duplicated().any()
+        ):
+            raise ValueError(
+                "Ground-truth obs['cell_id'] must contain unique non-null values"
+            )
+    else:
+        real_ids = real_adata.obs_names.astype(str).to_numpy()
     for cell_id, spot_idx, distance in zip(real_ids, indices, distances):
         if float(distance) <= max_distance:
             mapping[str(spot_names[int(spot_idx)])].append(str(cell_id))
@@ -275,4 +287,6 @@ def _get_spatial_coordinates(adata: AnnData) -> np.ndarray:
         raise KeyError("AnnData must contain obsm['spatial'] or obs[['x', 'y']]")
     if coords.ndim != 2 or coords.shape[1] < 2:
         raise ValueError("spatial coordinates must have shape (n_obs, >=2)")
+    if not np.all(np.isfinite(coords[:, :2])):
+        raise ValueError("spatial coordinates must contain only finite values")
     return coords[:, :2]

@@ -35,8 +35,9 @@ class ScSVC(ApplicationSVC):
 
     def local_refinement(self, select_ct, sub_cell_type_col, resolutions, select_res=None):
 
-        ct_adata_sp = self.st_adata[self.st_adata.obs['Level1'] == select_ct]
-        ct_adata_sc = self.sc_ref_adata[self.sc_ref_adata.obs['Level1'] == select_ct]
+        cell_type_col = self.config.cell_type_col
+        ct_adata_sp = self.st_adata[self.st_adata.obs[cell_type_col] == select_ct]
+        ct_adata_sc = self.sc_ref_adata[self.sc_ref_adata.obs[cell_type_col] == select_ct]
         annotate_kwargs = dict(self.config.__dict__)
         annotate_kwargs["cell_type_col"] = sub_cell_type_col
         ct_adata_sp = self.local_annotate_method.run(ct_adata_sp, ct_adata_sc, **annotate_kwargs)

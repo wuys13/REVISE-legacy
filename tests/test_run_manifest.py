@@ -4,11 +4,45 @@ import hashlib
 import json
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 import pytest
+from anndata import AnnData
 
 from revise.framework import REVISEPipeline
 from revise.utils import provenance
 from revise.utils.io import build_run_dir
+
+
+def _small_adata(*, obs_names=("cell-1", "cell-2")) -> AnnData:
+    return AnnData(
+        X=np.ones((len(obs_names), 2)),
+        obs=pd.DataFrame(index=pd.Index(obs_names)),
+        var=pd.DataFrame(index=pd.Index(["g1", "g2"])),
+    )
+
+
+def _write_application_inputs(data_root: Path, sample_name: str) -> None:
+    st = _small_adata(obs_names=("spot-1", "spot-2"))
+    st.obsm["spatial"] = np.array([[0.0, 0.0], [1.0, 1.0]])
+    sc_ref = _small_adata()
+    sc_ref.obs["Level1"] = ["A", "B"]
+    st.write_h5ad(data_root / f"{sample_name}_Xenium.h5ad")
+    sc_ref.write_h5ad(data_root / "adata_sc_all_reanno.h5ad")
+
+
+def _write_benchmark_seg_inputs(data_root: Path, sample_name: str) -> None:
+    st = _small_adata()
+    st.obs["seg_error"] = [0, 0]
+    st.obsm["spatial"] = np.array([[0.0, 0.0], [1.0, 1.0]])
+    sc_ref = _small_adata()
+    sc_ref.obs["Level1"] = ["A", "B"]
+    gt = _small_adata()
+    st_path = data_root / sample_name / "seg_1" / "Xenium.h5ad"
+    st_path.parent.mkdir(parents=True, exist_ok=True)
+    st.write_h5ad(st_path)
+    sc_ref.write_h5ad(data_root / sample_name / "adata_sc_all_reanno.h5ad")
+    gt.write_h5ad(data_root / sample_name / "selected_xenium.h5ad")
 
 
 def test_atomic_json_failure_preserves_previous_manifest(monkeypatch, tmp_path):
@@ -131,6 +165,7 @@ def test_run_directory_lock_releases_after_success_and_exception(tmp_path):
 
 def test_fixed_benchmark_directory_can_be_reused_after_terminal_run(tmp_path):
     output_root = tmp_path / "reusable-benchmark"
+    _write_benchmark_seg_inputs(tmp_path, "sample")
     options = {
         "profile": "benchmark_seg",
         "io_overrides": {
@@ -158,6 +193,7 @@ def test_fixed_benchmark_directory_can_be_reused_after_terminal_run(tmp_path):
 
 def test_application_manifest_and_log_share_each_unique_run_directory(tmp_path):
     output_root = tmp_path / "application-output"
+    _write_application_inputs(tmp_path, "sample")
 
     for _ in range(2):
         REVISEPipeline().run(

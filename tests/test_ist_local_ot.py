@@ -51,26 +51,30 @@ def _import_sc_svc(monkeypatch):
     return ScSVC
 
 
-def _adata(obs_names, level1):
+def _adata(obs_names, level1, cell_type_col="Level1"):
     return AnnData(
         X=np.ones((len(obs_names), 2), dtype=np.float64),
-        obs=pd.DataFrame({"Level1": level1}, index=obs_names),
+        obs=pd.DataFrame({cell_type_col: level1}, index=obs_names),
         var=pd.DataFrame(index=["g1", "g2"]),
     )
 
 
-def test_ist_local_refinement_uses_local_ot_kernel_for_both_transfers(monkeypatch):
+@pytest.mark.parametrize("cell_type_col", ["Level1", "custom_level1"])
+def test_ist_local_refinement_uses_configured_columns_and_local_ot(
+    monkeypatch,
+    cell_type_col,
+):
     ScSVC = _import_sc_svc(monkeypatch)
     config = SimpleNamespace(
         annotate_mode="pot",
         rec_ot_method="tacco",
-        cell_type_col="Level1",
+        cell_type_col=cell_type_col,
         confidence_col="Confidence",
         unknown_key="Unknown",
     )
     runner = ScSVC(
-        _adata(["sp1", "sp2"], ["A", "A"]),
-        _adata(["sc1", "sc2"], ["A", "A"]),
+        _adata(["sp1", "sp2"], ["A", "A"], cell_type_col),
+        _adata(["sc1", "sc2"], ["A", "A"], cell_type_col),
         config,
         logger=None,
     )
@@ -87,7 +91,7 @@ def test_ist_local_refinement_uses_local_ot_kernel_for_both_transfers(monkeypatc
 
     runner.local_annotate_method.run = run_local
 
-    clustered = _adata(["sp1", "sp2"], ["A", "A"])
+    clustered = _adata(["sp1", "sp2"], ["A", "A"], cell_type_col)
     clustered.obs["leiden_0.5"] = pd.Categorical(["0", "1"])
     merge_df = pd.DataFrame({"resolution": [0.5], "cluster_num": [2]})
     runner.graph_cluster.run = lambda *args, **kwargs: (clustered, merge_df, 0.5)
@@ -183,7 +187,16 @@ def test_local_anchoring_routes_normalized_problem_to_shared_solver(
     assert result.obs["Level2"].tolist() == ["A", "B"]
 
 
-def test_ist_adapter_propagates_local_ot_method_to_runner(monkeypatch, tmp_path):
+@pytest.mark.parametrize(
+    ("cell_type_col", "sub_cell_type_col"),
+    [("Level1", "Level2"), ("custom_level1", "custom_level2")],
+)
+def test_ist_adapter_propagates_configured_columns_and_local_ot(
+    monkeypatch,
+    tmp_path,
+    cell_type_col,
+    sub_cell_type_col,
+):
     _import_sc_svc(monkeypatch)
     import scanpy
     from revise.backend import adapters
@@ -199,13 +212,16 @@ def test_ist_adapter_propagates_local_ot_method_to_runner(monkeypatch, tmp_path)
         obs=pd.DataFrame(
             {
                 "Patient": ["sample", "sample"],
-                "Level1": ["A", "A"],
-                "Level2": ["A1", "A2"],
+                cell_type_col: ["A", "A"],
+                sub_cell_type_col: ["A1", "A2"],
             },
             index=["sc1", "sc2"],
         ),
         var=pd.DataFrame(index=["g1", "g2"]),
     )
+    if cell_type_col != "Level1":
+        sc_adata.obs["Level1"] = ["legacy", "legacy"]
+        sc_adata.obs["Level2"] = ["legacy1", "legacy2"]
 
     class InputService:
         def read_st_adata(self, path):
@@ -241,8 +257,8 @@ def test_ist_adapter_propagates_local_ot_method_to_runner(monkeypatch, tmp_path)
             "patient_key": "Patient",
         },
         columns={
-            "cell_type_col": "Level1",
-            "sub_cell_type_col": "Level2",
+            "cell_type_col": cell_type_col,
+            "sub_cell_type_col": sub_cell_type_col,
             "confidence_col": "Confidence",
             "unknown_key": "Unknown",
         },
@@ -255,6 +271,30 @@ def test_ist_adapter_propagates_local_ot_method_to_runner(monkeypatch, tmp_path)
     assert ctx.runner_config.annotate_mode == "pot"
     assert ctx.runner_config.rec_ot_method == "tacco"
     assert ctx.runner.local_annotate_method.method == "tacco"
+    assert list(ctx.runner.sc_ref_adata.obs.columns) == [
+        cell_type_col,
+        sub_cell_type_col,
+    ]
+
+
+def test_ist_singleton_fallback_uses_configured_cell_type_column(monkeypatch):
+    _import_sc_svc(monkeypatch)
+    from revise.backend import adapters
+
+    runner = SimpleNamespace(
+        st_adata=_adata(["sp1"], ["A"], "custom_level1"),
+        sc_ref_adata=_adata(["sc1"], ["A"], "custom_level1"),
+    )
+
+    spatial, expr = adapters._singleton_sc_svc_outputs(
+        runner,
+        "A",
+        "custom_level1",
+        "custom_level2",
+    )
+
+    assert spatial.obs["custom_level2"].tolist() == ["A"]
+    assert expr.obs["custom_level2"].tolist() == ["A"]
 
 
 @pytest.mark.parametrize("method", ["pot", "tacco"])

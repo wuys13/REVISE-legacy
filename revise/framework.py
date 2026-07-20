@@ -272,9 +272,15 @@ class REVISEPipeline:
 
     def _write_final_metadata(self, ctx: PipelineContext) -> None:
         runner_conf = ctx.runner_config
-        st_file = getattr(runner_conf, "st_file_path", None)
-        sc_file = getattr(runner_conf, "sc_ref_file_path", None)
-        gt_file = getattr(runner_conf, "gt_svc_file_path", None)
+        input_paths = [
+            spec.path for spec in getattr(ctx, "input_specs", None) or ()
+        ]
+        if not input_paths:
+            input_paths = [
+                getattr(runner_conf, "st_file_path", None),
+                getattr(runner_conf, "sc_ref_file_path", None),
+                getattr(runner_conf, "gt_svc_file_path", None),
+            ]
         exported_config = self._export_merged_config(ctx)
 
         provenance = {
@@ -301,7 +307,7 @@ class REVISEPipeline:
             "route_key": ctx.route_key,
             "run_dir": str(ctx.run_dir),
             "config_hash": hash_jsonable(exported_config),
-            "data_fingerprint": fingerprint_paths([st_file, sc_file, gt_file]),
+            "data_fingerprint": fingerprint_paths(input_paths),
             "packages": collect_package_versions(
                 [
                     "revise-svc",

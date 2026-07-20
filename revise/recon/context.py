@@ -36,6 +36,7 @@ class PipelineContext:
 
     runner_config: Any = None
     runner: Any = None
+    input_specs: Any = None
     input_bundle: Any = None
     st_adata: Optional[AnnData] = None
     sc_ref_adata: Optional[AnnData] = None

@@ -16,6 +16,153 @@ independent and easier to evolve.
 """
 
 
+REQUIRED_IO_BY_MODE_TASK = {
+    ("application", "sp_svc"): {"st_file", "sc_ref_file"},
+    ("application", "sc_svc"): {"st_file", "sc_ref_file"},
+    ("application", "sc_svc_sr"): {"st_file", "sc_ref_file"},
+    ("benchmark", "sp_svc"): {"st_file", "sc_ref_file", "gt_svc_file"},
+    ("benchmark", "sc_svc_sr"): {
+        "st_file",
+        "sc_ref_file",
+        "gt_svc_file",
+        "spot_size",
+    },
+    ("benchmark", "sc_svc_impute"): {
+        "st_file",
+        "sc_ref_file",
+        "gt_svc_file",
+    },
+}
+
+
+@dataclass(frozen=True)
+class InputSpec:
+    role: str
+    path: str
+
+
+def application_st_path(
+    data_root: str,
+    sample_name: str,
+    filename: str,
+) -> str:
+    return os.path.join(data_root, f"{sample_name}_{filename}")
+
+
+def application_sc_ref_path(data_root: str, filename: str) -> str:
+    return os.path.join(data_root, filename)
+
+
+def benchmark_role_path(
+    data_root: str,
+    sample_name: str,
+    filename: str,
+) -> str:
+    return os.path.join(data_root, sample_name, filename)
+
+
+def benchmark_st_path(
+    data_root: str,
+    sample_name: str,
+    filename: str,
+    *,
+    task: str,
+    seg_method: Optional[str] = None,
+    spot_size: Optional[int] = None,
+) -> str:
+    if task == "sp_svc":
+        return os.path.join(
+            data_root,
+            sample_name,
+            str(seg_method or "seg_1"),
+            filename,
+        )
+    if task == "sc_svc_sr":
+        return os.path.join(
+            data_root,
+            sample_name,
+            f"spot_{int(spot_size if spot_size is not None else 50)}",
+            filename,
+        )
+    if task == "sc_svc_impute":
+        return benchmark_role_path(data_root, sample_name, filename)
+    raise ValueError(f"Unsupported benchmark task for ST path: {task}")
+
+
+def configured_st_source_path(io_config, h5ad_path: str) -> str:
+    input_format = str(io_config.get("input_format", "h5ad")).lower()
+    spatialdata_path = io_config.get("spatialdata_path")
+    if input_format in {"spatialdata", "auto"} and spatialdata_path:
+        return str(spatialdata_path)
+    return h5ad_path
+
+
+def resolve_input_specs(runtime, io_config) -> tuple[InputSpec, ...]:
+    """Resolve the one role/path contract shared by preflight and loading."""
+    mode = str(runtime.get("mode"))
+    task = str(runtime.get("task"))
+    key = (mode, task)
+    if key not in REQUIRED_IO_BY_MODE_TASK:
+        raise ValueError(f"Unsupported mode/task input layout: {mode}:{task}")
+
+    required = REQUIRED_IO_BY_MODE_TASK[key]
+    missing = sorted(
+        name for name in required if io_config.get(name) in (None, "")
+    )
+    if missing:
+        raise ValueError(f"Missing input path keys for {mode}:{task}: {missing}")
+
+    data_root = str(io_config["data_root"])
+    sample_name = str(io_config["sample_name"])
+    st_file = str(io_config["st_file"])
+    sc_ref_file = str(io_config["sc_ref_file"])
+    if mode == "application":
+        return (
+            InputSpec(
+                "st",
+                configured_st_source_path(
+                    io_config,
+                    application_st_path(data_root, sample_name, st_file),
+                ),
+            ),
+            InputSpec("sc_ref", application_sc_ref_path(data_root, sc_ref_file)),
+        )
+
+    gt_file = str(io_config["gt_svc_file"])
+    return (
+        InputSpec(
+            "st",
+            configured_st_source_path(
+                io_config,
+                benchmark_st_path(
+                    data_root,
+                    sample_name,
+                    st_file,
+                    task=task,
+                    seg_method=io_config.get("seg_method"),
+                    spot_size=io_config.get("spot_size"),
+                ),
+            ),
+        ),
+        InputSpec(
+            "sc_ref",
+            benchmark_role_path(data_root, sample_name, sc_ref_file),
+        ),
+        InputSpec(
+            "gt",
+            benchmark_role_path(data_root, sample_name, gt_file),
+        ),
+    )
+
+
+def resolved_input_path(specs, role: str, fallback: str) -> str:
+    """Return one preflight-resolved role path, with a test-helper fallback."""
+    for spec in specs or ():
+        if spec.role == role:
+            return spec.path
+    return fallback
+
+
 @dataclass
 class BaseConf:
     # runtime parameters
@@ -73,11 +220,15 @@ class ApplicationSpConf(BaseConf):
 
     @property
     def st_file_path(self):
-        return os.path.join(self.raw_data_path, f"{self.sample_name}_{self.st_file}")
+        return application_st_path(
+            self.raw_data_path,
+            self.sample_name,
+            self.st_file,
+        )
 
     @property
     def sc_ref_file_path(self):
-        return os.path.join(self.raw_data_path, self.sc_ref_file)
+        return application_sc_ref_path(self.raw_data_path, self.sc_ref_file)
 
 
 @dataclass
@@ -118,11 +269,15 @@ class ApplicationScConf(BaseConf):
 
     @property
     def st_file_path(self):
-        return os.path.join(self.raw_data_path, f"{self.sample_name}_{self.st_file}")
+        return application_st_path(
+            self.raw_data_path,
+            self.sample_name,
+            self.st_file,
+        )
 
     @property
     def sc_ref_file_path(self):
-        return os.path.join(self.raw_data_path, self.sc_ref_file)
+        return application_sc_ref_path(self.raw_data_path, self.sc_ref_file)
 
 
 @dataclass
@@ -167,11 +322,15 @@ class ApplicationScSrConf(BaseConf):
 
     @property
     def st_file_path(self):
-        return os.path.join(self.raw_data_path, f"{self.sample_name}_{self.st_file}")
+        return application_st_path(
+            self.raw_data_path,
+            self.sample_name,
+            self.st_file,
+        )
 
     @property
     def sc_ref_file_path(self):
-        return os.path.join(self.raw_data_path, self.sc_ref_file)
+        return application_sc_ref_path(self.raw_data_path, self.sc_ref_file)
 
     @property
     def pm_on_cell_file(self):
@@ -219,15 +378,29 @@ class BenchmarkSegConf(BaseConf):
 
     @property
     def st_file_path(self):
-        return os.path.join(self.raw_data_path, self.sample_name, self.seg_method, self.st_file)
+        return benchmark_st_path(
+            self.raw_data_path,
+            self.sample_name,
+            self.st_file,
+            task="sp_svc",
+            seg_method=self.seg_method,
+        )
 
     @property
     def gt_svc_file_path(self):
-        return os.path.join(self.raw_data_path, self.sample_name, self.gt_svc_file)
+        return benchmark_role_path(
+            self.raw_data_path,
+            self.sample_name,
+            self.gt_svc_file,
+        )
 
     @property
     def sc_ref_file_path(self):
-        return os.path.join(self.raw_data_path, self.sample_name, self.sc_ref_file)
+        return benchmark_role_path(
+            self.raw_data_path,
+            self.sample_name,
+            self.sc_ref_file,
+        )
 
 
 @dataclass
@@ -285,15 +458,29 @@ class BenchmarkSrConf(BaseConf):
 
     @property
     def st_file_path(self):
-        return os.path.join(self.raw_data_path, self.sample_name, f"spot_{self.spot_size}", self.st_file)
+        return benchmark_st_path(
+            self.raw_data_path,
+            self.sample_name,
+            self.st_file,
+            task="sc_svc_sr",
+            spot_size=self.spot_size,
+        )
 
     @property
     def gt_svc_file_path(self):
-        return os.path.join(self.raw_data_path, self.sample_name, self.gt_svc_file)
+        return benchmark_role_path(
+            self.raw_data_path,
+            self.sample_name,
+            self.gt_svc_file,
+        )
 
     @property
     def sc_ref_file_path(self):
-        return os.path.join(self.raw_data_path, self.sample_name, self.sc_ref_file)
+        return benchmark_role_path(
+            self.raw_data_path,
+            self.sample_name,
+            self.sc_ref_file,
+        )
 
     @property
     def pm_on_cell_file(self):
@@ -344,12 +531,25 @@ class BenchmarkImputeConf(BaseConf):
 
     @property
     def st_file_path(self):
-        return os.path.join(self.raw_data_path, self.sample_name, self.st_file)
+        return benchmark_st_path(
+            self.raw_data_path,
+            self.sample_name,
+            self.st_file,
+            task="sc_svc_impute",
+        )
 
     @property
     def sc_ref_file_path(self):
-        return os.path.join(self.raw_data_path, self.sample_name, self.sc_ref_file)
+        return benchmark_role_path(
+            self.raw_data_path,
+            self.sample_name,
+            self.sc_ref_file,
+        )
 
     @property
     def gt_svc_file_path(self):
-        return os.path.join(self.raw_data_path, self.sample_name, self.gt_svc_file)
+        return benchmark_role_path(
+            self.raw_data_path,
+            self.sample_name,
+            self.gt_svc_file,
+        )

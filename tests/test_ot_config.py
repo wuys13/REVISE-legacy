@@ -589,15 +589,19 @@ def test_six_strategies_put_ot_mapping_on_actual_runner_config(
         var=pd.DataFrame(index=genes),
     )
     real = st.copy()
+    loaded_paths = []
 
     class InputService:
-        def read_st_adata(self, _path):
+        def read_st_adata(self, path):
+            loaded_paths.append(("st", path))
             return st.copy()
 
-        def read_sc_ref_adata(self, _path):
+        def read_sc_ref_adata(self, path):
+            loaded_paths.append(("sc_ref", path))
             return sc_ref.copy()
 
-        def read_real_adata(self, _path):
+        def read_real_adata(self, path):
+            loaded_paths.append(("gt", path))
             return real.copy()
 
     captured = {}
@@ -625,6 +629,14 @@ def test_six_strategies_put_ot_mapping_on_actual_runner_config(
         run_dir=tmp_path,
         logger=logging.getLogger(f"test-{strategy_name}"),
         compatibility_mode=bool(merged["runtime"].get("compatibility_mode", False)),
+        input_specs=tuple(
+            SimpleNamespace(role=role, path=f"/resolved/{role}.h5ad")
+            for role in (
+                ("st", "sc_ref", "gt")
+                if profile.startswith("benchmark_")
+                else ("st", "sc_ref")
+            )
+        ),
     )
     getattr(adapters, strategy_name)().prepare_context(ctx)
 
@@ -634,6 +646,9 @@ def test_six_strategies_put_ot_mapping_on_actual_runner_config(
         key: getattr(ctx.runner_config, key)
         for key in expected
     } == expected
+    assert dict(loaded_paths) == {
+        spec.role: spec.path for spec in ctx.input_specs
+    }
 
 
 def test_active_docs_do_not_advertise_ot_solver_plugins_or_route_markers():

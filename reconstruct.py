@@ -299,8 +299,8 @@ def _ot_provenance(args: argparse.Namespace, svc) -> dict:
     }
 
 
-def reconstruct(args: argparse.Namespace) -> tuple[AnnData, Path, dict]:
-    """运行选定平台的 REVISE Pipeline，整理并写出唯一的最终 H5AD。"""
+def _run_pipeline(args: argparse.Namespace, *, dry_run: bool = False):
+    """Use the exact same route and input overrides for preflight and execution."""
     # ROUTES 是本脚本唯一的平台分派表，避免在后续流程重复判断 profile/route。
     profile, confounding, output_key = ROUTES[args.platform]
     pipeline = REVISEPipeline(config_path=args.config)
@@ -323,7 +323,14 @@ def reconstruct(args: argparse.Namespace) -> tuple[AnnData, Path, dict]:
             "spot_size": args.spot_size,
         },
         set_overrides=_build_set_overrides(args),
+        dry_run=dry_run,
     )
+    return profile, output_key, svc
+
+
+def reconstruct(args: argparse.Namespace) -> tuple[AnnData, Path, dict]:
+    """运行选定平台的 REVISE Pipeline，整理并写出唯一的最终 H5AD。"""
+    profile, output_key, svc = _run_pipeline(args)
     # 所有平台都从 SVC 标准载体的 artifacts 取结果，不依赖 run_dir 中的临时文件。
     outputs = dict(svc.artifacts.get("outputs", {}))
 
@@ -393,6 +400,11 @@ def get_args() -> argparse.Namespace:
     parser.add_argument("--sub-cell-type-col", default="Level2")
     parser.add_argument("--ist-mapping", choices=["mean", "random"], default="mean")
     parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Validate resolved inputs and dependencies without reconstruction",
+    )
+    parser.add_argument(
         "--set",
         dest="set_overrides",
         action="append",
@@ -405,6 +417,22 @@ def get_args() -> argparse.Namespace:
 def main() -> None:
     """CLI 入口：执行重建并向终端打印机器可读的运行摘要。"""
     args = get_args()
+    if args.dry_run:
+        _, _, svc = _run_pipeline(args, dry_run=True)
+        run_dir = Path(svc.provenance["run_dir"])
+        print(
+            json.dumps(
+                {
+                    "status": "ready",
+                    "platform": args.platform,
+                    "preflight": str(run_dir / "preflight.json"),
+                    "pipeline": svc.summary(),
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
+        return
     result, output_path, pipeline_summary = reconstruct(args)
     print(
         json.dumps(

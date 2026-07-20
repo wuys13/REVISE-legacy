@@ -59,13 +59,17 @@ def get_true_cell_type(SVC_obs, adata_sc):
             - 'x', 'y': Spatial coordinates
     """
     true_cell_type_df = pd.DataFrame(adata_sc.obs)
+    true_cell_type_df['cell_id'] = true_cell_type_df['cell_id'].astype(str)
     true_cell_type_df.set_index('cell_id', inplace=True)
     if 'clusters' not in true_cell_type_df.columns:
         true_cell_type_df['clusters'] = true_cell_type_df['Level1']
 
-    SVC_obs['true_cell_type'] = true_cell_type_df.loc[SVC_obs['cell_id'], 'clusters'].values
-    SVC_obs[["x", "y"]] = true_cell_type_df.loc[SVC_obs["cell_id"], ["x", "y"]].values
     SVC_obs['cell_id'] = SVC_obs['cell_id'].astype(str)
+    aligned = true_cell_type_df.reindex(SVC_obs['cell_id'])
+    SVC_obs['true_cell_type'] = aligned['clusters'].fillna('Unknown').to_numpy()
+    known = aligned[['x', 'y']].notna().all(axis=1).to_numpy()
+    if np.any(known):
+        SVC_obs.loc[known, ["x", "y"]] = aligned.loc[known, ["x", "y"]].to_numpy()
 
     return SVC_obs
 

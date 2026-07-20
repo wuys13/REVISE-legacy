@@ -87,6 +87,15 @@ def _adata(obs_names: list[str]) -> AnnData:
     )
 
 
+def _write_application_inputs(data_root: Path, sample_name: str) -> None:
+    st = _adata(["spot-1", "spot-2"])
+    st.obsm["spatial"] = np.array([[0.0, 0.0], [1.0, 1.0]])
+    sc_ref = _adata(["cell-1", "cell-2"])
+    sc_ref.obs["Level1"] = ["A", "B"]
+    st.write_h5ad(data_root / f"{sample_name}_Xenium.h5ad")
+    sc_ref.write_h5ad(data_root / "adata_sc_all_reanno.h5ad")
+
+
 def _context(tmp_path: Path, *, dry_run: bool = False) -> PipelineContext:
     return PipelineContext(
         merged_config={
@@ -214,6 +223,7 @@ def test_framework_dry_run_persists_the_same_five_stage_truth(
         ),
     )
     output_root = tmp_path / "dry-run-output"
+    _write_application_inputs(tmp_path, "dry-run-case")
 
     svc = framework.REVISEPipeline().run(
         profile="application_sp",
