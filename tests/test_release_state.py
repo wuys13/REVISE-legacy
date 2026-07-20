@@ -186,9 +186,9 @@ def test_at_most_one_unit_is_in_progress() -> None:
 
 def test_active_unit_dependencies_must_be_verified() -> None:
     state = _valid_state()
-    first = _unit(state, "U1")
-    first["state"] = "pending"
-    first["owner"] = None
+    dependency = _unit(state, "U2")
+    dependency["state"] = "pending"
+    dependency["owner"] = None
     candidate = _unit(state, "U3")
     candidate["state"] = "in_progress"
     candidate["owner"] = "root"
