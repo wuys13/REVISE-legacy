@@ -21,9 +21,9 @@ from revise.utils import (
     build_task_dir,
     build_run_dir,
     build_run_logger,
+    canonical_config_projection,
     collect_package_versions,
     exclusive_run_directory,
-    fingerprint_paths,
     hash_jsonable,
     set_global_seed,
     write_json,
@@ -122,6 +122,7 @@ class REVISEPipeline:
         )
 
         runtime = self._resolve_runtime_plugins(merged_config)
+        config_hash = hash_jsonable(canonical_config_projection(merged_config))
         route_key = f"{runtime['platform']}:{runtime['confounding']}"
         output_root = merged_config["io"]["output_root"]
         sample_name = merged_config["io"]["sample_name"]
@@ -150,6 +151,7 @@ class REVISEPipeline:
                 run_dir=run_dir,
                 sample_name=sample_name,
                 profile=profile,
+                config_hash=config_hash,
                 dry_run=dry_run,
                 finalize_callback=finalize_callback,
             )
@@ -164,6 +166,7 @@ class REVISEPipeline:
         run_dir: Path,
         sample_name: str,
         profile: Optional[str],
+        config_hash: str,
         dry_run: bool,
         finalize_callback,
     ):
@@ -187,6 +190,7 @@ class REVISEPipeline:
             route_key=route_key,
             run_dir=run_dir,
             logger=logger,
+            config_hash=config_hash,
             dry_run=bool(dry_run),
             finalize_callback=finalize_callback,
         )
@@ -275,20 +279,8 @@ class REVISEPipeline:
         write_json(Path(ctx.run_dir) / "merged_config.json", self._export_merged_config(ctx))
 
     def _write_final_metadata(self, ctx: PipelineContext) -> None:
-        runner_conf = ctx.runner_config
-        input_paths = [
-            spec.path for spec in getattr(ctx, "input_specs", None) or ()
-        ]
-        if not input_paths:
-            input_paths = [
-                getattr(runner_conf, "st_file_path", None),
-                getattr(runner_conf, "sc_ref_file_path", None),
-                getattr(runner_conf, "gt_svc_file_path", None),
-            ]
-        exported_config = self._export_merged_config(ctx)
-
         provenance = {
-            "schema_version": 1,
+            "schema_version": 2,
             "run": copy.deepcopy(
                 getattr(
                     ctx,
@@ -310,8 +302,11 @@ class REVISEPipeline:
             "route": ctx.route,
             "route_key": ctx.route_key,
             "run_dir": str(ctx.run_dir),
-            "config_hash": hash_jsonable(exported_config),
-            "data_fingerprint": fingerprint_paths(input_paths),
+            "config_hash": getattr(ctx, "config_hash", None),
+            "data_fingerprint": getattr(ctx, "data_fingerprint", None),
+            "data_fingerprint_error": copy.deepcopy(
+                getattr(ctx, "data_fingerprint_error", None)
+            ),
             "packages": collect_package_versions(
                 [
                     "revise-svc",

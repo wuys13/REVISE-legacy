@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import stat
 import tempfile
 from contextlib import contextmanager
 from importlib.metadata import PackageNotFoundError
@@ -11,24 +12,98 @@ from pathlib import Path
 from typing import Any, Dict, Iterable
 
 
-def hash_jsonable(payload: Dict[str, Any]) -> str:
-    serialized = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
+def hash_jsonable(payload: Any) -> str:
+    serialized = json.dumps(
+        payload,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+    )
     return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
 
 
-def fingerprint_paths(paths: Iterable[str | None]) -> str:
-    dig = hashlib.sha256()
-    for raw in sorted({p for p in paths if p}):
-        path = Path(raw)
-        if path.exists():
-            stat = path.stat()
-            dig.update(str(path.resolve()).encode("utf-8"))
-            dig.update(str(stat.st_size).encode("utf-8"))
-            dig.update(str(stat.st_mtime_ns).encode("utf-8"))
-        else:
-            dig.update(str(raw).encode("utf-8"))
-            dig.update(b"::missing")
-    return dig.hexdigest()
+def _with_relative_path(
+    record: Dict[str, Any], relative_path: str | None
+) -> Dict[str, Any]:
+    if relative_path is not None:
+        record["path"] = relative_path
+    return record
+
+
+def _file_record(path: Path, *, relative_path: str | None = None) -> Dict[str, Any]:
+    record = {"kind": "file", "sha256": sha256_file(path)}
+    return _with_relative_path(record, relative_path)
+
+
+def _path_content_record(
+    path: Path,
+    *,
+    relative_path: str | None = None,
+    ancestor_directories: frozenset[tuple[int, int]] = frozenset(),
+) -> Dict[str, Any]:
+    try:
+        path_stat = os.lstat(path)
+    except FileNotFoundError:
+        return _with_relative_path({"kind": "missing"}, relative_path)
+
+    if stat.S_ISLNK(path_stat.st_mode):
+        return _path_content_record(
+            path.resolve(strict=True),
+            relative_path=relative_path,
+            ancestor_directories=ancestor_directories,
+        )
+    if stat.S_ISREG(path_stat.st_mode):
+        return _file_record(path, relative_path=relative_path)
+    if not stat.S_ISDIR(path_stat.st_mode):
+        raise ValueError(
+            "Input fingerprint does not support special files: "
+            f"{relative_path or '<root>'}"
+        )
+
+    directory_identity = (int(path_stat.st_dev), int(path_stat.st_ino))
+    if directory_identity in ancestor_directories:
+        raise ValueError(
+            "Input fingerprint encountered a symbolic-link directory cycle: "
+            f"{relative_path or '<root>'}"
+        )
+    descendants = ancestor_directories | {directory_identity}
+    with os.scandir(path) as entries:
+        names = sorted(entry.name for entry in entries)
+    members = []
+    for name in names:
+        logical_path = name if relative_path is None else f"{relative_path}/{name}"
+        members.append(
+            _path_content_record(
+                path / name,
+                relative_path=logical_path,
+                ancestor_directories=descendants,
+            )
+        )
+    return _with_relative_path(
+        {"kind": "directory", "members": members}, relative_path
+    )
+
+
+def fingerprint_paths(specs: Iterable[Any]) -> str:
+    """Hash resolved inputs by semantic role and streamed content."""
+    records = []
+    roles = set()
+    for spec in specs:
+        role = str(spec.role)
+        if not role:
+            raise ValueError("input role must be non-empty")
+        if role in roles:
+            raise ValueError(f"duplicate input role: {role}")
+        roles.add(role)
+        records.append(
+            {
+                "role": role,
+                "content": _path_content_record(Path(spec.path)),
+            }
+        )
+    records.sort(key=lambda record: record["role"])
+    return hash_jsonable(records)
 
 
 def sha256_file(path: str | Path, chunk_size: int = 1024 * 1024) -> str:

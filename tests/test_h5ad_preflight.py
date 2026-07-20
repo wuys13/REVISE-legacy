@@ -699,7 +699,7 @@ def test_pipeline_preflight_failure_persists_terminal_run_truth(tmp_path):
     )
     assert manifest["artifacts"] == []
     expected_inputs = [
-        str(tmp_path / "missing-case_Xenium.h5ad"),
-        str(tmp_path / "adata_sc_all_reanno.h5ad"),
+        InputSpec("st", str(tmp_path / "missing-case_Xenium.h5ad")),
+        InputSpec("sc_ref", str(tmp_path / "adata_sc_all_reanno.h5ad")),
     ]
     assert manifest["data_fingerprint"] == fingerprint_paths(expected_inputs)

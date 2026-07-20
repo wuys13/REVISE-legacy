@@ -9,7 +9,7 @@ from revise.backend.ops.tacco_runtime import require_tacco
 from revise.config.runner_conf import REQUIRED_IO_BY_MODE_TASK
 from revise.config.runner_conf import resolve_input_specs
 from revise.io import REVISEInputService
-from revise.utils import completed_artifact, write_json
+from revise.utils import completed_artifact, fingerprint_paths, write_json
 
 
 class ModeValidationPolicy(InputValidationPolicy):
@@ -60,6 +60,18 @@ class ModeValidationPolicy(InputValidationPolicy):
 
         specs = resolve_input_specs(runtime, io_cfg)
         ctx.input_specs = specs
+        try:
+            ctx.data_fingerprint = fingerprint_paths(specs)
+        except (OSError, RuntimeError, TypeError, ValueError) as exc:
+            ctx.data_fingerprint = None
+            ctx.data_fingerprint_error = {
+                "type": type(exc).__name__,
+                "message": str(exc),
+            }
+            raise ValueError(
+                "Invalid input content fingerprint: "
+                f"{type(exc).__name__}: {exc}"
+            ) from exc
         report = REVISEInputService.from_context(ctx).preflight(
             specs,
             runtime=runtime,

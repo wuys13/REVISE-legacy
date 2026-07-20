@@ -1,3 +1,4 @@
+from revise.utils.deterministic import canonical_config_projection
 from revise.utils.deterministic import set_global_seed
 from revise.utils.format import warn_if_processed
 from revise.utils.io import benchmark_case_leaf
@@ -17,6 +18,7 @@ from revise.utils.provenance import (
 
 __all__ = [
     "set_global_seed",
+    "canonical_config_projection",
     "warn_if_processed",
     "benchmark_case_leaf",
     "build_task_dir",

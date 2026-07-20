@@ -32,6 +32,7 @@ class PipelineContext:
     route_key: str
     run_dir: Path
     logger: logging.Logger
+    config_hash: Optional[str] = None
     dry_run: bool = False
     finalize_callback: Optional[Callable[["PipelineContext"], None]] = None
 
@@ -49,6 +50,8 @@ class PipelineContext:
     provenance: Dict[str, Any] = field(default_factory=dict)
     ot_events: List[Dict[str, str | int]] = field(default_factory=list)
     artifact_records: List[Dict[str, Any]] = field(default_factory=list)
+    data_fingerprint: Optional[str] = None
+    data_fingerprint_error: Optional[Dict[str, str]] = None
 
     run_status: str = field(init=False, default="running")
     run_started_at: str = field(init=False)
