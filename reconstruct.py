@@ -31,8 +31,6 @@ import json
 from pathlib import Path
 from typing import Iterable
 
-# Import the package before scientific dependencies so its runtime environment
-# (notably NUMBA_DISABLE_JIT for TACCO compatibility) is applied consistently.
 from revise.framework import REVISEPipeline
 
 import numpy as np

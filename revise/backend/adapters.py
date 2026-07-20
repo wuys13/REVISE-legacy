@@ -21,7 +21,7 @@ from revise.config.runner_conf import (
 )
 from revise.io import REVISEInputService
 from revise.svc import SVC
-from revise.utils import benchmark_case_leaf, ensure_gseapy_stub
+from revise.utils import benchmark_case_leaf
 from revise.utils.sst_input import ensure_all_cells_in_spot
 
 
@@ -517,9 +517,6 @@ class ScSvcApplicationStrategy(RunnerBackedStrategy):
     strategy_id = "ScSvcApplicationStrategy"
 
     def prepare_context(self, ctx) -> None:
-        # sc-SVC application path depends on optional downstream analysis deps;
-        # stub unresolved optional packages so reconstruction can still run.
-        ensure_gseapy_stub()
         from revise.backend.runners.sc_svc_application import ScSVC as ScAppRunner
 
         cfg = ctx.merged_config

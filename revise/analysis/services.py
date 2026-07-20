@@ -4,12 +4,6 @@ from typing import Dict
 
 import scanpy as sc
 
-from revise.utils import ensure_gseapy_stub
-
-# Some environments only run reconstruction/metrics and do not install gseapy.
-# Stub it before importing analysis.bio to keep API importable.
-ensure_gseapy_stub()
-
 from revise.analysis.bio import conclusions_write
 from revise.analysis.bio import get_degs
 from revise.analysis.bio import plot_volcano
@@ -21,7 +15,6 @@ class ScSVCAnalysisService:
     """Downstream sc-SVC analysis that consumes unified SVC only."""
 
     def __init__(self, svc: SVC, cluster_col: str = "SVC_cluster") -> None:
-        ensure_gseapy_stub()
         if svc.expr is None or svc.spatial is None:
             raise ValueError("ScSVCAnalysisService requires both expr and spatial AnnData")
         if cluster_col not in svc.expr.obs:

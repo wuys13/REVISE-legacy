@@ -1,15 +1,24 @@
-import gseapy as gp
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
 import pandas as pd
 import scanpy as sc
-from gseapy import enrichment_map
 from tqdm import tqdm
 
 mpl.rcParams["pdf.fonttype"] = 42
 mpl.rcParams["ps.useafm"] = False
+
+
+def _require_gseapy():
+    try:
+        import gseapy
+    except ImportError as exc:
+        raise ImportError(
+            "gseapy is required for pathway enrichment features; "
+            "install gseapy with `python -m pip install gseapy`."
+        ) from exc
+    return gseapy
 
 
 def get_degs(adata, groupby, method="t-test", fc_threshold=None, reference="rest"):
@@ -76,6 +85,8 @@ def get_enrichment(deg_genes, geneset_file, cutoff=0.05):
     ]
     if not deg_genes:
         return pd.DataFrame(columns=empty_columns)
+    gp = _require_gseapy()
+
     try:
         enr = gp.enrichr(
             gene_list=deg_genes,
@@ -257,7 +268,9 @@ def pathway_network_plot(pathway, top_term=6, save_file_name=None):
     if pathway is None or pathway.empty or "Term" not in pathway.columns:
         print("Skipping pathway network plot: no enriched terms.")
         return
-    nodes, edges = enrichment_map(pathway, top_term=top_term)
+    gp = _require_gseapy()
+
+    nodes, edges = gp.enrichment_map(pathway, top_term=top_term)
     nodes["gene_num"] = (
         nodes["Genes"]
         .fillna("")
