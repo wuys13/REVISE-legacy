@@ -463,7 +463,11 @@ flowchart TB
 
 - Modify `revise/__init__.py`.
 - Modify `revise/utils/deterministic.py`.
-- Modify `revise/utils/optional_deps.py`.
+- Delete `revise/utils/optional_deps.py`.
+- Modify `revise/utils/__init__.py`.
+- Modify `revise/backend/adapters.py`.
+- Modify `revise/analysis/services.py`.
+- Modify `revise/analysis/bio.py`.
 - Modify `reconstruct.py` comments or bootstrap behavior.
 - Create `tests/test_import_side_effects.py`.
 - Extend `tests/integration/test_tacco_solver_smoke.py`.
