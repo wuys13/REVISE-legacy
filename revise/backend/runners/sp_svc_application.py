@@ -121,6 +121,45 @@ def _compute_topk_expression(adjacent_matrix, expression_matrix, n_neighbors, dt
     )
 
 
+def _validate_expression_unchanged(current, original, *, cell_type):
+    current_is_sparse = sparse.issparse(current)
+    original_is_sparse = sparse.issparse(original)
+    if current_is_sparse != original_is_sparse:
+        current_representation = "sparse" if current_is_sparse else "dense"
+        original_representation = "sparse" if original_is_sparse else "dense"
+        raise RuntimeError(
+            "Expression invariant failed before aggregation: "
+            f"cell_type={cell_type}; field=X; expected=exactly unchanged; "
+            f"actual=current_representation={current_representation}, "
+            f"original_representation={original_representation}"
+        )
+
+    if current.shape != original.shape:
+        raise RuntimeError(
+            "Expression invariant failed before aggregation: "
+            f"cell_type={cell_type}; field=X; expected=exactly unchanged; "
+            f"actual=shape={current.shape}, original_shape={original.shape}"
+        )
+
+    if current_is_sparse:
+        mismatch_count = (current != original).nnz
+    else:
+        current_array = np.asarray(current)
+        original_array = np.asarray(original)
+        mismatch_count = (
+            0
+            if np.array_equal(current_array, original_array)
+            else int(np.count_nonzero(current_array != original_array))
+        )
+
+    if mismatch_count:
+        raise RuntimeError(
+            "Expression invariant failed before aggregation: "
+            f"cell_type={cell_type}; field=X; expected=exactly unchanged; "
+            f"actual=mismatches={mismatch_count}"
+        )
+
+
 class SpSVC(ApplicationSVC):
     """
     sp-SVC class for application usage.
@@ -276,13 +315,11 @@ class SpSVC(ApplicationSVC):
                 )
 
                 # Ensure expressions are unchanged before aggregation
-                if sparse.issparse(svc_recon_adata_cell_type.X) and sparse.issparse(raw_st_adata_cell_type.X):
-                    assert (svc_recon_adata_cell_type.X != raw_st_adata_cell_type.X).nnz == 0
-                else:
-                    assert np.array_equal(
-                        np.asarray(svc_recon_adata_cell_type.X),
-                        np.asarray(raw_st_adata_cell_type.X)
-                    )
+                _validate_expression_unchanged(
+                    svc_recon_adata_cell_type.X,
+                    raw_st_adata_cell_type.X,
+                    cell_type=cell_type,
+                )
                 svc_recon_adata_cell_type = self.graph_aggregate.run(
                     adata=svc_recon_adata_cell_type,
                     neighbor_idx_matrix=neighbor_idx_matrix,

@@ -19,10 +19,10 @@ class ApplicationSVC(BaseSVCAnchor):
         downstream processing.
         """
         sc.pp.filter_cells(self.st_adata, min_counts=self.config.prep_st_min_counts)
-        sc.pp.filter_genes(self.st_adata, min_counts=self.config.prep_st_min_cells)
+        sc.pp.filter_genes(self.st_adata, min_cells=self.config.prep_st_min_cells)
 
         sc.pp.filter_cells(self.sc_ref_adata, min_counts=self.config.prep_sc_min_counts)
-        sc.pp.filter_genes(self.sc_ref_adata, min_counts=self.config.prep_sc_min_cells)
+        sc.pp.filter_genes(self.sc_ref_adata, min_cells=self.config.prep_sc_min_cells)
         replace_columns = {k: k.replace("/", "_") for k in self.sc_ref_adata.obs['Level1'].unique().tolist() if '/' in k}
         self.sc_ref_adata.obs['Level1'].replace(replace_columns, inplace=True)
         replace_columns = {k: k.replace("/", "_") for k in self.sc_ref_adata.obs['Level2'].unique().tolist() if '/' in k}
@@ -32,9 +32,19 @@ class ApplicationSVC(BaseSVCAnchor):
         """Validate that spatial and reference data have overlapping genes.
         
         Raises:
-            AssertionError: If no common genes are found between
+            ValueError: If no common genes are found between
                 st_adata and sc_ref_adata.
         """
-        assert len(self.st_adata.var_names.intersection(self.sc_ref_adata.var_names)) > 0, "st_adata and sc_ref_adata have no common genes"
+        overlap_count = len(
+            self.st_adata.var_names.intersection(self.sc_ref_adata.var_names)
+        )
+        if overlap_count == 0:
+            raise ValueError(
+                "Invalid reconstruction input: "
+                f"st_file_path={getattr(self.config, 'st_file_path', '<unavailable>')}; "
+                f"sc_ref_file_path={getattr(self.config, 'sc_ref_file_path', '<unavailable>')}; "
+                "field=var_names_overlap; expected=>=1; "
+                f"actual={overlap_count}"
+            )
         warn_if_processed(self.st_adata, self.logger, "st_adata")
         warn_if_processed(self.sc_ref_adata, self.logger, "sc_ref_adata")

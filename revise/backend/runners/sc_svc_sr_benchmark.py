@@ -47,7 +47,12 @@ class ScSVCSr(BenchmarkSVC):
 
     def _adata_validate_dec(self):
 
-        assert "all_cells_in_spot" in self.st_adata.uns, "spot-sc mapping is not in st_adata.uns"
+        if "all_cells_in_spot" not in self.st_adata.uns:
+            raise KeyError(
+                "Invalid reconstruction input: "
+                f"st_file_path={getattr(self.config, 'st_file_path', '<unavailable>')}; "
+                "field=uns['all_cells_in_spot']; expected=present; actual=missing"
+            )
 
     def _get_svc_obs(self):
         svc_obs = get_sc_obs(self.st_adata.obs.index, self.st_adata.uns['all_cells_in_spot'], self.st_adata.obsm["spatial"])

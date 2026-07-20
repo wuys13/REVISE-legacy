@@ -31,8 +31,23 @@ class BenchmarkSVC(BaseSVCAnchor):
             self.real_st_adata.obs['total_counts'] = total
 
     def _adata_validate(self):
-        assert self.real_st_adata is not None, "real_st_adata is None"
-        assert len(self.st_adata.var_names.intersection(self.sc_ref_adata.var_names)) > 0, "st_adata and sc_ref_adata have no common genes"
+        if self.real_st_adata is None:
+            raise ValueError(
+                "Invalid reconstruction input: "
+                f"gt_svc_file_path={getattr(self.config, 'gt_svc_file_path', '<unavailable>')}; "
+                "field=real_st_adata; expected=loaded; actual=None"
+            )
+        overlap_count = len(
+            self.st_adata.var_names.intersection(self.sc_ref_adata.var_names)
+        )
+        if overlap_count == 0:
+            raise ValueError(
+                "Invalid reconstruction input: "
+                f"st_file_path={getattr(self.config, 'st_file_path', '<unavailable>')}; "
+                f"sc_ref_file_path={getattr(self.config, 'sc_ref_file_path', '<unavailable>')}; "
+                "field=var_names_overlap; expected=>=1; "
+                f"actual={overlap_count}"
+            )
         warn_if_processed(self.st_adata, self.logger, "st_adata")
         warn_if_processed(self.sc_ref_adata, self.logger, "sc_ref_adata")
         if self.real_st_adata is not None:

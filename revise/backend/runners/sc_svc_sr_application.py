@@ -98,16 +98,21 @@ class ScSVCSr(ApplicationSVC):
     """
     def __init__(self, st_adata, sc_ref_adata, config, logger):
         super().__init__(st_adata, sc_ref_adata, config, None, logger)
-        self._adata_validate()
         self._adata_validate_dec()
         self._adata_processing()
+        self._adata_validate()
         self.svc_obs = self._get_svc_obs()
         self.spot_sr = SpotSr(self.config, self.logger)
         self.graph_aggregate = GraphAggregate(self.config, self.logger)
         self.svc = {}
 
     def _adata_validate_dec(self):
-        assert "all_cells_in_spot" in self.st_adata.uns, "spot-sc mapping is not in st_adata.uns"
+        if "all_cells_in_spot" not in self.st_adata.uns:
+            raise KeyError(
+                "Invalid reconstruction input: "
+                f"st_file_path={getattr(self.config, 'st_file_path', '<unavailable>')}; "
+                "field=uns['all_cells_in_spot']; expected=present; actual=missing"
+            )
 
     def _get_svc_obs(self):
         svc_obs = get_sc_obs(self.st_adata.obs.index, self.st_adata.uns['all_cells_in_spot'], self.st_adata.obsm["spatial"])
