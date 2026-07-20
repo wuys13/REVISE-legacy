@@ -108,6 +108,7 @@ class ApplicationScConf(BaseConf):
     rec_pot_reg: float = 0.06
     rec_pot_reg_m: float = 0.015
     rec_pot_reg_type: str = "entropy"
+    rec_ot_method: str = "pot"
     rec_alpha = 0.5
     rec_match_spot_sum: bool = False
 

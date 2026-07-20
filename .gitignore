@@ -13,6 +13,11 @@ SMI/
 tests/
 tools/local_validation/
 
+# Tracked regression coverage for the public iST local-OT contract.
+!tests/
+tests/*
+!tests/test_ist_local_ot.py
+
 plot/
 results/
 results_unified/

@@ -2,6 +2,7 @@ import scanpy as sc
 
 from revise.backend.runners.application_svc import ApplicationSVC
 from revise.backend.kernels import GraphClusterKernel as GraphCluster
+from revise.backend.kernels import LocalAnchoringKernel as LocalAnchoring
 from revise.analysis.bio import get_degs
 from revise.analysis.bio import conclusions_write
 from revise.analysis.bio import plot_volcano
@@ -29,6 +30,7 @@ class ScSVC(ApplicationSVC):
         self._adata_validate()
         self.sc_ref_adata_raw = self.sc_ref_adata.copy()
         self.graph_cluster = GraphCluster(self.config, self.logger)
+        self.local_annotate_method = LocalAnchoring(self.config, self.logger)
         self.cluster_col = "SVC_cluster"
 
     def local_refinement(self, select_ct, sub_cell_type_col, resolutions, select_res=None):
@@ -37,7 +39,7 @@ class ScSVC(ApplicationSVC):
         ct_adata_sc = self.sc_ref_adata[self.sc_ref_adata.obs['Level1'] == select_ct]
         annotate_kwargs = dict(self.config.__dict__)
         annotate_kwargs["cell_type_col"] = sub_cell_type_col
-        ct_adata_sp = self.annotate_method.run(ct_adata_sp, ct_adata_sc, **annotate_kwargs)
+        ct_adata_sp = self.local_annotate_method.run(ct_adata_sp, ct_adata_sc, **annotate_kwargs)
         sc_SVC_adata, merge_df, best_res = self.graph_cluster.run(ct_adata_sp, resolutions, sub_cell_type_col)
         if select_res is None:
             self.logger.info(f"User does not input select_res, use best_res {best_res} based on spatial alignment score")
@@ -51,7 +53,7 @@ class ScSVC(ApplicationSVC):
 
         annotate_kwargs = dict(self.config.__dict__)
         annotate_kwargs["cell_type_col"] = self.cluster_col
-        ct_adata_sc = self.annotate_method.run(ct_adata_sc, sc_SVC_adata, **annotate_kwargs)
+        ct_adata_sc = self.local_annotate_method.run(ct_adata_sc, sc_SVC_adata, **annotate_kwargs)
         return sc_SVC_adata, ct_adata_sc
 
 

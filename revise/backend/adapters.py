@@ -527,6 +527,7 @@ class ScSvcApplicationStrategy(RunnerBackedStrategy):
             rec_pot_reg=float(_cfg_get(cfg, "ot", "local", "reg", default=0.06)),
             rec_pot_reg_m=float(_cfg_get(cfg, "ot", "local", "reg_m", default=0.015)),
             rec_pot_reg_type=str(_cfg_get(cfg, "ot", "local", "reg_type", default="entropy")),
+            rec_ot_method=str(_cfg_get(cfg, "local_ot", "method", default="pot")),
             rec_match_spot_sum=bool(_cfg_get(cfg, "sc", "match_spot_sum", default=False)),
         )
         _attach_posterior_conditioning_conf(conf, cfg)

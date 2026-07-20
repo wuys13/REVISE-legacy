@@ -25,7 +25,7 @@ The helper validates shapes, finite values, non-negative marginals, positive mar
 
 TACCO local OT supports the cost-conditioned posterior mode because conditioning is applied before the solver. It rejects the reference-measure posterior mode because TACCO's default `solve_OT` interface has no equivalent reference-measure argument.
 
-The iST local refinement already reuses the configured annotation kernel for spatial subcluster-to-reference transfer. Therefore `annotate.mode=tacco` activates TACCO in both iST annotation passes; iST does not use the graph-coupling helper.
+The iST global pass remains controlled by `annotate.mode`. Its two local transfers use a dedicated local-anchoring kernel controlled by `local_ot.method`; that kernel constructs the same normalized annotation marginals and Bhattacharyya cost, then delegates POT or TACCO to the shared `solve_local_ot` contract. Global and local solvers can therefore be selected independently, while the public `--ot-method` option continues to set both to the same value.
 
 ## iST Merge Contract
 

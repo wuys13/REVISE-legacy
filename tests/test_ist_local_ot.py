@@ -1,0 +1,268 @@
+from __future__ import annotations
+
+import sys
+import types
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import pytest
+from anndata import AnnData
+
+
+def _import_sc_svc(monkeypatch):
+    scanpy = types.ModuleType("scanpy")
+    scanpy.pp = SimpleNamespace()
+    scanpy.pl = SimpleNamespace()
+    scanpy.tl = SimpleNamespace()
+    monkeypatch.setitem(sys.modules, "scanpy", scanpy)
+
+    ot = types.ModuleType("ot")
+    monkeypatch.setitem(sys.modules, "ot", ot)
+
+    distance = types.ModuleType("revise.backend.ops.distance")
+    distance.bhattacharyya_distance = lambda *args, **kwargs: None
+    monkeypatch.setitem(sys.modules, "revise.backend.ops.distance", distance)
+
+    graph_cluster = types.ModuleType("revise.backend.kernels.graph_cluster")
+
+    class GraphClusterKernel:
+        def __init__(self, config, logger):
+            pass
+
+    graph_cluster.GraphClusterKernel = GraphClusterKernel
+    monkeypatch.setitem(
+        sys.modules, "revise.backend.kernels.graph_cluster", graph_cluster
+    )
+
+    analysis = types.ModuleType("revise.analysis")
+    analysis.__path__ = []
+    monkeypatch.setitem(sys.modules, "revise.analysis", analysis)
+    bio = types.ModuleType("revise.analysis.bio")
+    bio.get_degs = lambda *args, **kwargs: None
+    bio.conclusions_write = lambda *args, **kwargs: None
+    bio.plot_volcano = lambda *args, **kwargs: None
+    monkeypatch.setitem(sys.modules, "revise.analysis.bio", bio)
+
+    from revise.backend.runners.sc_svc_application import ScSVC
+
+    return ScSVC
+
+
+def _adata(obs_names, level1):
+    return AnnData(
+        X=np.ones((len(obs_names), 2), dtype=np.float64),
+        obs=pd.DataFrame({"Level1": level1}, index=obs_names),
+        var=pd.DataFrame(index=["g1", "g2"]),
+    )
+
+
+def test_ist_local_refinement_uses_local_ot_kernel_for_both_transfers(monkeypatch):
+    ScSVC = _import_sc_svc(monkeypatch)
+    config = SimpleNamespace(
+        annotate_mode="pot",
+        rec_ot_method="tacco",
+        cell_type_col="Level1",
+        confidence_col="Confidence",
+        unknown_key="Unknown",
+    )
+    runner = ScSVC(
+        _adata(["sp1", "sp2"], ["A", "A"]),
+        _adata(["sc1", "sc2"], ["A", "A"]),
+        config,
+        logger=None,
+    )
+
+    def fail_global(*args, **kwargs):
+        raise AssertionError("iST local refinement reused the global annotation kernel")
+
+    runner.annotate_method.run = fail_global
+    local_calls = []
+
+    def run_local(target, reference, **kwargs):
+        local_calls.append(kwargs["cell_type_col"])
+        return target.copy()
+
+    runner.local_annotate_method.run = run_local
+
+    clustered = _adata(["sp1", "sp2"], ["A", "A"])
+    clustered.obs["leiden_0.5"] = pd.Categorical(["0", "1"])
+    merge_df = pd.DataFrame({"resolution": [0.5], "cluster_num": [2]})
+    runner.graph_cluster.run = lambda *args, **kwargs: (clustered, merge_df, 0.5)
+
+    runner.local_refinement("A", "Level2", [0.5], select_res=0.5)
+
+    assert local_calls == ["Level2", "SVC_cluster"]
+    assert runner.local_annotate_method.method == "tacco"
+
+
+def test_application_sc_config_carries_local_ot_method():
+    from revise.config.runner_conf import ApplicationScConf
+
+    config = ApplicationScConf(
+        sample_name="sample",
+        raw_data_path="data",
+        result_root_path="output",
+        cell_type_col="Level1",
+        confidence_col="Confidence",
+        unknown_key="Unknown",
+        st_file="sp.h5ad",
+        sc_ref_file="sc.h5ad",
+        annotate_mode="pot",
+        rec_ot_method="tacco",
+    )
+
+    assert config.annotate_mode == "pot"
+    assert config.rec_ot_method == "tacco"
+
+
+@pytest.mark.parametrize("method", ["pot", "tacco"])
+def test_local_anchoring_routes_normalized_problem_to_shared_solver(
+    monkeypatch, method
+):
+    _import_sc_svc(monkeypatch)
+    from revise.backend.kernels import local_anchoring
+
+    config = SimpleNamespace(
+        rec_ot_method=method,
+        rec_pot_reg=0.2,
+        rec_pot_reg_m=0.3,
+        rec_pot_reg_type="kl",
+        cell_type_col="Level1",
+        confidence_col="Confidence",
+        unknown_key="Unknown",
+    )
+    kernel = local_anchoring.LocalAnchoringKernel(config)
+    target = AnnData(
+        X=np.array([[2.0, 0.0], [0.0, 2.0]]),
+        obs=pd.DataFrame(index=["sp1", "sp2"]),
+        var=pd.DataFrame(index=["g1", "g2"]),
+    )
+    reference = AnnData(
+        X=np.array([[1.0, 0.0], [0.0, 1.0]]),
+        obs=pd.DataFrame({"Level2": ["A", "B"]}, index=["sc1", "sc2"]),
+        var=pd.DataFrame(index=["g1", "g2"]),
+    )
+    monkeypatch.setattr(
+        local_anchoring,
+        "bhattacharyya_distance",
+        lambda profiles, expression: np.array([[0.0, 2.0], [1.0, 3.0]]),
+    )
+    captured = {}
+
+    def solve(source, target_mass, cost, **kwargs):
+        captured.update(
+            source=np.asarray(source),
+            target=np.asarray(target_mass),
+            cost=np.asarray(cost),
+            kwargs=kwargs,
+        )
+        return np.array([[0.5, 0.0], [0.0, 0.5]])
+
+    monkeypatch.setattr(local_anchoring, "solve_local_ot", solve)
+
+    result = kernel.run(target, reference, cell_type_col="Level2")
+
+    np.testing.assert_allclose(captured["source"], [0.5, 0.5])
+    np.testing.assert_allclose(captured["target"], [0.5, 0.5])
+    np.testing.assert_allclose(
+        captured["cost"],
+        [[0.0, 1.0 / 3.0], [2.0 / 3.0, 1.0]],
+    )
+    assert captured["kwargs"] == {
+        "method": method,
+        "pot_reg": 0.2,
+        "pot_reg_m": 0.3,
+        "pot_reg_type": "kl",
+        "pot_verbose": False,
+        "pot_num_iter_max": 5000,
+    }
+    assert result.obs["Level2"].tolist() == ["A", "B"]
+
+
+def test_ist_adapter_propagates_local_ot_method_to_runner(monkeypatch, tmp_path):
+    _import_sc_svc(monkeypatch)
+    import scanpy
+    from revise.backend import adapters
+
+    scanpy.pp.filter_genes = lambda *args, **kwargs: None
+    st_adata = AnnData(
+        X=np.ones((2, 2), dtype=np.float64),
+        obs=pd.DataFrame(index=["sp1", "sp2"]),
+        var=pd.DataFrame(index=["g1", "g2"]),
+    )
+    sc_adata = AnnData(
+        X=np.ones((2, 2), dtype=np.float64),
+        obs=pd.DataFrame(
+            {
+                "Patient": ["sample", "sample"],
+                "Level1": ["A", "A"],
+                "Level2": ["A1", "A2"],
+            },
+            index=["sc1", "sc2"],
+        ),
+        var=pd.DataFrame(index=["g1", "g2"]),
+    )
+
+    class InputService:
+        def read_st_adata(self, path):
+            return st_adata.copy()
+
+        def read_sc_ref_adata(self, path):
+            return sc_adata.copy()
+
+    monkeypatch.setattr(adapters, "_input_service", lambda ctx: InputService())
+    ctx = SimpleNamespace(
+        merged_config={
+            "annotate": {"mode": "pot"},
+            "local_ot": {"method": "tacco"},
+            "ot": {
+                "global": {"reg": 0.1, "reg_m": 0.0, "reg_type": "entropy"},
+                "local": {"reg": 0.2, "reg_m": 0.3, "reg_type": "kl"},
+            },
+            "preprocess": {},
+            "graph": {},
+            "sc": {},
+            "posterior_conditioning": {},
+        },
+        io={
+            "sample_name": "sample",
+            "data_root": str(tmp_path),
+            "st_file": "sp.h5ad",
+            "sc_ref_file": "sc.h5ad",
+            "patient_key": "Patient",
+        },
+        columns={
+            "cell_type_col": "Level1",
+            "sub_cell_type_col": "Level2",
+            "confidence_col": "Confidence",
+            "unknown_key": "Unknown",
+        },
+        run_dir=tmp_path,
+        logger=None,
+    )
+
+    adapters.ScSvcApplicationStrategy().prepare_context(ctx)
+
+    assert ctx.runner_config.annotate_mode == "pot"
+    assert ctx.runner_config.rec_ot_method == "tacco"
+    assert ctx.runner.local_annotate_method.method == "tacco"
+
+
+@pytest.mark.parametrize("method", ["pot", "tacco"])
+def test_unified_cli_switches_global_and_local_methods_together(method):
+    import reconstruct
+
+    args = SimpleNamespace(
+        platform="iST",
+        ot_method=method,
+        select_ct="all",
+        cell_type_col="Level1",
+        sub_cell_type_col="Level2",
+        set_overrides=[],
+    )
+
+    overrides = reconstruct._build_set_overrides(args)
+
+    assert f"annotate.mode={method}" in overrides
+    assert f"local_ot.method={method}" in overrides
