@@ -322,7 +322,6 @@ def _run_pipeline(
             "st_file": args.st_file,
             "sc_ref_file": args.sc_ref_file,
             "patient_key": args.patient_key,
-            "spot_size": args.spot_size,
         },
         set_overrides=_build_set_overrides(args),
         dry_run=dry_run,
@@ -447,7 +446,6 @@ def get_args() -> argparse.Namespace:
     parser.add_argument("--ot-method", choices=["pot", "tacco"], default=None)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--patient-key", default="Patient")
-    parser.add_argument("--spot-size", type=int, default=50)
     parser.add_argument("--select-ct", default="all")
     parser.add_argument("--cell-type-col", default="Level1")
     parser.add_argument("--sub-cell-type-col", default="Level2")

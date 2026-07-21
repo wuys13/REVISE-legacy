@@ -1,238 +1,133 @@
-Benchmark Mode
-==============
+Benchmark Reproduction
+======================
 
-Benchmark mode reproduces Sim2Real-ST evaluations. It compares reconstructed
-SVCs against ground-truth SVCs and writes per-gene metrics under ``metrics/``.
-For compatibility with earlier notebooks, each run also writes
-``metrics_normalized.csv`` for the route's primary output. The main
-paper-facing metrics are PCC, SSIM, and MSE; NRMSE is retained in the CSV for
-compatibility with earlier reports.
+Benchmark reproduction is a checkout-only paper path. It is separate from the
+installed ``revise-reconstruct`` command and requires research data whose
+official archive identity is pending owner confirmation.
 
-Biology-facing guardrail metrics are available as a post-reconstruction
-evaluation layer rather than a required reconstruction stage. After any raw or
-reconstructed ``.h5ad`` has been produced, run
-``scripts/compute_biological_metrics.py`` to compute conditional Moran's I
-metrics (``MISC`` within same cell types and ``MIDC`` across different cell
-types), local label entropy for over-smoothing diagnostics, ASW for identity
-separability, optional ARI/NMI when reference and predicted labels are both
-available, and optional TMP/MER marker specificity scores.
+Run one confounding family
+--------------------------
 
-Use benchmark mode when you want to evaluate reconstruction behavior under a
-controlled confounding factor. Use :doc:`case` instead when you want to run
-REVISE on real application data without ground-truth SVCs.
-
-At a Glance
------------
-
-.. list-table::
-   :header-rows: 1
-   :widths: 1 2
-
-   * - Need
-     - Where it is configured
-   * - Input data
-     - ``--data-root``, optional ``--dataset-task``, and ``--sample-name`` in
-       ``benchmark_main.py``.
-   * - Confounding family
-     - ``--confounding`` maps to one of the benchmark profiles in
-       ``revise/revise.yaml``.
-   * - Ground truth
-     - Resolved from the Sim2Real-ST data layout and ``io.gt_svc_file``.
-   * - Output metrics
-     - Keyed files under ``metrics/`` plus primary-output
-       ``metrics_normalized.csv`` under the resolved route/case directory.
-
-
-Supported Confounding Factors
------------------------------
-
-.. list-table::
-   :header-rows: 1
-   :widths: 1 2 2
-
-   * - ``--confounding``
-     - Profile
-     - Notes
-   * - ``segmentation``
-     - ``benchmark_seg``
-     - sp-SVC benchmark over segmentation methods ``seg_1`` to ``seg_4``.
-   * - ``bin2cell``
-     - ``benchmark_bin2cell``
-     - sp-SVC benchmark for bin-to-cell assignment.
-   * - ``batch_effect``
-     - ``benchmark_sr_batch``
-     - sc-SVC super-resolution benchmark across batch-reference settings.
-   * - ``spot_size``
-     - ``benchmark_sr_spot_size``
-     - sc-SVC super-resolution benchmark across spot sizes.
-   * - ``gene_panel``
-     - ``benchmark_impute_panel``
-     - sc-SVC imputation benchmark for limited gene panels.
-   * - ``gene_dropout``
-     - ``benchmark_impute_dropout``
-     - sc-SVC imputation benchmark for dropout.
-
-
-Command-Line Usage
-------------------
-
-Run one confounding-factor family:
+From the repository root:
 
 .. code-block:: bash
 
    python benchmark_main.py \
      --confounding segmentation \
      --data-root raw_data/Sim2Real-ST \
-     --sample-name P2CRC/cut_part1 \
      --dataset-task segmentation \
+     --sample-name P2CRC/cut_part1 \
      --output-root output/benchmark
 
-Compute biology-facing metrics for a produced H5AD:
+``--confounding`` accepts ``segmentation``, ``bin2cell``, ``batch_effect``,
+``spot_size``, ``gene_panel``, or ``gene_dropout``. Route-specific parameters
+determine the leaf runs inside that family:
 
-.. code-block:: bash
+- segmentation runs four segmentation leaves;
+- bin2cell runs one leaf;
+- batch effect runs four batch levels for every discovered spot size, falling
+  back to the four configured spot sizes when none are discoverable;
+- spot size runs four fixed spot-size leaves;
+- gene panel and gene dropout each run one leaf.
 
-   python scripts/compute_biological_metrics.py \
-     --input-h5ad output/benchmark/P2CRC/cut_part1/sp_SVC.h5ad \
-     --output-dir output/benchmark/P2CRC/cut_part1/biological_metrics \
-     --label-col Level1 \
-     --true-label-col true_cell_type \
-     --pred-label-col predicted_cell_type \
-     --marker-yaml /path/to/markers.yaml
-
-The script writes ``conditional_moran.csv``,
-``conditional_moran_summary.csv``, ``local_label_entropy.csv``,
-``local_label_entropy_summary.csv``, and ``identity_metrics.csv``. The identity
-file always contains ASW and also contains ARI/NMI when ``--true-label-col`` and
-``--pred-label-col`` are supplied. When marker genes are supplied, the script
-also writes ``tmp_mer.csv`` plus ``tmp_mer_macro.csv``.
-
-``--seed-scope`` controls reproducibility granularity. The default
-``process`` seeds once for the full script to preserve wrapper parity, while
-``run`` resets the seed for each individual case.
-
-Posterior-conditioned OT is exposed as a route-independent runtime overlay,
-not as a separate benchmark profile. The benchmark default is
-``--posterior-mode cost``. Use ``--posterior-mode off`` or
-``--posterior-mode reference`` to run controlled ablations while keeping the
-selected confounding profile fixed:
-
-.. code-block:: bash
-
-   python benchmark_main.py \
-     --confounding gene_panel \
-     --data-root raw_data/Sim2Real-ST \
-     --sample-name P2CRC/cut_part1 \
-     --dataset-task gene_panel \
-     --posterior-mode reference \
-     --posterior-strict
-
-For SR routes (``batch_effect`` and ``spot_size``), posterior conditioning acts
-on the graph-aggregation OT refinement; the raw SR allocation remains fixed
-across posterior modes. The SR benchmark profiles enable the confidence-anchor
-graph refinement by default so the default ``cost`` mode has the same active
-posterior-conditioned local-OT path as the other benchmark families. When
-comparing posterior modes, keep the same SR refinement settings across
-``off``, ``cost``, and ``reference`` runs:
-
-.. code-block:: bash
-
-   python benchmark_main.py \
-     --confounding spot_size \
-     --data-root raw_data/Sim2Real-ST \
-     --sample-name P2CRC/cut_part1 \
-     --dataset-task spot_size \
-     --posterior-mode cost \
-     --posterior-strict
-
-Run all supported confounding-factor families for one or more sample parts:
-
-.. code-block:: bash
-
-   SAMPLE_PARTS="part1 part2 part3" bash benchmark_main.sh
-
-``benchmark_main.sh`` writes launcher logs under ``0_records/`` and defaults to
-``results_unified/benchmark_runs/<timestamp>`` unless ``SAVE_PATH`` is set.
-By default, it runs ``P2CRC/cut_part1`` only. Set ``SAMPLE_PARTS`` when you
-need the complete ``part1``/``part2``/``part3`` benchmark set.
-
-The focused launchers under ``reproduce/benchmark/benchmark_*.sh`` use the same
-``benchmark_main.py`` entry point and accept the same runtime environment:
-
-.. code-block:: bash
-
-   export RAW_DATA_PATH=raw_data/Sim2Real-ST
-   export SAMPLE_PATIENT=P2CRC
-   export SAMPLE_PARTS="part1 part2 part3"
-   export CONFIG_PATH=revise/revise.yaml
-   export SAVE_PATH=results_unified/benchmark_runs/sim2real_all
-
-   bash benchmark_main.sh
-
-To run the six focused launchers instead, keep the same environment and call
-the task-specific scripts:
-
-.. code-block:: bash
-
-   bash reproduce/benchmark/benchmark_segmentation.sh
-   bash reproduce/benchmark/benchmark_bin2cell.sh
-   bash reproduce/benchmark/benchmark_batch_effect.sh
-   bash reproduce/benchmark/benchmark_spot_size.sh
-   bash reproduce/benchmark/benchmark_gene_panel.sh
-   bash reproduce/benchmark/benchmark_gene_dropout.sh
-
-With the same ``SAVE_PATH`` and sample settings, the six focused launchers
-produce the same metrics tree as ``benchmark_main.sh``. The difference is only
-orchestration: ``benchmark_main.sh`` starts every supported confounding family,
-while each focused launcher starts one family.
-
-Benchmark outputs are organized by task, sample, route, and case leaf. Each
-completed case writes provenance files and, when evaluation is enabled,
-keyed metrics plus a primary-output compatibility metric.
+For the example above, ``seg_1`` is one of four outputs. Its primary
+compatibility metric table is shaped like:
 
 .. code-block:: text
 
-   <save_path>/<task>/<sample_name>/<route>/<case>/
-   ├── merged_config.json
-   ├── provenance.json
-   ├── metrics_normalized.csv
-   ├── metrics/
-   │   └── <output_key>_metrics_normalized.csv
-   └── *.h5ad
+   output/benchmark/segmentation/P2CRC/cut_part1/seg_1/metrics_normalized.csv
 
-Before comparing cases, inspect ``merged_config.json`` and ``provenance.json``
-to confirm the route, primary output, seed, input fingerprints, and stage trace.
+The same run directory contains ``provenance.json`` and keyed tables below
+``metrics/``. Treat a metric CSV as completed evidence only when the run
+manifest records a successful evaluation and completed artifact hash.
 
+Run the bounded launcher
+------------------------
 
-Python API
-----------
+.. code-block:: bash
 
-.. code-block:: python
+   bash benchmark_main.sh
 
-   from revise.framework import REVISEPipeline
+The shell entry stays in the foreground while ``benchmark_launcher.py`` owns a
+bounded set of child process groups. It writes ``launcher_status.json``,
+forwards interruption, reaps children, and returns nonzero if any case fails.
+The launcher does not convert a partial suite into success.
 
-   pipeline = REVISEPipeline()
-   svc = pipeline.run(
-       profile="benchmark_seg",
-       runtime_overrides={"platform": "sim2real", "confounding": "segmentation"},
-       io_overrides={
-           "data_root": "raw_data/Sim2Real-ST/segmentation",
-           "output_root": "output/benchmark",
-           "sample_name": "P2CRC/cut_part1",
-           "st_file": "xenium_spot.h5ad",
-           "gt_svc_file": "selected_xenium.h5ad",
-           "sc_ref_file": "real_sc_ref.h5ad",
-           "seg_method": "seg_1",
-       },
-   )
+Metric preprocessing
+--------------------
 
+``compute_metric(ground_truth, prediction, ..., normalize=True)`` implements
+the paper-compatibility table as follows:
 
-Benchmark Notebooks
--------------------
+1. total-normalize every observation in each input independently to ``1e4``;
+2. select the requested genes or the shared gene names;
+3. when requested, log-transform both inputs;
+4. independently min-max normalize every gene in ground truth and prediction;
+5. compute per-gene PCC, one-dimensional SSIM, MSE, and NRMSE.
+
+The pipeline aligns the selected prediction and ground truth by shared
+observation identifiers before this function is called. The metric function
+then consumes those aligned arrays; it does not perform a second cell-ID join.
+
+NRMSE orientation
+-----------------
+
+For each normalized gene, the implementation is:
+
+.. code-block:: text
+
+   NRMSE = sqrt(MSE) / mean(ground truth)
+
+The denominator is the min-max-normalized ground-truth vector, not a symmetric
+scale computed from both arrays. NRMSE is therefore directional: swapping
+ground truth and prediction need not preserve the value.
+
+SSIM row-order boundary
+-----------------------
+
+SSIM receives the aligned one-dimensional expression vectors in their current
+row order with ``data_range=1`` for normalized metrics. It does not use spatial
+coordinates, rasterize a tissue, or construct a spatial image. Even a common
+permutation of both vectors can change local SSIM windows. This value is a
+row-order compatibility metric, not coordinate-aware spatial-image evidence.
+
+Undefined values
+----------------
+
+The implementation intentionally exposes constant and zero-mean mathematical
+undefined cases:
+
+- a constant normalized gene has undefined PCC and produces ``NaN``;
+- when normalized ground-truth mean and error are both zero, NRMSE produces
+  ``NaN``;
+- when normalized ground-truth mean is zero but error is nonzero, NRMSE
+  produces positive infinity.
+
+The candidate does not replace, drop, or coerce these values to zero. Consumers
+must retain the per-gene table and handle non-finite values explicitly when
+aggregating.
+
+Proof limit
+-----------
+
+Metric-contract tests prove formula orientation, identifier alignment, and row
+order sensitivity on synthetic arrays. They do not prove biological
+validation, real-tissue reconstruction quality, or comparability across
+datasets with different preprocessing. The current real-data end-to-end suite
+is deferred and is not part of this candidate's evidence.
+
+Historical benchmark notebooks
+------------------------------
+
+The linked executed notebooks are preserved historical material and do not
+expand the proof boundary above. Their outputs remain unchanged until the U18
+gallery-preservation gate has a read-back-verified external bundle.
 
 .. toctree::
+   :hidden:
    :maxdepth: 1
 
-   segmentation benchmark <../benchmark/seg_benchmark>
-   spot size benchmark <../benchmark/spot_benchmark>
-   batch effect benchmark <../benchmark/batch_benchmark>
-   imputation benchmark <../benchmark/imputation_benchmark>
+   Segmentation notebook <../benchmark/seg_benchmark>
+   Spot-size notebook <../benchmark/spot_benchmark>
+   Batch notebook <../benchmark/batch_benchmark>
+   Imputation notebook <../benchmark/imputation_benchmark>

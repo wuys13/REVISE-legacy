@@ -6,349 +6,204 @@
   <img src="./logo/SVC.png" alt="SVC logo" height="240" />
 </p>
 
-[![PyPI](https://img.shields.io/pypi/v/revise-svc.svg)](https://pypi.org/project/revise-svc/)
-[![Documentation Status](https://readthedocs.org/projects/revise-svc/badge/?version=latest)](https://revise-svc.readthedocs.io/en/latest/?badge=latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-REVISE (REconstruction via Vision-integrated Spatial Estimation) reconstructs
-**Spatially-inferred Virtual Cells (SVCs)** from spatial transcriptomics data
-by integrating ST measurements, spatial or morphology-derived priors such as
-segmentation mappings when available, and matched single-cell RNA-seq
-references. The current public input layer consumes AnnData/H5AD by default
-and optional SpatialData Zarr for ST tables; it does not require raw histology
-image files.
+REVISE (REconstruction via Vision-integrated Spatial Estimation) is a
+configuration-driven pipeline for reconstructing Spatially-inferred Virtual
+Cells (SVCs) from spatial transcriptomics data and a matched single-cell
+reference. The current candidate supports hST, iST, and sST routes through one
+public command and one pipeline lifecycle.
 
-The current codebase is organized around one configuration-driven engine,
-`REVISEPipeline`, and two user-facing modes:
-
-| Mode | Goal | Main entry points | Primary outputs |
-| --- | --- | --- | --- |
-| `benchmark` | Reproduce Sim2Real-ST evaluations across six confounding factors | `benchmark_main.py`, `benchmark_main.sh`, `reproduce/benchmark/*.ipynb` | `metrics_normalized.csv` with PCC, SSIM, MSE, and NRMSE |
-| `application` | Reconstruct SVCs and run downstream real-data analysis | `application_sp_SVC_recon.py`, `application_sc_SVC_recon.py`, `reproduce/case/*.ipynb` | `sp_SVC.h5ad`, `sc_SVC_expr.h5ad`, `sc_SVC_spatial.h5ad`, notebook figures |
-
-Documentation: <https://revise-svc.readthedocs.io/en/latest/>
-
-Dataset and reproduced results: <https://zenodo.org/records/17705737>
-
-## What REVISE Covers
-
-Sim2Real-ST benchmarks six confounding factors across three spatial
-transcriptomics platform types:
-
-- Spatially heterogeneous factors: image segmentation artifacts and bin-to-cell
-  assignment errors.
-- Spatially homogeneous factors: spot size, batch effect, gene panel
-  limitation, and gene dropout.
-
-![Spatial transcriptomics limitations](png/ST_limitations.png)
-
-<p align="center">Confounding factors that limit current spatial transcriptomics technologies</p>
-
-REVISE reconstructs two complementary SVC types:
-
-- `sp-SVC`: spatial refinement for hST platforms such as Visium HD.
-- `sc-SVC`: molecular completion and cell-state refinement for iST/sST
-  platforms such as Xenium and Visium.
-
-![REVISE overview](png/REVISE_overview.png)
-
-<p align="center">Overview of the REVISE framework</p>
-
-## Architecture
-
-Modern runs flow through:
-
-1. `revise.framework.REVISEPipeline`
-2. `revise/revise.yaml` profiles and runtime/io overrides
-3. `revise.recon.pipeline.UnifiedReconstructionPipeline`
-4. backend strategy and plugin registries in `revise/backend/`
-
-`UnifiedReconstructionPipeline` owns the fixed lifecycle: input validation,
-global anchoring, local unit preparation, graph construction, OT problem
-construction, OT solving, expression update, SVC finalization, and optional
-benchmark evaluation.
-
-![REVISE workflow](png/revise-svc.png)
-
-<p align="center">Configuration-driven REVISE workflow</p>
-
-Compatibility runner classes are kept under `revise/backend/runners/` for
-notebook compatibility and parity checks. New code should prefer
-`REVISEPipeline` or the root wrapper scripts.
+This checkout is a `0.1.0rc1` release candidate. Local gates exercise its
+package, CLI, POT paths, small TACCO solver smokes, provenance, and failure
+behavior; CI defines the corresponding candidate gates. Real-data end-to-end
+scientific validation has deliberately not been run for this candidate yet, so
+this repository does not claim biological validation or production-scale
+readiness.
 
 ## Installation
 
-Install the package from PyPI:
+The candidate gate matrix targets Python 3.10 and 3.11. To install this
+candidate from a source checkout:
 
 ```bash
-pip install revise-svc
+python -m pip install .
 ```
 
-Optional OT and analysis domains are installed independently:
+Or install the exact candidate Wheel produced by the release build:
 
 ```bash
-pip install "revise-svc[tacco]"       # TACCO 0.5.0 for GA/LR OT
-pip install "revise-svc[pathway]"     # pathway enrichment and AUCell
-pip install "revise-svc[cci]"         # reproduce-notebook CCI dependencies
-pip install "revise-svc[trajectory]"  # reproduce-notebook trajectory dependency
-pip install "revise-svc[spatialdata]"
+python -m pip install /path/to/revise_svc-0.1.0rc1-py3-none-any.whl
 ```
 
-The CCI workflow still requires its separately obtained CellPhoneDB database
-asset; the Python extra does not download research data.
-
-Development install:
+POT, Leiden, and the core scientific stack are base dependencies. Add an
+optional domain to the exact Wheel without relying on a checkout:
 
 ```bash
-git clone https://github.com/wuys13/REVISE.git
-cd REVISE
-pip install -e ".[dev]"
+python -m pip install "/path/to/revise_svc-0.1.0rc1-py3-none-any.whl[tacco]"
 ```
 
-Download Sim2Real-ST benchmark data and real application data from
-[Zenodo](https://zenodo.org/records/17705737), then place them under
-`raw_data/` if you want to reproduce the paper results.
-
-## Quick Start
-
-### Benchmark Mode
-
-`benchmark_main.py` runs Sim2Real-ST cases and writes per-gene benchmark metrics.
-The paper-facing metrics are PCC, SSIM, and MSE; NRMSE is also retained in the
-CSV for compatibility with earlier reports.
+From a source checkout, optional domains are installed only when used:
 
 ```bash
-python benchmark_main.py \
-  --confounding segmentation \
-  --data-root raw_data/Sim2Real-ST \
-  --sample-name P2CRC/cut_part1 \
-  --dataset-task segmentation \
-  --output-root output/benchmark
+python -m pip install ".[tacco]"       # TACCO 0.5.0 as an OT solver
+python -m pip install ".[pathway]"     # pathway analysis
+python -m pip install ".[cci]"         # CCI notebook dependencies
+python -m pip install ".[trajectory]"  # trajectory notebook dependency
+python -m pip install ".[spatialdata]" # SpatialData Zarr input
 ```
 
-Supported `--confounding` values:
+The CCI extra installs Python dependencies only. It does not download a
+CellPhoneDB database or any research data.
 
-- `segmentation`
-- `bin2cell`
-- `batch_effect`
-- `spot_size`
-- `gene_panel`
-- `gene_dropout`
+The PyPI/DOI/data-archive status of this candidate is pending owner
+confirmation; `pip install revise-svc` is therefore not presented here as a
+verified way to obtain these exact RC bytes.
 
-Use the merged launcher for multi-case reproduction:
+## Three real entry paths
 
-```bash
-bash benchmark_main.sh
-```
+- **Installed command:** `revise-reconstruct` is the canonical reconstruction
+  interface.
+- **Source compatibility wrapper:** `python reconstruct.py` calls the same CLI
+  implementation from a repository checkout.
+- **Paper reproduction compatibility:** `python benchmark_main.py` and
+  `bash benchmark_main.sh` retain the checkout-only benchmark workflows. The
+  legacy `application_*_recon.py` wrappers remain for the existing notebooks;
+  they are not the canonical installed interface.
 
-### Application Mode
+## Quick start
 
-Application scripts default to `output/` subdirectories so notebook analysis can
-load the reconstructed SVC files directly.
-
-![SVC applications](png/SVC_applications.png)
-
-<p align="center">Biological insights enabled by SVC reconstruction</p>
-
-For hST / Visium HD style sp-SVC reconstruction:
-
-```bash
-python application_sp_SVC_recon.py \
-  --data-root raw_data/Real_application \
-  --sample-name P1CRC \
-  --st-file HD.h5ad \
-  --sc-ref-file adata_sc_all_reanno.h5ad
-```
-
-Default published notebook output:
+For `--sample-name sample`, `--st-file st.h5ad`, and
+`--sc-ref-file sc_ref.h5ad`, prepare the resolver's flat application layout:
 
 ```text
-output/sp_SVC_case/<sample_name>/sp_SVC.h5ad
+data/
+├── sample_st.h5ad
+└── sc_ref.h5ad
 ```
 
-For iST / Xenium style sc-SVC reconstruction:
+Both AnnData inputs need non-empty `X`, unique `obs_names`, and unique
+`var_names`; the ST input also needs two-dimensional coordinates in
+`obsm["spatial"]`. With the default column arguments, hST requires reference
+`obs["Level1"]`, while iST and sST require both `obs["Level1"]` and
+`obs["Level2"]`. The two inputs must share genes.
+
+Run the installed command with the base POT solver:
 
 ```bash
-python application_sc_SVC_recon.py \
-  --sample-name P2CRC \
-  --st-file Xenium.h5ad \
-  --data-root raw_data/Real_application \
-  --sc-ref-file adata_sc_all_reanno.h5ad \
-  --select-ct T
+revise-reconstruct \
+  --platform hST \
+  --sample-name sample \
+  --data-root data \
+  --st-file st.h5ad \
+  --sc-ref-file sc_ref.h5ad \
+  --output-root output \
+  --ot-method pot
 ```
 
-Default published notebook outputs:
+From the source checkout, replace only the command name:
+
+```bash
+python reconstruct.py \
+  --platform hST \
+  --sample-name sample \
+  --data-root data \
+  --st-file st.h5ad \
+  --sc-ref-file sc_ref.h5ad \
+  --output-root output \
+  --ot-method pot
+```
+
+Use `--dry-run` to resolve and inspect input/dependency readiness without
+running reconstruction. Dry-run does not prove that the scientific kernels will
+complete successfully.
+
+## Output contract
+
+Every successful full reconstruction run through the installed/source CLI
+publishes exactly one platform result; `--dry-run` publishes no H5AD:
 
 ```text
-output/sc_SVC_case/<sample_name>_<data_type>/<select_ct>/sc_SVC_expr.h5ad
-output/sc_SVC_case/<sample_name>_<data_type>/<select_ct>/sc_SVC_spatial.h5ad
+<output-root>/<sample-name>/<platform>-SVC.h5ad
 ```
 
-### Minimal Input Format
+The concrete filenames are `hST-SVC.h5ad`, `iST-SVC.h5ad`, and
+`sST-SVC.h5ad`. The result links to its canonical run directory, whose
+`provenance.json` records stage state, configuration identity, solver events,
+and completed artifact hashes. A run can also contain route-specific internal
+artifacts; those are evidence, not additional public result contracts.
 
-For the default path, prepare two `.h5ad` files. Both files should use raw or
-count-like expression in `X`; REVISE will do the route-specific normalization
-internally. REVISE also supports optional SpatialData Zarr input for the ST
-file; the selected SpatialData table is normalized into the same AnnData
-contract before reconstruction. The single-cell reference and benchmark ground
-truth inputs remain AnnData/H5AD inputs.
+## OT selection
 
-| File | Required fields | Meaning |
-| --- | --- | --- |
-| `st.h5ad` | `X`, `var_names`, `obsm["spatial"]` | Spatial unit by gene matrix and two spatial coordinates per row |
-| `sc_ref.h5ad` | `X`, `var_names`, `obs["Level1"]` | Reference cell by gene matrix and one broad cell-type label per cell |
+REVISE has two explicit OT stages:
 
-Rows in `st.h5ad` are platform-specific spatial units: spots for `sST`
-(Visium-style spot data), segmented cells for `iST` (Xenium-style cell data),
-and bins or pseudo-cells for `hST` (Visium HD-style data). The ST and reference
-files must share at least one gene name in `var_names`.
+- GA (Global Anchoring): `ot.ga.solver`
+- LR (Local Refinement): `ot.lr.solver`
 
-For `sST` spot-based runs, REVISE uses `st_adata.uns["all_cells_in_spot"]` when
-it is present. If it is missing, REVISE logs a warning and generates a default
-virtual-cell mapping from spot transcript counts, assigning the median expressed
-spot four virtual cells and clamping each spot to one through twelve virtual
-cells. Benchmark runs with ground truth infer the mapping from nearest
-ground-truth cell coordinates so evaluation remains matched to real cell ids.
+Both accept `pot` or `tacco`. `--ot-method pot` or `--ot-method tacco`
+sets GA and LR together. If `--ot-method` is omitted, the two values already in
+the merged configuration remain in effect and can be selected independently
+with `--set ot.ga.solver=...` and `--set ot.lr.solver=...`.
 
-Recommended but not required fields:
+TACCO is optional and pinned to the supported 0.5.0 line. Requesting TACCO when
+it is missing, incompatible, or unable to solve the requested problem fails
+explicitly; REVISE does not fall back to POT. Successful POT and TACCO runs are
+not evidence that the two solvers are biologically equivalent.
 
-- `sc_ref_adata.obs["Level2"]`: finer labels used by some case notebooks.
-- `st_adata.obs["transcript_counts"]` or `obs["total_counts"]`: used by the
-  `sST` default virtual-cell fallback; if absent, REVISE computes row sums from
-  `X`.
-- `st_adata.uns["all_cells_in_spot"]`: optional for `sST`; provide it when you
-  have nuclei segmentation, histology-derived cell counts, or curated
-  spot-to-cell assignments.
+## sST Spot SR without `pm_on_cell`
 
-### Optional Histology Preprocessing
+For an application run the only resolved score-matrix location is the
+case-sensitive `<data-root>/PM_on_cell.csv`; the CLI has no path override. When
+that file is present, REVISE optimizes the assignment of cell-type quota slots.
+When it is absent, each spot's proportions are converted with `np.round`,
+repaired deterministically to an exact quota, and then assigned to the existing
+virtual-cell rows with one seeded random permutation. The same seed reproduces
+the allocation; another seed may change which row receives each label while
+preserving the quota.
 
-When matched histology and a labeled segmentation mask are available, build the
-spot-to-cell prior before running REVISE:
+This proves within-spot composition and deterministic random allocation only.
+It is not a nucleus or cell-localization result, and it does not infer true
+within-spot biological positions.
+
+## Benchmark metrics
+
+Paper reproduction uses `python benchmark_main.py` for one confounding family
+and `bash benchmark_main.sh` for the bounded multi-family launcher. A family
+may contain several leaf runs. Benchmark metrics are per-gene PCC, SSIM, MSE,
+and NRMSE after the implemented alignment and normalization. SSIM consumes the
+aligned observation sequence in row order; it is not an image-registered
+spatial SSIM. NRMSE uses the normalized ground-truth mean as its denominator
+and is directional. Constant and zero-mean genes may produce `NaN` or positive
+infinity instead of being silently repaired. See the benchmark documentation
+for the exact formula and limits.
+
+## Evidence boundary
+
+The installed POT end-to-end smoke uses small synthetic 52-observation by
+52-gene inputs. Larger checks cover individual components, not a complete
+production-scale pipeline. No real-data end-to-end run, biological result
+reproduction, cross-solver biological parity study, or production-scale
+performance claim is included in the current candidate evidence.
+
+External research-data identities, a DOI/BibTeX record, named project roles,
+and release contact details are pending owner confirmation. Existing notebooks
+are historical reproduction material until their external archive and results
+are separately validated.
+
+## Development checks
 
 ```bash
-python scripts/build_histology_priors.py \
-  --st-h5ad raw_data/sample/st.h5ad \
-  --image raw_data/sample/histology.png \
-  --mask raw_data/sample/segmentation_mask.tif \
-  --out-h5ad raw_data/sample/st_with_histology_prior.h5ad \
-  --spot-radius 55 \
-  --report-json output/sample/histology_prior_report.json
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q -p no:capture
+python -m compileall -q benchmark_main.py revise
+ruff check revise/
+black --check revise/
 ```
 
-The preprocessor directly reads the histology image and segmentation mask,
-extracts segmented-cell centroids, areas, and optional image intensities, maps
-cells to spot coordinates, and writes the standardized
-`st_adata.uns["all_cells_in_spot"]` prior consumed by the reconstruction engine.
-If `--spots` is omitted, spot coordinates are read from
-`st_adata.obsm["spatial"]` or `obs[["x", "y"]]`; otherwise the CSV can use
-Visium-style `pxl_col_in_fullres` and `pxl_row_in_fullres` columns. Spots not
-covered by segmentation receive the existing deterministic virtual-cell
-fallback, and this is recorded in `st_adata.uns["revise_histology_prior"]`.
-
-Use the generated H5AD as the application `--st-file` when you want the optional
-histology-derived prior path. When matched or high-quality histology is not
-available, the same REVISE pipeline can still run from ST coordinates and
-transcript counts using the fallback described above.
-
-Quick input check:
-
-```python
-import scanpy as sc
-
-st_adata = sc.read_h5ad("st.h5ad")
-sc_ref_adata = sc.read_h5ad("sc_ref.h5ad")
-
-assert st_adata.n_obs > 0 and st_adata.n_vars > 0
-assert sc_ref_adata.n_obs > 0 and sc_ref_adata.n_vars > 0
-assert "spatial" in st_adata.obsm and st_adata.obsm["spatial"].shape[1] >= 2
-assert "Level1" in sc_ref_adata.obs
-assert len(st_adata.var_names.intersection(sc_ref_adata.var_names)) > 0
-```
-
-SpatialData ST input is enabled through config overrides:
-
-```bash
-python application_sp_SVC_recon.py \
-  --data-root raw_data/Real_application \
-  --sample-name P1CRC \
-  --st-file HD.h5ad \
-  --sc-ref-file adata_sc_all_reanno.h5ad \
-  --set io.input_format=spatialdata \
-  --set io.spatialdata_path=/path/to/sample.zarr \
-  --set io.spatialdata_table=table
-```
-
-Only SpatialData Zarr stores are supported in the current service layer. If
-`io.input_format=auto`, `.zarr` ST paths are treated as SpatialData stores.
-Use `io.spatialdata_table` when a store contains multiple tables, and
-`io.spatialdata_spatial_element` when coordinates must be inferred from linked
-spatial elements.
-
-### Python API
-
-```python
-from revise.framework import REVISEPipeline
-
-pipeline = REVISEPipeline()
-svc = pipeline.run(
-    profile="application_sc",
-    runtime_overrides={"platform": "iST", "confounding": "segmentation"},
-    io_overrides={
-        "data_root": "raw_data/Real_application",
-        "output_root": "output/sc_SVC_case",
-        "sample_name": "P2CRC",
-        "st_file": "Xenium.h5ad",
-        "sc_ref_file": "adata_sc_all_reanno.h5ad",
-        "patient_key": "Patient",
-    },
-    set_overrides=["sc.select_ct=T"],
-)
-```
-
-SpatialData can also be selected through the Python API:
-
-```python
-svc = pipeline.run(
-    profile="application_sp",
-    io_overrides={
-        "data_root": "raw_data/Real_application",
-        "output_root": "output/sp_SVC_case",
-        "sample_name": "P1CRC",
-        "st_file": "HD.h5ad",
-        "sc_ref_file": "adata_sc_all_reanno.h5ad",
-    },
-    set_overrides=[
-        "io.input_format=spatialdata",
-        "io.spatialdata_path=/path/to/sample.zarr",
-        "io.spatialdata_table=table",
-    ],
-)
-```
-
-## Notebooks
-
-| Area | Files | Purpose |
-| --- | --- | --- |
-| Benchmark | `reproduce/benchmark/seg_benchmark.ipynb`, `spot_benchmark.ipynb`, `batch_benchmark.ipynb`, `imputation_benchmark.ipynb` | Inspect Sim2Real-ST benchmark outputs and PCC/SSIM/MSE trends |
-| Application reconstruction | `reproduce/case/*_recon.ipynb`, `reproduce/case/sp_SVC_case.ipynb` | Rebuild paper application cases from raw inputs |
-| Application analysis | `reproduce/case/*_analysis.ipynb`, `application_sc_SVC_analysis_case.ipynb` | Analyze SVC outputs, cell states, pathways, spatial patterns, and downstream figures |
-
-ReadTheDocs links the maintained benchmark and case notebooks through
-`docs/benchmark/` and `docs/case/`.
-
-## Repository Layout
-
-- `revise/framework.py`: public `REVISEPipeline` entry point.
-- `revise/revise.yaml`: routing profiles and default configuration.
-- `revise/recon/`: unified pipeline context and lifecycle orchestration.
-- `revise/backend/`: strategies, platform adapters, plugin registries, kernels,
-  and lower-level operations.
-- `revise/config/`: config loader and internal runner configuration contracts.
-- `revise/analysis/`: benchmark metric and downstream analysis helpers.
-- `reproduce/benchmark/`: benchmark launchers and analysis notebooks.
-- `reproduce/case/`: real application reconstruction and analysis notebooks.
-- `docs/`: ReadTheDocs / Sphinx source.
+The repository also contains strict distribution, release-manifest, and Sphinx
+documentation gates. None of these gates download research data.
 
 ## License
 
-REVISE is released under the MIT License.
+Code is released under the [MIT License](LICENSE). Third-party data and
+notebook outputs may have separate terms; their official identities and terms
+must be confirmed before redistribution.

@@ -9,9 +9,6 @@ description = "Vision-integrated spatial transcriptomics SVC reconstruction and 
 readme = "README.md"
 requires-python = ">=3.10,<3.12"
 license = { file = "LICENSE" }
-authors = [
-  { name = "Yushuai Wu and Yifeng Jiao" }
-]
 keywords = [
   "spatial transcriptomics",
   "single-cell",
@@ -81,7 +78,6 @@ Homepage = "https://github.com/wuys13/REVISE"
 Documentation = "https://revise-svc.readthedocs.io/en/latest/"
 Repository = "https://github.com/wuys13/REVISE"
 Issues = "https://github.com/wuys13/REVISE/issues"
-Data = "https://zenodo.org/records/17705737"
 
 [tool.setuptools]
 packages = { find = { include = ["revise*"] } }

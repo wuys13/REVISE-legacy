@@ -38,7 +38,7 @@
     },
     {
       "id": "ubuntu-only-ci",
-      "statement": "Automated installed-artifact support evidence currently covers Ubuntu runners only.",
+      "statement": "The declared installed-artifact CI matrix targets Ubuntu runners only.",
       "source": ".github/workflows/ci.yml"
     },
     {

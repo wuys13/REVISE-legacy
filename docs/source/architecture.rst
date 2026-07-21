@@ -1,145 +1,89 @@
 Architecture
 ============
 
-REVISE is organized around a single public orchestration API and a fixed
-reconstruction lifecycle. Profiles in ``revise/revise.yaml`` select the route;
-registries map that route to concrete platform adapters, confounding-factor
-strategies, and local reconstruction strategies. OT solver selection lives in
-``ot.ga`` and ``ot.lr`` and is translated into runner contracts by the backend
-adapters.
+REVISE has one public orchestration API and one fixed reconstruction lifecycle.
+Profiles select route behavior; registries select platform adapters and local
+strategies; the configuration selects OT solvers for GA and LR.
 
-System Map
+System map
 ----------
 
 .. code-block:: text
 
-   REVISEPipeline.run()
-   |-- load revise/revise.yaml
-   |-- merge defaults, profile, runtime/io overrides, and set_overrides
-   |-- resolve platform adapter and confounding strategy
-   |-- translate ot.ga and ot.lr into the selected runner contract
-   |-- create PipelineContext and run directory
-   `-- delegate to UnifiedReconstructionPipeline
-       |-- validate_inputs
-       |-- global_anchoring
-       |-- prepare_local_units
-       |-- build_graph
-       |-- build_ot_problem
-       |-- solve_ot
-       |-- update_expression
-       |-- finalize_svc
-       `-- evaluate_if_needed
+   revise-reconstruct / reconstruct.py
+   `-- revise.cli
+       `-- REVISEPipeline.run()
+           |-- load and validate merged configuration
+           |-- resolve and preflight route inputs
+           |-- create canonical run envelope
+           `-- UnifiedReconstructionPipeline
+               |-- validate_inputs
+               |-- global_anchoring
+               |-- prepare_local_units
+               |-- build_graph
+               |-- build_ot_problem
+               |-- solve_ot
+               |-- update_expression
+               |-- finalize_svc
+               `-- evaluate_if_needed
 
-Public Entry Point
-------------------
+``REVISEPipeline`` owns configuration, route resolution, input preflight,
+deterministic setup, run/provenance lifecycle, and strategy dispatch. The
+unified pipeline owns stage order. Strategies change stage internals without
+creating a second lifecycle.
 
-``revise.framework.REVISEPipeline`` is the stable user-facing API. It performs
-configuration resolution, route inference, metadata writing, deterministic seed
-setup, lazy strategy initialization, and dry-run validation.
+Configuration and routing
+-------------------------
 
-When installed from PyPI, ``REVISEPipeline()`` loads the packaged
-``revise.yaml`` automatically. Source-tree scripts may still pass
-``config_path="revise/revise.yaml"`` for compatibility.
+``revise/revise.yaml`` contains:
 
-Configuration Surface
----------------------
+- ``defaults`` for runtime, IO, columns, preprocessing, graph, OT, and route
+  behavior;
+- ``profiles`` for declared application and benchmark requests;
+- ``router`` mappings from platform/confounding to strategy and adapter;
+- ``locked_params`` for governed low-level values.
 
-``revise/revise.yaml`` is the source of truth for runtime routes and
-paper-facing defaults. New routing behavior should normally be added there
-rather than scattered through scripts.
+GA uses ``ot.ga.solver`` and LR uses ``ot.lr.solver``. The plugin registry does
+not choose an OT solver. Adapter translations preserve the same two-stage
+selection even when a legacy runner has a different internal call shape.
 
-.. list-table::
-   :header-rows: 1
-   :widths: 1 2
+Run evidence
+------------
 
-   * - YAML section
-     - Responsibility
-   * - ``defaults``
-     - Baseline runtime, IO, preprocessing, graph, OT, plotting,
-       reconstruction, benchmark, sc-SVC, and imputation settings.
-   * - ``router``
-     - Maps ``platform`` plus ``confounding`` to mode, task, SVC kind,
-       strategy, platform adapter, and confounding strategy.
-   * - ``profiles``
-     - Named presets used by wrapper scripts, notebooks, and direct API calls.
-   * - ``locked_params``
-     - Guardrail for low-level OT settings that should not drift accidentally
-       during paper and rebuttal-style runs.
+A full run allocates a unique canonical directory beneath the route-specific
+output tree. It contains at least the merged configuration, logs, and
+``provenance.json``; successful stages may add hashed artifacts and benchmark
+metric tables. The exact directory leaf is unique and should be discovered
+through the public result link or manifest rather than reconstructed from a
+hard-coded timestamp pattern.
 
-Unified Lifecycle
------------------
-
-``revise.recon.pipeline.UnifiedReconstructionPipeline`` owns the fixed stage
-order. Strategy implementations customize stage internals but do not change the
-topology of the lifecycle. This makes application and benchmark routes easier
-to compare because each run records the same stage trace in provenance.
-
-.. list-table::
-   :header-rows: 1
-   :widths: 1 2
-
-   * - Stage
-     - Purpose
-   * - ``validate_inputs``
-     - Check required files, route compatibility, and strategy context.
-   * - ``global_anchoring``
-     - Align spatial data and the single-cell reference at the global level.
-   * - ``prepare_local_units``
-     - Build local reconstruction units for the selected SVC route.
-   * - ``build_graph``
-     - Construct spatial/expression neighborhood graphs.
-   * - ``build_ot_problem`` and ``solve_ot``
-     - Form and solve the optimal transport problem.
-   * - ``update_expression``
-     - Transfer or refine molecular signals.
-   * - ``finalize_svc``
-     - Produce the ``SVC`` result carrier and write canonical artifacts.
-   * - ``evaluate_if_needed``
-     - Compute normalized benchmark metrics when evaluation is enabled.
-
-Registries and Plugins
-----------------------
-
-The backend separates route selection from implementation details:
-
-- ``StrategyRegistry`` selects local refinement strategies such as
-  ``SpSvcApplicationStrategy``, ``ScSvcApplicationStrategy``,
-  ``ScSvcSrBenchmarkStrategy``, and ``ScSvcImputeBenchmarkStrategy``.
-- ``PluginRegistry`` selects platform adapters and confounding-factor
-  strategies. It does not select OT implementations.
-- Analysis services consume the unified ``SVC`` result carrier and keep
-  notebook-facing downstream workflows compatible.
-
-Run Artifacts
--------------
-
-Every unified run writes metadata that should be inspected before comparing
-results:
+The canonical CLI separately publishes one stable-facing result:
 
 .. code-block:: text
 
-   <output_root>/<sample>/<route>/<case-or-run>/
-   |-- merged_config.json
-   |-- provenance.json
-   `-- artifacts/
-       |-- sp_svc.h5ad
-       |-- sc_svc_expr.h5ad
-       `-- sc_svc_spatial.h5ad
+   <output-root>/<sample-name>/<platform>-SVC.h5ad
 
-Benchmark routes additionally write keyed metrics under ``metrics/`` when
-evaluation is enabled, plus ``metrics_normalized.csv`` for the primary output.
-Application wrappers publish notebook-compatible copies under ``output/`` while
-keeping canonical artifacts in the resolved run directory.
+That yields ``hST-SVC.h5ad``, ``iST-SVC.h5ad``, or ``sST-SVC.h5ad``. Internal
+strategy artifacts remain recorded in the canonical run but are not additional
+public output contracts.
 
-Extension Checklist
--------------------
+Failure model
+-------------
 
-When adding a route or strategy, keep the change local to the existing
-extension points:
+Every lifecycle stage is recorded as pending, running, succeeded, failed,
+skipped, or interrupted. A stage exception marks later stages skipped because
+of upstream failure. Dry-run marks non-validation stages skipped. Abrupt process
+death can leave incomplete states, which is evidence that the run did not
+complete—not permission to infer success.
 
-1. Add or update a profile in ``revise/revise.yaml``.
-2. Add a router entry if the platform/confounding pair is new.
-3. Register any new strategy or plugin in ``revise/backend/registry.py``.
-4. Add a dry-run or focused validator command that proves the route resolves.
-5. Document the new route in :doc:`configuration` and the relevant application
-   or benchmark page.
+Solver telemetry records requested, attempted, and completed events separately.
+A requested TACCO run cannot be reported as completed POT because TACCO does not
+fall back to POT.
+
+Extension boundary
+------------------
+
+Add a new route by extending the existing profile/router/registry surfaces and
+their focused tests. Do not create another orchestration entrypoint or output
+alias layer. Candidate evidence is intentionally limited to tested routes and
+scales; see :doc:`limitations`.

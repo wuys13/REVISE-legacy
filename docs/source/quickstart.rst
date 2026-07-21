@@ -1,165 +1,134 @@
 Quick Start
 ===========
 
-This page is the shortest path from installation to a real REVISE run. Use it
-when you already know which route you want; use :doc:`concepts` first if you
-need to choose between sp-SVC and sc-SVC.
+This page uses the canonical installed/source reconstruction interface. Paper
+reproduction scripts are listed separately because they require a repository
+checkout and are not installed by the Wheel.
 
-Install
--------
+Prepare inputs
+--------------
 
-.. code-block:: bash
-
-   pip install revise-svc
-
-Optional TACCO OT support:
-
-.. code-block:: bash
-
-   pip install "revise-svc[tacco]"
-
-Use ``revise-svc[pathway]``, ``revise-svc[cci]``,
-``revise-svc[trajectory]``, or ``revise-svc[spatialdata]`` only for those
-specific workflows.
-
-For source-tree development:
-
-.. code-block:: bash
-
-   git clone https://github.com/wuys13/REVISE.git
-   cd REVISE
-   pip install -e ".[dev]"
-
-Download Data
--------------
-
-Download Sim2Real-ST benchmark data, generated results, and real application
-data from `Zenodo <https://zenodo.org/records/17705737>`_. Place inputs under
-``raw_data/``:
+For ``--sample-name sample``, ``--st-file st.h5ad``, and
+``--sc-ref-file sc_ref.h5ad``, use the flat application layout resolved by the
+CLI:
 
 .. code-block:: text
 
-   raw_data/
-   |-- Sim2Real-ST/
-   `-- Real_application/
+   data/
+   |-- sample_st.h5ad
+   `-- sc_ref.h5ad
 
-Run sp-SVC for hST
-------------------
+The two resolved paths are ``data/sample_st.h5ad`` and ``data/sc_ref.h5ad``.
+Both AnnData inputs require a non-empty ``X``, unique ``obs_names`` and unique
+``var_names``. The ST input also requires two spatial coordinate columns in
+``obsm["spatial"]``. With the default column arguments, hST requires ``Level1``
+in the reference ``obs``; iST and sST require both ``Level1`` and ``Level2``.
+The files must share at least one gene.
 
-Use this route for high-definition spatial refinement, such as Visium HD-style
-data with bin-to-cell uncertainty.
+If the reference has the default ``Patient`` column, its values are compared
+to ``--sample-name`` after string normalization and only matching rows are
+used. Select another column with ``--patient-key``; if the selected column is
+absent, no patient-row filter is applied.
+
+Installed command
+-----------------
+
+After installing an exact candidate Wheel, run hST with POT:
 
 .. code-block:: bash
 
-   python application_sp_SVC_recon.py \
-     --data-root raw_data/Real_application \
-     --sample-name P1CRC \
-     --st-file HD.h5ad \
-     --sc-ref-file adata_sc_all_reanno.h5ad
+   revise-reconstruct \
+     --platform hST \
+     --sample-name sample \
+     --data-root data \
+     --st-file st.h5ad \
+     --sc-ref-file sc_ref.h5ad \
+     --output-root output \
+     --ot-method pot
 
-Expected published output:
+Use ``--platform iST`` or ``--platform sST`` for the other two declared
+routes. iST also accepts ``--select-ct``, ``--cell-type-col``,
+``--sub-cell-type-col``, and ``--ist-mapping mean|random``.
+
+Source compatibility wrapper
+----------------------------
+
+From the repository root, the same request can be sent through the source
+compatibility wrapper:
+
+.. code-block:: bash
+
+   python reconstruct.py \
+     --platform hST \
+     --sample-name sample \
+     --data-root data \
+     --st-file st.h5ad \
+     --sc-ref-file sc_ref.h5ad \
+     --output-root output \
+     --ot-method pot
+
+``reconstruct.py`` delegates to the same ``revise.cli`` implementation as the
+installed command, so route and public output rules are shared.
+
+Preflight
+---------
+
+Append ``--dry-run`` to either interface to resolve the route, open H5AD inputs
+in backed mode, validate required axes/fields/gene overlap, and check the chosen
+solver dependency without running reconstruction:
+
+.. code-block:: bash
+
+   revise-reconstruct \
+     --platform hST \
+     --sample-name sample \
+     --data-root data \
+     --st-file st.h5ad \
+     --sc-ref-file sc_ref.h5ad \
+     --output-root output \
+     --ot-method pot \
+     --dry-run
+
+Preflight intentionally does not scan every expression value and does not run
+preprocessing, GA, LR, finalization, or evaluation. A ready result is therefore
+input/dependency evidence, not proof of a completed scientific run.
+
+Select POT or TACCO
+-------------------
+
+``--ot-method pot`` sets both GA and LR to POT. After installing the optional
+TACCO extra, ``--ot-method tacco`` sets both to TACCO. Omit the option to retain
+the merged configuration, including an intentionally mixed GA/LR selection.
+TACCO failure is fail-closed and does not fall back to POT.
+
+Output
+------
+
+The public result is:
 
 .. code-block:: text
 
-   output/sp_SVC_case/P1CRC/sp_SVC.h5ad
+   <output-root>/<sample-name>/<platform>-SVC.h5ad
 
-Run sc-SVC for iST
-------------------
+For the three routes this becomes ``hST-SVC.h5ad``, ``iST-SVC.h5ad``, or
+``sST-SVC.h5ad``. The file's ``uns["revise_reconstruction"]`` links to the
+canonical run's ``provenance.json``. Inspect that manifest before treating a
+run as completed; directory existence alone is not success evidence.
 
-Use this route for Xenium-style data when the goal is selected-cell-type
-molecular completion and downstream biological analysis.
+Paper reproduction compatibility
+--------------------------------
 
-.. code-block:: bash
-
-   python application_sc_SVC_recon.py \
-     --sample-name P2CRC \
-     --st-file Xenium.h5ad \
-     --data-root raw_data/Real_application \
-     --sc-ref-file adata_sc_all_reanno.h5ad \
-     --select-ct T
-
-Expected published outputs:
-
-.. code-block:: text
-
-   output/sc_SVC_case/P2CRC_Xenium/T/sc_SVC_expr.h5ad
-   output/sc_SVC_case/P2CRC_Xenium/T/sc_SVC_spatial.h5ad
-
-Run a Benchmark Case
---------------------
-
-Use this route to reproduce one Sim2Real-ST confounding-factor family and write
-per-gene normalized metrics.
+The following paths exist only in a source checkout:
 
 .. code-block:: bash
 
-   python benchmark_main.py \
-     --confounding segmentation \
-     --data-root raw_data/Sim2Real-ST \
-     --sample-name P2CRC/cut_part1 \
-     --dataset-task segmentation \
-     --output-root output/benchmark
-
-Expected metric file:
-
-.. code-block:: text
-
-   output/benchmark/segmentation/P2CRC/cut_part1/sim2real-segmentation/<case>/metrics_normalized.csv
-
-To launch the full Sim2Real-ST benchmark set across all supported confounding
-factors and all three published P2CRC parts:
-
-.. code-block:: bash
-
-   SAMPLE_PARTS="part1 part2 part3" \
-   SAVE_PATH=results_unified/benchmark_runs/sim2real_all \
+   python benchmark_main.py --help
    bash benchmark_main.sh
 
-The task-specific scripts in ``reproduce/benchmark/`` accept the same
-``RAW_DATA_PATH``, ``SAMPLE_PATIENT``, ``SAMPLE_PARTS``, ``CONFIG_PATH``, and
-``SAVE_PATH`` environment variables, so they can be used to reproduce one
-benchmark family at a time while keeping the output layout identical.
-
-Use the Python API
-------------------
-
-Root wrapper scripts and notebooks ultimately route through
-``REVISEPipeline.run``. Calling the API directly is useful for custom IO roots,
-dry runs, and programmatic workflows.
-
-.. code-block:: python
-
-   from revise.framework import REVISEPipeline
-
-   pipeline = REVISEPipeline()
-   svc = pipeline.run(
-       profile="application_sc",
-       io_overrides={
-           "data_root": "raw_data/Real_application",
-           "output_root": "output/sc_SVC_case",
-           "sample_name": "P2CRC",
-           "st_file": "Xenium.h5ad",
-           "sc_ref_file": "adata_sc_all_reanno.h5ad",
-           "patient_key": "Patient",
-       },
-       set_overrides=["sc.select_ct=T"],
-   )
-
-Validate a Source Checkout
---------------------------
-
-Run lightweight source and documentation checks before starting a data-backed
-benchmark or application run.
-
-.. code-block:: bash
-
-   python -m compileall -q benchmark_main.py revise
-   ruff check revise/
-   cd docs && make html
-
-Next Steps
-----------
-
-- For mode-specific details, see :doc:`case` and :doc:`benchmark`.
-- For profile and override rules, see :doc:`configuration`.
-- For strategy and plugin extension points, see :doc:`architecture`.
+``benchmark_main.py`` runs one confounding family, which may contain several
+leaf runs. The shell launcher delegates multiple families to the bounded,
+foreground Python coordinator and returns nonzero when a child case fails.
+Existing application reconstruction scripts support historical notebook
+layouts, but they are compatibility paths rather than the installed quick
+start. Their external data identity and real-data results are pending owner
+confirmation.

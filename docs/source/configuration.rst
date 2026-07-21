@@ -1,238 +1,138 @@
 Configuration
 =============
 
-REVISE is configured through ``revise/revise.yaml``. The YAML file is the
-source of truth for runtime routes, paper-facing defaults, profile presets, and
-guardrails for low-level parameters. Root scripts and the Python API both route
-through ``revise.framework.REVISEPipeline``.
+``revise/revise.yaml`` contains defaults, route profiles, routing rules, and
+locked low-level values. ``REVISEPipeline.run()`` resolves one configuration in
+this order:
 
-When installed from PyPI, ``revise.yaml`` is packaged next to
-``revise/framework.py``. Source-tree examples may still pass
-``config_path="revise/revise.yaml"``; installed environments can simply call
-``REVISEPipeline()``.
+1. package defaults;
+2. the selected profile;
+3. runtime and IO overrides;
+4. repeated dotted ``--set KEY=VALUE`` overrides.
 
-Mental Model
-------------
+Unknown keys and incomplete OT sections fail validation rather than being
+silently ignored. The merged configuration is written into the canonical run
+evidence.
 
-Most users should choose a profile and override only IO paths. Route developers
-should edit the profile/router surface and then validate the route with
-``dry_run=True`` before running full reconstruction.
+GA and LR OT selection
+----------------------
 
-.. code-block:: text
-
-   profile -> platform + confounding -> router -> strategy/plugins -> SVC output
-
-For the lower-level lifecycle behind this resolution process, see
-:doc:`architecture`.
-
-
-Resolution Order
-----------------
-
-Each run resolves configuration in a strict order:
-
-1. ``defaults`` in ``revise/revise.yaml``.
-2. The selected ``profiles.<name>`` block.
-3. Runtime and IO overrides from wrapper scripts or ``pipeline.run``.
-4. Dotted ``set_overrides`` such as ``sc.select_ct=T``.
-
-The final merged config is written to ``merged_config.json`` in the run
-directory, and provenance is written to ``provenance.json``.
-
-
-Profiles
---------
+REVISE exposes two OT stages:
 
 .. list-table::
    :header-rows: 1
    :widths: 1 2 2
 
-   * - Profile
-     - Route
-     - Typical use
-   * - ``application_sp``
-     - ``hST`` + ``bin2cell``
-     - sp-SVC reconstruction for Visium HD-style data.
-   * - ``application_sc``
-     - ``iST`` + ``segmentation``
-     - sc-SVC reconstruction for Xenium-style data.
-   * - ``application_sc_hyper``
-     - ``iST`` + ``segmentation``
-     - Hyperresolution sc-SVC route using ``ScSvcHyperApplicationStrategy``.
-   * - ``application_sc_sst``
-     - ``sST`` + ``spot_size``
-     - sc-SVC super-resolution route for spot-based platforms.
-   * - ``benchmark_seg``
-     - ``sim2real`` + ``segmentation``
-     - Sim2Real-ST segmentation artifact benchmark.
-   * - ``benchmark_bin2cell``
-     - ``sim2real`` + ``bin2cell``
-     - Sim2Real-ST bin-to-cell assignment benchmark.
-   * - ``benchmark_sr_batch``
-     - ``sim2real`` + ``batch_effect``
-     - sc-SVC super-resolution benchmark across reference batches.
-   * - ``benchmark_sr_spot_size``
-     - ``sim2real`` + ``spot_size``
-     - sc-SVC super-resolution benchmark across spot sizes.
-   * - ``benchmark_impute_panel``
-     - ``sim2real`` + ``gene_panel``
-     - sc-SVC imputation benchmark for limited gene panels.
-   * - ``benchmark_impute_dropout``
-     - ``sim2real`` + ``gene_dropout``
-     - sc-SVC imputation benchmark for dropout.
+   * - Stage
+     - Meaning
+     - Solver key
+   * - GA
+     - Global Anchoring between ST and the reference
+     - ``ot.ga.solver``
+   * - LR
+     - Local Refinement inside the platform strategy
+     - ``ot.lr.solver``
 
+Each solver key accepts ``pot`` or ``tacco``. The installed/source CLI offers
+one high-level switch:
 
-Router
-------
+.. code-block:: bash
 
-The router maps ``platform`` and ``confounding`` to the concrete mode, task,
-SVC kind, strategy, platform adapter, and confounding-factor strategy. Solver
-selection is independent of routing: ``ot.ga.solver`` controls global
-anchoring and ``ot.lr.solver`` controls local refinement. Backend adapters
-translate those values and their POT parameters into existing runner contracts.
+   revise-reconstruct ... --ot-method tacco
 
-.. list-table::
-   :header-rows: 1
-   :widths: 1 2 2 2
+This appends both ``ot.ga.solver=tacco`` and ``ot.lr.solver=tacco`` to the
+resolved request. ``--ot-method pot`` does the same for POT. When the option is
+omitted, the configuration retains the two stage values independently. A mixed
+diagnostic request can therefore use:
 
-   * - Platform
-     - Confounding
-     - Task
-     - SVC kind
-   * - ``hST``
-     - ``bin2cell``
-     - ``sp_svc``
-     - ``sp``
-   * - ``iST``
-     - ``segmentation``
-     - ``sc_svc``
-     - ``sc``
-   * - ``sST``
-     - ``spot_size``
-     - ``sc_svc``
-     - ``sc``
-   * - ``sim2real``
-     - ``segmentation`` / ``bin2cell``
-     - ``sp_svc``
-     - ``sp``
-   * - ``sim2real``
-     - ``batch_effect`` / ``spot_size``
-     - ``sc_svc_sr``
-     - ``sc``
-   * - ``sim2real``
-     - ``gene_panel`` / ``gene_dropout``
-     - ``sc_svc_impute``
-     - ``sc``
+.. code-block:: bash
 
-The active strategy registry currently includes application, hyperresolution,
-super-resolution, segmentation/bin2cell benchmark, and imputation benchmark
-strategies. The plugin registry includes ``sim2real``, ``hST``, ``iST``, and
-``sST`` platform adapters and confounding-factor strategies. OT implementations
-are not plugin-registry entries.
+   revise-reconstruct ... \
+     --set ot.ga.solver=tacco \
+     --set ot.lr.solver=pot
 
+TACCO behavior
+--------------
 
-Override Examples
------------------
+TACCO 0.5.0 is an optional dependency. Choosing it performs a dependency and
+version check during preflight. A missing package, incompatible version,
+unsupported conditioning combination, invalid result, or solver exception
+fails the run. REVISE does not fall back to POT and records requested,
+attempted, and completed solver events separately.
 
-Run the default hST application profile:
+Reference-mode posterior conditioning is not compatible with TACCO LR. Select
+a supported conditioning mode or POT LR; the configuration/preflight layer
+rejects that combination before reconstruction.
+
+POT parameter example
+---------------------
+
+This is an illustrative stage-scoped request, not the default for every route.
+The resolved route profile remains the source of truth:
+
+.. code-block:: yaml
+
+   ot:
+     ga:
+       solver: pot
+       pot:
+         reg: 0.1
+         reg_m: 0.0
+         reg_type: entropy
+     lr:
+       solver: pot
+       pot:
+         reg: 0.1
+         reg_m: 0.0
+         reg_type: entropy
+
+Locked parameters cannot be overridden by ``--set``. Change the governed
+profile and its tests when a paper-facing low-level value needs to change.
+
+Runtime and IO
+--------------
+
+The canonical CLI manages ``runtime.seed`` and ``io.save_outputs`` itself so a
+conflicting ``--set`` cannot make the command summary disagree with the actual
+run. Common IO values are:
+
+.. code-block:: yaml
+
+   io:
+     data_root: data
+     output_root: output
+     sample_name: sample
+     st_file: st.h5ad
+     sc_ref_file: sc_ref.h5ad
+
+The input resolver applies the same route-specific path rules in preflight and
+full execution. The public result remains
+``<output-root>/<sample-name>/<platform>-SVC.h5ad``; the canonical run
+directory contains ``provenance.json`` and internal evidence.
+
+Python API
+----------
+
+Programmatic callers use the same merge and validation path:
 
 .. code-block:: python
 
    from revise.framework import REVISEPipeline
 
    pipeline = REVISEPipeline()
-   svc = pipeline.run(
+   result = pipeline.run(
        profile="application_sp",
+       runtime_overrides={"platform": "hST", "confounding": "bin2cell"},
        io_overrides={
-           "data_root": "raw_data/Real_application",
-           "output_root": "output/sp_SVC_case",
-           "sample_name": "P1CRC",
-           "st_file": "HD.h5ad",
-           "sc_ref_file": "adata_sc_all_reanno.h5ad",
+           "data_root": "data",
+           "output_root": "output",
+           "sample_name": "sample",
+           "st_file": "st.h5ad",
+           "sc_ref_file": "sc_ref.h5ad",
        },
+       set_overrides=["ot.ga.solver=pot", "ot.lr.solver=pot"],
    )
 
-Run sc-SVC for a selected cell type:
-
-.. code-block:: python
-
-   svc = pipeline.run(
-       profile="application_sc",
-       io_overrides={
-           "data_root": "raw_data/Real_application",
-           "output_root": "output/sc_SVC_case",
-           "sample_name": "P2CRC",
-           "st_file": "Xenium.h5ad",
-           "sc_ref_file": "adata_sc_all_reanno.h5ad",
-           "patient_key": "Patient",
-       },
-       set_overrides=["sc.select_ct=T"],
-   )
-
-Run a dry route validation without importing heavy reconstruction strategies:
-
-.. code-block:: python
-
-   svc = pipeline.run(
-       runtime_overrides={"platform": "sim2real", "confounding": "gene_dropout"},
-       io_overrides={"data_root": "raw_data/Sim2Real-ST", "sample_name": "P2CRC/cut_part1"},
-       dry_run=True,
-   )
-
-Apply posterior-conditioned OT through the same config overlay on any benchmark
-route. The default benchmark profile uses ``posterior_conditioning.mode=cost``;
-set ``posterior_conditioning.mode=off`` only for ablation runs:
-
-.. code-block:: python
-
-   svc = pipeline.run(
-       profile="benchmark_impute_panel",
-       runtime_overrides={"platform": "sim2real", "confounding": "gene_panel"},
-       io_overrides={"data_root": "raw_data/Sim2Real-ST", "sample_name": "P2CRC/cut_part1"},
-       set_overrides=[
-           "posterior_conditioning.enabled=true",
-           "posterior_conditioning.mode=cost",
-           "posterior_conditioning.posterior_key=Level1",
-           "posterior_conditioning.strict=true",
-       ],
-       dry_run=True,
-   )
-
-For ``batch_effect`` and ``spot_size`` routes, posterior conditioning targets
-the SR graph-aggregation OT refinement. The SR benchmark profiles enable the
-confidence-anchor graph refinement by default, making the graph-aggregated
-SVC the primary benchmark output under the default ``cost`` mode. The raw SR
-allocation is still emitted as a fixed reference output. Keep the graph
-refinement settings fixed across ``off``, ``cost``, and ``reference``
-ablations.
-
-
-Locked Parameters
------------------
-
-Low-level OT parameters listed in ``locked_params.keys`` are intentionally not
-exposed through ``set_overrides`` by default. This prevents accidental drift in
-paper and rebuttal-style runs. Change them in ``revise/revise.yaml`` only when
-you intend to alter the reproducible configuration surface.
-
-
-Output Layout
--------------
-
-Unified runs write canonical artifacts under the resolved ``run_dir``:
-
-.. code-block:: text
-
-   <output_root>/<sample>/<route>/<case-or-run>/
-   ├── merged_config.json
-   ├── provenance.json
-   └── artifacts/
-       ├── sp_svc.h5ad
-       ├── sc_svc_expr.h5ad
-       └── sc_svc_spatial.h5ad
-
-Benchmark routes write keyed metrics under ``metrics/`` when evaluation is
-enabled, plus a primary-output ``metrics_normalized.csv`` for compatibility
-with earlier notebooks. Application wrappers additionally publish
-notebook-compatible copies such as ``sp_SVC.h5ad``, ``sc_SVC_expr.h5ad``, and
-``sc_SVC_spatial.h5ad`` under ``output/``.
+Direct API use returns an ``SVC`` carrier. The single public platform file is a
+contract of ``revise-reconstruct``/``reconstruct.py``, not of every low-level
+pipeline call.

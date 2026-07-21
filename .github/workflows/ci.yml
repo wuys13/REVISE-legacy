@@ -210,7 +210,7 @@ jobs:
           python-version: "3.11"
       - name: Install documentation dependencies
         run: python -m pip install -r docs/requirements.txt
-      - name: Build documentation without warnings
+      - name: Build documentation with Sphinx warnings as errors
         run: sphinx-build -W --keep-going -b html docs "${RUNNER_TEMP}/docs-html"
       - name: Record documentation gate
         env:

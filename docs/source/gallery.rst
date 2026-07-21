@@ -1,81 +1,47 @@
-Gallery
-=======
+Historical Notebook Gallery
+===========================
 
-The gallery collects rendered notebooks for REVISE paper-facing application
-cases. Use :doc:`case` for the command-line routes that generate application
-outputs, then use the notebooks below to inspect downstream biological analyses
-and figures.
+These pages expose the repository's existing executed application notebooks for
+preservation review. They are historical paper-reproduction material, not
+candidate scientific-validation evidence.
 
-Prepare Data
-------------
+Preservation status
+-------------------
 
-Before opening the application case notebooks, download the REVISE data archive
-from Zenodo:
+The source notebooks still contain outputs and are currently linked into the
+Sphinx tree. They will not be stripped or replaced until a checksummed external
+gallery bundle has a durable locator and has been read back byte-for-byte. That
+work belongs to the separate gallery-preservation gate.
 
-`https://zenodo.org/record/17607778 <https://zenodo.org/record/17607778>`_
+``nbformat==5.10.4`` emits ``MissingIDFieldWarning`` for cells in these
+historical notebooks. This is approved U18 debt: Sphinx warnings remain errors,
+the notebook parser version is pinned, and U11 does not normalize or otherwise
+change notebook bytes before durable gallery preservation.
 
-The archive contains the Sim2Real-ST benchmark data, intermediate results, and
-final predictions generated for REVISE. Download ``Result.zip`` from the Zenodo
-record and extract it at the repository root so the notebook paths resolve to
-the expected local folders, including ``raw_data/`` and generated output
-directories.
+The official external archive identity, dataset terms, and final notebook
+locator are pending owner confirmation. The legacy audit observed records
+``17607778`` and ``17705737`` in different historical surfaces; neither is
+endorsed here as the candidate's official data or gallery identity. Real-data
+inputs are not downloaded by the documentation build.
 
-For application case notebooks, the relevant inputs are the real application
-data and the notebook-compatible outputs produced by the application wrappers:
+Interpretation boundary
+-----------------------
 
-.. code-block:: text
+Rendered figures show what the historical notebooks contain. Their presence
+does not prove that version ``0.1.0rc1`` reproduced the analysis, that inputs
+match an official release dataset, or that a displayed downstream pattern is
+biologically validated. Use the current CLI and provenance contracts for new
+runs, and wait for the preserved external bundle before citing this gallery as
+release evidence.
 
-   raw_data/Real_application/
-   output/sp_SVC_case/
-   output/sc_SVC_case/
-
-If you rerun the wrappers in :doc:`case`, keep these paths or update the
-notebook variables before executing the analysis cells.
-
-Application Case Notebooks
---------------------------
-
-.. raw:: html
-
-   <div class="revise-card-grid">
-     <a class="revise-card" href="../case/sp_SVC_case.html">
-       <span class="revise-card-kicker">sp-SVC · hST</span>
-       <h2>Visium HD spatial refinement</h2>
-       <p>Run the high-definition tissue case and inspect the reconstructed
-       sp-SVC output used by downstream spatial analyses.</p>
-     </a>
-     <a class="revise-card" href="../case/sc_SVC_case_T.html">
-       <span class="revise-card-kicker">sc-SVC · Xenium</span>
-       <h2>T cell molecular completion</h2>
-       <p>Analyze reconstructed T-cell expression and spatial outputs for the
-       P2CRC Xenium application workflow.</p>
-     </a>
-     <a class="revise-card" href="../case/sc_SVC_case_Monocyte.html">
-       <span class="revise-card-kicker">sc-SVC · Xenium</span>
-       <h2>Monocyte state analysis</h2>
-       <p>Explore monocyte-focused sc-SVC outputs, downstream cell states, and
-       spatial patterns from the paper case.</p>
-     </a>
-     <a class="revise-card" href="../case/sc_SVC_case_Fibroblast.html">
-       <span class="revise-card-kicker">sc-SVC · Xenium</span>
-       <h2>Fibroblast spatial programs</h2>
-       <p>Inspect fibroblast reconstruction outputs and downstream analyses for
-       pathway activity and spatial organization.</p>
-     </a>
-     <a class="revise-card" href="../case/sc_SVC_case_Visium_mouse_brain.html">
-       <span class="revise-card-kicker">sc-SVC · Visium</span>
-       <h2>Mouse brain Visium example</h2>
-       <p>Open the spot-based Visium mouse cortex case that runs through the
-       public REVISEPipeline API and saves notebook QC figures.</p>
-     </a>
-   </div>
+Notebook pages
+--------------
 
 .. toctree::
-   :hidden:
    :maxdepth: 1
 
-   sp-SVC Visium HD <../case/sp_SVC_case>
-   sc-SVC T cells <../case/sc_SVC_case_T>
-   sc-SVC Monocyte <../case/sc_SVC_case_Monocyte>
-   sc-SVC Fibroblast <../case/sc_SVC_case_Fibroblast>
-   sc-SVC Visium mouse brain <../case/sc_SVC_case_Visium_mouse_brain>
+   hST application notebook <../case/sp_SVC_case>
+   iST T-cell notebook <../case/sc_SVC_case_T>
+   iST Monocyte notebook <../case/sc_SVC_case_Monocyte>
+   iST Fibroblast notebook <../case/sc_SVC_case_Fibroblast>
+   sST mouse-brain notebook <../case/sc_SVC_case_Visium_mouse_brain>

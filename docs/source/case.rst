@@ -1,146 +1,104 @@
-Application Mode
-================
+Reconstruction Routes
+=====================
 
-Application mode reconstructs SVCs for real spatial transcriptomics datasets and
-then uses notebooks for downstream biological analysis.
+The canonical installed/source interface selects a route with ``--platform``.
+The route names describe input and output contracts, not a validated biological
+application claim.
 
-Use this mode when your goal is a usable reconstructed tissue object rather
-than a ground-truth benchmark metric. The wrappers publish notebook-compatible
-files while the unified pipeline also keeps canonical artifacts and provenance
-under the resolved run directory.
+hST
+---
 
-Choose an Application Route
----------------------------
-
-.. list-table::
-   :header-rows: 1
-   :widths: 1 2 2 2
-
-   * - Route
-     - Best fit
-     - Wrapper
-     - Published outputs
-   * - ``application_sp``
-     - hST data where spatial refinement and bin-to-cell correction are the
-       main goals.
-     - ``application_sp_SVC_recon.py``
-     - ``sp_SVC.h5ad``
-   * - ``application_sc``
-     - iST data where selected-cell-type molecular completion is the main
-       goal.
-     - ``application_sc_SVC_recon.py``
-     - ``sc_SVC_expr.h5ad`` and ``sc_SVC_spatial.h5ad``
-   * - ``application_sc_sst``
-     - Spot-based sST data routed through sc-SVC super-resolution.
-     - Python API
-     - Canonical artifacts under the run directory.
-
-Minimum Application Inputs
---------------------------
-
-The fastest way to start an application run is to prepare two ``.h5ad`` files:
-
-- ``st.h5ad`` with ``X``, ``var_names``, and ``obsm["spatial"]``.
-- ``sc_ref.h5ad`` with ``X``, ``var_names``, and ``obs["Level1"]``.
-
-Rows in ``st.h5ad`` are platform-specific spatial units: spots for ``sST``,
-segmented cells for ``iST``, and bins or pseudo-cells for ``hST``. The ST file
-and the scRNA-seq reference only need to share genes by name; route-specific
-preprocessing handles the overlap.
-
-For spot-based ``sST`` data, ``st_adata.uns["all_cells_in_spot"]`` is optional.
-Provide it when you already have a curated spot-to-cell mapping. If it is
-missing, REVISE logs a warning and creates a default virtual-cell mapping from
-spot transcript counts, so a minimal Visium-style input can still run.
-
-
-sp-SVC Application
-------------------
-
-Use sp-SVC for hST data such as Visium HD, where spatial refinement and
-bin-to-cell correction are the primary goal.
+hST selects the sp-SVC application profile and the bin-to-cell route:
 
 .. code-block:: bash
 
-   python application_sp_SVC_recon.py \
-     --data-root raw_data/Real_application \
-     --sample-name P1CRC \
-     --st-file HD.h5ad \
-     --sc-ref-file adata_sc_all_reanno.h5ad
+   revise-reconstruct \
+     --platform hST \
+     --sample-name sample \
+     --data-root data \
+     --st-file st.h5ad \
+     --sc-ref-file sc_ref.h5ad \
+     --output-root output \
+     --ot-method pot
 
-The wrapper defaults to ``output/sp_SVC_case`` and publishes a notebook-friendly
-copy at:
+The public result is ``output/sample/hST-SVC.h5ad``.
 
-.. code-block:: text
+iST
+---
 
-   output/sp_SVC_case/<sample_name>/sp_SVC.h5ad
-
-The sp-SVC wrapper publishes a notebook-friendly copy so existing case notebooks
-can read ``sp_SVC.h5ad`` directly. Canonical unified artifacts and provenance are
-also retained in the resolved run directory.
-
-
-sc-SVC Application
-------------------
-
-Use sc-SVC for iST data such as Xenium, where matched scRNA-seq references are
-used to refine selected cell types and restore molecular completeness.
+iST selects the sc-SVC imaging route. The internal strategy returns separate
+spatial and expression carriers; the CLI validates their cluster sets and
+publishes one merged result:
 
 .. code-block:: bash
 
-   python application_sc_SVC_recon.py \
-     --sample-name P2CRC \
-     --st-file Xenium.h5ad \
-     --data-root raw_data/Real_application \
-     --sc-ref-file adata_sc_all_reanno.h5ad \
-     --select-ct T
+   revise-reconstruct \
+     --platform iST \
+     --sample-name sample \
+     --data-root data \
+     --st-file st.h5ad \
+     --sc-ref-file sc_ref.h5ad \
+     --output-root output \
+     --select-ct T \
+     --ist-mapping mean \
+     --ot-method pot
 
-The wrapper defaults to ``output/sc_SVC_case`` and publishes notebook-friendly
-copies at:
+The public result is ``output/sample/iST-SVC.h5ad``. ``--ist-mapping random``
+uses the CLI seed to choose a same-cluster reference expression row instead of
+the same-cluster mean. This is a reproducible mapping rule, not evidence that a
+particular reference cell is the true biological match.
+
+sST
+---
+
+sST selects the spot super-resolution route:
+
+.. code-block:: bash
+
+   revise-reconstruct \
+     --platform sST \
+     --sample-name sample \
+     --data-root data \
+     --st-file st.h5ad \
+     --sc-ref-file sc_ref.h5ad \
+     --output-root output \
+     --ot-method pot
+
+The public result is ``output/sample/sST-SVC.h5ad``. If the input has no curated
+spot-to-cell mapping and no ``pm_on_cell`` score matrix, the route uses the
+count/quota and seeded random assignment described in :doc:`concepts`.
+
+Shared output and provenance
+----------------------------
+
+All three commands follow:
 
 .. code-block:: text
 
-   output/sc_SVC_case/<sample_name>_<data_type>/<select_ct>/sc_SVC_expr.h5ad
-   output/sc_SVC_case/<sample_name>_<data_type>/<select_ct>/sc_SVC_spatial.h5ad
+   <output-root>/<sample-name>/<platform>-SVC.h5ad
 
-Use ``--compatibility-mode`` when you also need notebook-compatible filenames inside the run
-directory itself. The published notebook copies are written regardless.
+The public AnnData records a relative link to the canonical run's
+``provenance.json``. The manifest distinguishes requested, attempted, and
+completed OT stages and records failures or interruption. Inspect it together
+with the public file rather than inferring success from an output directory.
 
-The reconstruction notebooks under ``reproduce/case`` build these files for the
-paper cell-type cases. The analysis notebooks read the published output layout
-and produce downstream figures for cell states, pathway activity, spatial
-patterns, and communication analyses.
+Paper notebook compatibility
+----------------------------
 
+The source repository retains legacy application reconstruction scripts for
+the historical notebooks. They are checkout-only compatibility paths and
+publish notebook-specific copies; they are not installed commands and do not
+change the single public result contract above.
 
-Advanced Application Profiles
------------------------------
+Their current compatibility copies are:
 
-The root wrappers cover the paper-facing hST and iST paths. The unified Python
-API also exposes additional application profiles:
+.. code-block:: text
 
-.. code-block:: python
+   output/sp_SVC_case/<sample-name>/sp_SVC.h5ad
+   output/sc_SVC_case/<sample-name>_<st-file-stem>/<select-ct>/sc_SVC_expr.h5ad
+   output/sc_SVC_case/<sample-name>_<st-file-stem>/<select-ct>/sc_SVC_spatial.h5ad
 
-   from revise.framework import REVISEPipeline
-
-   pipeline = REVISEPipeline()
-   svc = pipeline.run(
-       profile="application_sc_hyper",
-       io_overrides={
-           "data_root": "raw_data/Real_application",
-           "output_root": "output/sc_SVC_hyper_case",
-           "sample_name": "P2CRC",
-           "st_file": "Xenium.h5ad",
-           "sc_ref_file": "adata_sc_all_reanno.h5ad",
-       },
-       set_overrides=["sc.select_ct=T"],
-   )
-
-``application_sc_hyper`` enables hyperresolution sc-SVC routing through
-``ScSvcHyperApplicationStrategy``. ``application_sc_sst`` routes spot-based
-sST data through the sc-SVC super-resolution application strategy.
-
-
-Rendered paper case notebooks and additional maintained application notebooks
-are collected in :doc:`gallery`, which also documents the Zenodo data download
-step for notebook reproduction. This page stays focused on application routes,
-wrapper commands, and the output files those notebooks consume.
+The notebooks and their external data/results identities are not current RC
+scientific evidence. Their archive locator, release role, and real-data
+reproduction status are pending owner confirmation and the gallery-preservation
+gate described in :doc:`gallery`.

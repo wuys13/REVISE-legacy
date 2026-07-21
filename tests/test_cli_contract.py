@@ -31,6 +31,33 @@ def test_package_cli_exposes_version_without_required_run_arguments():
     assert result.stdout.strip() == f"revise-reconstruct {__version__}"
 
 
+def test_canonical_application_cli_rejects_benchmark_only_spot_size(monkeypatch):
+    from revise import cli
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "revise-reconstruct",
+            "--platform",
+            "sST",
+            "--sample-name",
+            "sample",
+            "--st-file",
+            "st.h5ad",
+            "--sc-ref-file",
+            "sc.h5ad",
+            "--data-root",
+            "data",
+            "--spot-size",
+            "100",
+        ],
+    )
+
+    with pytest.raises(SystemExit, match="2"):
+        cli.get_args()
+
+
 def test_root_wrapper_delegates_only_to_the_canonical_main():
     import reconstruct
     from revise import cli
@@ -77,6 +104,7 @@ def test_canonical_cli_passes_publication_into_pipeline_finalize(monkeypatch, tm
     assert captured["finalize_callback"] is callback
     assert captured["profile"] == "application_sp"
     assert captured["runtime_overrides"]["confounding"] == "bin2cell"
+    assert "spot_size" not in captured["io_overrides"]
 
 
 def test_public_result_links_to_manifest_and_registers_artifact(tmp_path):

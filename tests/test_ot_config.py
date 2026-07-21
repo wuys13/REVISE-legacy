@@ -538,6 +538,8 @@ def test_six_strategies_put_ot_mapping_on_actual_runner_config(
     )
     merged["io"]["data_root"] = str(tmp_path)
     merged["io"]["output_root"] = str(tmp_path)
+    if profile.startswith("application_"):
+        merged["io"]["sample_name"] = "1"
 
     obs_names = ["cell1", "cell2", "cell3", "cell4"]
     genes = ["g1", "g2", "g3"]
@@ -552,7 +554,11 @@ def test_six_strategies_put_ot_mapping_on_actual_runner_config(
         X=np.ones((4, 3)),
         obs=pd.DataFrame(
             {
-                "Patient": [merged["io"]["sample_name"]] * 4,
+                "Patient": (
+                    [1] * 4
+                    if profile.startswith("application_")
+                    else [merged["io"]["sample_name"]] * 4
+                ),
                 "Level1": ["A", "A", "B", "B"],
                 "Level2": ["A1", "A2", "B1", "B2"],
             },
@@ -621,6 +627,8 @@ def test_six_strategies_put_ot_mapping_on_actual_runner_config(
     assert dict(loaded_paths) == {
         spec.role: spec.path for spec in ctx.input_specs
     }
+    if profile.startswith("application_"):
+        assert ctx.sc_ref_adata.n_obs == 4
 
 
 def test_active_docs_do_not_advertise_ot_solver_plugins_or_route_markers():

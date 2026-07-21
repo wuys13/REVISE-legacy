@@ -1,162 +1,95 @@
 Concepts
 ========
 
-REVISE reconstructs Spatially-inferred Virtual Cells (SVCs) from spatial
-transcriptomics data, tissue morphology, and matched single-cell RNA-seq
-references. The central idea is to choose the reconstruction route from the
-data's resolution and dominant technical limitation, then let the unified
-pipeline resolve the correct strategy from ``revise/revise.yaml``.
+REVISE uses one orchestration lifecycle for three kinds of spatial input. The
+route describes the computational contract; it does not by itself prove that a
+reconstructed object is a true cell or biologically valid result.
 
-What Is an SVC?
----------------
-
-An SVC is a reconstructed cell-level unit represented as an ``AnnData`` object.
-It carries inferred expression and/or spatial information that can be consumed
-by the case notebooks and downstream analysis services.
+Platforms and results
+---------------------
 
 .. list-table::
    :header-rows: 1
    :widths: 1 2 2
 
-   * - SVC kind
-     - What it improves
-     - When to use it
-   * - ``sp-SVC``
-     - Spatial localization and local tissue architecture.
-     - Use this when high-definition ST already has rich spatial signal but
-       suffers from segmentation or bin-to-cell assignment uncertainty.
-   * - ``sc-SVC``
-     - Molecular completeness and cell-state resolution.
-     - Use this when an imaging or sequencing ST platform benefits from
-       matched scRNA-seq references to restore missing genes or refine selected
-       cell types.
+   * - Platform
+     - Input rows
+     - Public CLI result
+   * - ``hST``
+     - high-definition bins or pseudo-cells
+     - ``hST-SVC.h5ad``
+   * - ``iST``
+     - segmented imaging-ST cells
+     - ``iST-SVC.h5ad``
+   * - ``sST``
+     - spot-level observations
+     - ``sST-SVC.h5ad``
 
-Route Selection
----------------
+The common result location is
+``<output-root>/<sample-name>/<platform>-SVC.h5ad``. hST selects the sp-SVC
+route. iST and sST select sc-SVC routes; the CLI merges route-internal objects
+into one platform result when necessary.
 
-REVISE routes by ``platform`` and ``confounding``. In normal use, choose a
-profile first; override the platform/confounding pair only when validating a
-new route.
-
-.. list-table::
-   :header-rows: 1
-   :widths: 1 1 2 2
-
-   * - Profile
-     - SVC
-     - Platform and confounding
-     - Typical question
-   * - ``application_sp``
-     - ``sp-SVC``
-     - ``hST`` + ``bin2cell``
-     - Can we refine Visium HD-style bins into biologically coherent cell-level
-       spatial units?
-   * - ``application_sc``
-     - ``sc-SVC``
-     - ``iST`` + ``segmentation``
-     - Can we refine Xenium-style cell measurements with matched scRNA-seq and
-       recover whole-transcriptome signals for a selected cell type?
-   * - ``application_sc_sst``
-     - ``sc-SVC``
-     - ``sST`` + ``spot_size``
-     - Can spot-level data be reconstructed at higher effective cellular
-       resolution?
-   * - ``benchmark_*``
-     - ``sp-SVC`` or ``sc-SVC``
-     - ``sim2real`` + one of six confounding factors
-     - Does reconstruction recover ground-truth SVCs under controlled
-       segmentation, bin2cell, batch, spot-size, gene-panel, or dropout
-       perturbations?
-
-Confounding Factors
--------------------
-
-.. figure:: ../../png/ST_limitations.png
-   :alt: Current ST limitations addressed by REVISE
-   :align: center
-
-   REVISE separates spatially heterogeneous limitations from spatially
-   homogeneous limitations, then maps each family to a concrete benchmark or
-   application route.
-
-.. list-table::
-   :header-rows: 1
-   :widths: 1 2 2
-
-   * - Family
-     - Factors
-     - REVISE route
-   * - Spatially heterogeneous
-     - Segmentation artifacts and bin-to-cell assignment errors.
-     - ``sp-SVC`` routes for hST and Sim2Real-ST segmentation/bin2cell
-       benchmarks.
-   * - Spatially homogeneous
-     - Spot size, batch effect, gene panel limitation, and gene dropout.
-     - ``sc-SVC`` super-resolution and imputation routes.
-
-Inputs and Outputs
-------------------
-
-Most runs need an ST file, a matched single-cell reference, and a writable output
-root. Benchmark runs also need the Sim2Real-ST ground-truth SVC file.
-
-Minimal AnnData Input
-~~~~~~~~~~~~~~~~~~~~~
-
-REVISE keeps the user-facing input contract intentionally small. The spatial
-file must be an ``AnnData`` object whose rows are platform-specific ST units:
-spots for ``sST``, segmented cells for ``iST``, and bins or pseudo-cells for
-``hST``. The minimum required fields are:
-
-- ``st_adata.X`` and ``st_adata.var_names`` for ST-unit by gene expression.
-- ``st_adata.obsm["spatial"]`` with two spatial coordinates per ST unit.
-- ``sc_ref_adata.X`` and ``sc_ref_adata.var_names`` for reference expression.
-- ``sc_ref_adata.obs["Level1"]`` for reference cell-type labels.
-
-The ST and scRNA-seq reference files must share at least one gene.
-
-For spot-based ``sST`` routes, REVISE also needs
-``st_adata.uns["all_cells_in_spot"]``, a mapping from each spot id to the
-virtual cells allocated inside that spot. If this mapping is missing, REVISE
-logs a warning and creates a conservative default from spot transcript counts:
-the median expressed spot is assigned four virtual cells, with each spot
-clamped to one through twelve virtual cells. Benchmark runs with a ground-truth
-cell-level file instead infer the mapping from nearest ground-truth cell
-coordinates so benchmark metrics remain matched to real cell ids.
-
-Users with nuclei segmentation, histology-derived cell counts, or a curated
-spot-to-cell mapping should provide ``all_cells_in_spot`` directly; REVISE
-validates and preserves user-provided mappings rather than overwriting them.
-
-.. list-table::
-   :header-rows: 1
-   :widths: 1 2 2
-
-   * - Input or output
-     - Config key
-     - Notes
-   * - Spatial transcriptomics data
-     - ``io.st_file``
-     - ``AnnData`` file containing spatial measurements for the selected
-       sample.
-   * - Single-cell reference
-     - ``io.sc_ref_file``
-     - Matched scRNA-seq reference used by anchoring and local refinement.
-   * - Ground truth SVC
-     - ``io.gt_svc_file``
-     - Required for benchmark evaluation.
-   * - Published application outputs
-     - ``sp_SVC.h5ad``, ``sc_SVC_expr.h5ad``, ``sc_SVC_spatial.h5ad``
-     - Notebook-compatible copies produced by application wrappers.
-   * - Canonical run metadata
-     - ``merged_config.json``, ``provenance.json``
-     - Written for every unified run to make configuration and data
-       fingerprints inspectable.
-
-Where to Go Next
+Shared lifecycle
 ----------------
 
-- Run the shortest working path in :doc:`quickstart`.
-- Learn the wrapper scripts and notebook outputs in :doc:`case`.
-- Inspect routing and override rules in :doc:`configuration`.
-- Extend strategies or plugins using :doc:`architecture` and :doc:`api/index`.
+Every full pipeline request follows the same ordered stages:
+
+1. input validation;
+2. Global Anchoring (GA);
+3. local-unit preparation;
+4. graph construction;
+5. OT problem construction and Local Refinement (LR);
+6. expression update;
+7. SVC finalization;
+8. optional benchmark evaluation.
+
+``ot.ga.solver`` and ``ot.lr.solver`` select POT or TACCO for their respective
+stages. ``--ot-method`` is the convenience control that sets both stages.
+
+sST virtual cells and random placement
+--------------------------------------
+
+An sST route needs a count of virtual cells per spot. If a curated
+``uns["all_cells_in_spot"]`` mapping is absent, the input adapter estimates
+counts from spot transcript totals and creates virtual-cell rows. Those rows
+share the source spot coordinate; the fallback does not estimate sub-spot
+coordinates.
+
+The LR contribution proportions are converted with ``np.round`` and then
+repaired in stable order until each spot has an exact quota equal to its virtual
+cell count. For an application route, the only resolved score-matrix location
+is the case-sensitive ``<data-root>/PM_on_cell.csv``; there is no CLI path override.
+Its row labels must exactly match the virtual-cell IDs; columns must exactly
+match the normalized cell-type labels; values must be
+finite numbers. A score-maximizing assignment then places the quota slots. If
+that file is missing, one seeded random permutation assigns those slots to the
+existing virtual-cell rows inside each spot.
+
+The tested invariant is exact per-spot composition, plus repeatability for the
+same seed. Which virtual-cell row receives a type can change with the seed.
+This random assignment is not a nucleus or cell-localization result and cannot
+establish true within-spot cell identity or morphology-aware position.
+
+Inputs
+------
+
+The default input carrier is AnnData/H5AD. ST input provides an expression
+matrix and spatial coordinates; the reference provides an expression matrix
+and cell-type labels. Optional SpatialData input normalizes a selected ST table
+into that same AnnData contract. Reference and benchmark ground-truth inputs
+remain AnnData/H5AD.
+
+The pipeline validates input roles, axes, required fields, coordinate shape,
+and gene overlap. It aligns benchmark observations by shared identifiers before
+metrics are called. Validation does not convert an arbitrary or mismatched
+dataset into a scientifically comparable one.
+
+Evidence versus interpretation
+------------------------------
+
+Candidate tests establish route selection, array/label invariants, solver
+events, deterministic identities, failure states, output publication, and
+small synthetic execution. They do not establish biological validation,
+cross-solver biological parity, or production-scale suitability. See
+:doc:`limitations` before interpreting an SVC or benchmark table.

@@ -35,6 +35,13 @@ def _cfg_get(config: Dict[str, Any], *path: str, default: Any = None) -> Any:
     return cur
 
 
+def _filter_reference_by_patient(adata, patient_key, sample_name):
+    if not patient_key or patient_key not in adata.obs:
+        return adata
+    matches = adata.obs[patient_key].astype(str).eq(str(sample_name))
+    return adata[matches.to_numpy(), :].copy()
+
+
 def _ot_runner_kwargs(cfg: Dict[str, Any], *, impute: bool = False) -> Dict[str, Any]:
     """Translate the public GA/LR OT config into legacy runner field names."""
     ga = cfg["ot"]["ga"]
@@ -515,9 +522,11 @@ class SpSvcApplicationStrategy(RunnerBackedStrategy):
         adata_sc = input_service.read_sc_ref_adata(
             _input_path(ctx, "sc_ref", conf.sc_ref_file_path)
         )
-        patient_key = io_cfg.get("patient_key")
-        if patient_key and patient_key in adata_sc.obs:
-            adata_sc = adata_sc[adata_sc.obs[patient_key] == io_cfg["sample_name"], :].copy()
+        adata_sc = _filter_reference_by_patient(
+            adata_sc,
+            io_cfg.get("patient_key"),
+            io_cfg["sample_name"],
+        )
 
         # The original script uses min_genes for sc cells and min_cells for genes.
         sc.pp.filter_cells(adata_sc, min_genes=conf.prep_sc_min_counts)
@@ -577,9 +586,11 @@ class ScSvcApplicationStrategy(RunnerBackedStrategy):
         adata_sc = input_service.read_sc_ref_adata(
             _input_path(ctx, "sc_ref", conf.sc_ref_file_path)
         )
-        patient_key = io_cfg.get("patient_key", "Patient")
-        if patient_key in adata_sc.obs:
-            adata_sc = adata_sc[adata_sc.obs[patient_key] == io_cfg["sample_name"], :].copy()
+        adata_sc = _filter_reference_by_patient(
+            adata_sc,
+            io_cfg.get("patient_key", "Patient"),
+            io_cfg["sample_name"],
+        )
 
         cell_type_col = columns.get("cell_type_col", "Level1")
         sub_cell_type_col = columns.get("sub_cell_type_col", "Level2")
@@ -819,9 +830,11 @@ class ScSvcSrApplicationStrategy(RunnerBackedStrategy):
         adata_sc = input_service.read_sc_ref_adata(
             _input_path(ctx, "sc_ref", conf.sc_ref_file_path)
         )
-        patient_key = io_cfg.get("patient_key", "Patient")
-        if patient_key in adata_sc.obs:
-            adata_sc = adata_sc[adata_sc.obs[patient_key] == io_cfg["sample_name"], :].copy()
+        adata_sc = _filter_reference_by_patient(
+            adata_sc,
+            io_cfg.get("patient_key", "Patient"),
+            io_cfg["sample_name"],
+        )
         _replace_slash_labels(adata_sc, ["Level1", "Level2"])
 
         ctx.runner_config = conf

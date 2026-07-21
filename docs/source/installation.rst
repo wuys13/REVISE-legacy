@@ -1,109 +1,94 @@
 Installation
 ============
 
-Choose the installation path that matches how you will use REVISE. For a normal
-analysis workflow, install the PyPI package. For documentation, refactoring, or
-route development, use an editable checkout.
+Version ``0.1.0rc1`` is a candidate, not a claimed current PyPI release. Its
+gate matrix targets Python 3.10 and 3.11. Install either an exact candidate
+artifact or the current source checkout.
 
-Prerequisites
+Candidate Wheel
+---------------
+
+The release workflow builds the Wheel once and tests those exact bytes outside
+the checkout. Install that file with:
+
+.. code-block:: bash
+
+   python -m pip install /path/to/revise_svc-0.1.0rc1-py3-none-any.whl
+
+The installed command is ``revise-reconstruct``. The source-tree script
+``reconstruct.py`` is a compatibility wrapper and is not needed after Wheel
+installation.
+
+Install a Wheel extra from those same artifact bytes by appending the extra to
+the local Wheel path, for example:
+
+.. code-block:: bash
+
+   python -m pip install "/path/to/revise_svc-0.1.0rc1-py3-none-any.whl[tacco]"
+
+The candidate's PyPI locator and final canonical repository URL are pending
+owner confirmation. Do not assume that an unpinned public-package install
+produces these candidate bytes.
+
+Source Checkout
+---------------
+
+From an existing checkout:
+
+.. code-block:: bash
+
+   python -m pip install .
+
+For development and test tools:
+
+.. code-block:: bash
+
+   python -m pip install -e ".[dev]"
+
+The package contains ``revise/revise.yaml``, so installed code can construct
+``REVISEPipeline()`` without a checkout-relative configuration path.
+
+Dependencies and extras
+-----------------------
+
+POT, Leiden, and the core scientific stack are base dependencies. From a source
+checkout, optional features are separated by domain:
+
+.. code-block:: bash
+
+   python -m pip install ".[tacco]"
+   python -m pip install ".[pathway]"
+   python -m pip install ".[cci]"
+   python -m pip install ".[trajectory]"
+   python -m pip install ".[spatialdata]"
+
+The ``tacco`` extra installs the supported TACCO 0.5.0 solver dependency; it
+does not select TACCO automatically. Use ``--ot-method tacco`` or the GA/LR
+configuration described in :doc:`configuration`. Missing or incompatible
+optional dependencies fail when their feature is selected.
+
+The CCI extra does not download the CellPhoneDB database. None of these install
+commands downloads research data.
+
+Documentation build
+-------------------
+
+Build the user documentation in a separate environment:
+
+.. code-block:: bash
+
+   python -m pip install -r docs/requirements.txt
+   sphinx-build -W --keep-going -b html docs /tmp/revise-docs-html
+
+Sphinx imports the package from the checkout and mocks heavy scientific
+dependencies for API discovery. A successful documentation build proves link,
+RST, and import-surface consistency; it is not a scientific run.
+
+Research data
 -------------
 
-- Python environment with the scientific stack required by your selected route.
-- Local access to input ``.h5ad`` files under ``raw_data/``.
-- A writable output location such as ``output/`` or ``results_unified/``.
-
-Stable Release
---------------
-
-Install the latest release from PyPI:
-
-.. code-block:: bash
-
-   pip install revise-svc
-
-Install only the optional scientific domains you use:
-
-.. code-block:: bash
-
-   pip install "revise-svc[tacco]"
-   pip install "revise-svc[pathway]"
-   pip install "revise-svc[cci]"
-   pip install "revise-svc[trajectory]"
-   pip install "revise-svc[spatialdata]"
-
-The ``cci`` and ``trajectory`` extras support the current reproduction
-notebooks; they do not add new :mod:`revise.analysis` APIs. CellPhoneDB data is
-a separate research asset and is not downloaded by the ``cci`` extra.
-
-
-Development Install
--------------------
-
-Clone the repository and install with development tooling:
-
-.. code-block:: bash
-
-   git clone https://github.com/wuys13/REVISE.git
-   cd REVISE
-   pip install -e ".[dev]"
-
-The source distribution and wheel include ``revise/revise.yaml``. Installed
-Python code can therefore use ``REVISEPipeline()`` without passing a config
-path. The installed command is ``revise-reconstruct``; the root
-``reconstruct.py`` script is its compatibility wrapper.
-
-Useful development checks in a maintainer checkout:
-
-.. code-block:: bash
-
-   python -m compileall -q benchmark_main.py revise
-   ruff check revise/
-   black --check revise/
-
-After installation, run one of the commands in :doc:`quickstart` to validate
-that your data layout and route selection are correct.
-
-
-Documentation Build
--------------------
-
-ReadTheDocs uses the repository-level ``.readthedocs.yaml`` file. Local docs
-builds use ``docs/conf.py`` as the Sphinx configuration:
-
-.. code-block:: bash
-
-   pip install -r docs/requirements.txt
-   cd docs
-   make html
-
-The documentation build imports ``revise`` from the repository checkout and
-mocks heavy scientific dependencies. ReadTheDocs therefore does not install the
-full runtime package during docs builds.
-
-``docs/source/api/generated/`` is produced by Sphinx autosummary during the
-build and is intentionally not tracked by Git. Notebook pages under
-``docs/benchmark`` and ``docs/case`` are tracked symbolic links to the
-maintained notebooks in ``reproduce/``.
-
-
-Data Layout
------------
-
-Download Sim2Real-ST benchmark data, generated results, and real application
-data from `Zenodo <https://zenodo.org/records/17705737>`_. Place downloaded
-inputs under ``raw_data/``:
-
-.. code-block:: text
-
-   raw_data/
-   ├── Sim2Real-ST/
-   │   ├── segmentation/
-   │   ├── bin2cell/
-   │   ├── batch_effect/
-   │   ├── spot_size/
-   │   ├── gene_panel/
-   │   └── gene_dropout/
-   └── Real_application/
-
-Generated outputs should go under ``output/`` or ``results_unified/``. These
-directories are intentionally ignored by Git.
+The official benchmark/application archive identity and redistribution terms
+are pending owner confirmation. No numeric archive record is presented as
+official for this candidate. Real-data end-to-end testing remains deferred
+until the other candidate gates are complete and the owner authorizes the data
+download.
