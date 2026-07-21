@@ -276,16 +276,24 @@
     },
     {
       "id": "U18",
-      "state": "in_progress",
+      "state": "blocked",
       "depends_on": ["U11", "U17"],
       "owner": "root",
       "evidence": [
+        {
+          "kind": "git",
+          "value": "006d6bbe94105f24a199fa0a5a8cc0045b772501"
+        },
+        {
+          "kind": "repo",
+          "value": "release/0.1.0rc1/gallery-manifest.source.json"
+        },
         {
           "kind": "repo",
           "value": "docs/plans/2026-07-21-001-refactor-revise-release-contract-plan.md"
         }
       ],
-      "blocker_reason": null
+      "blocker_reason": "Local bundle and preview gates are complete; waiting for explicit authorization for immutable Zenodo upload/read-back and the atomic notebook/symlink transformation. Real-data E2E remains deferred by the owner."
     },
     {
       "id": "U19",
