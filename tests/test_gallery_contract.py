@@ -130,6 +130,10 @@ def test_prepare_is_deterministic_and_verifies_exact_13_members(tmp_path: Path) 
         tool.SOURCE_NOTEBOOKS
     )
     assert second["state"] == "local_prepared_external_preservation_pending"
+    assert second["planned_destination"] == {
+        "service": "zenodo",
+        "filename": tool.BUNDLE_FILENAME,
+    }
     assert (
         tool.verify_local_bundle(root=tmp_path, manifest_path=manifest_path) == second
     )
@@ -307,6 +311,23 @@ def test_manifest_boundary_cannot_be_relaxed(tmp_path: Path) -> None:
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
 
     with pytest.raises(ValueError, match="manifest identity is invalid"):
+        tool.verify_local_bundle(root=tmp_path, manifest_path=manifest_path)
+
+
+def test_planned_destination_is_fixed_before_external_upload(tmp_path: Path) -> None:
+    tool = _tool()
+    commit = _fixture_sources(tmp_path, tool)
+    staging, manifest_path = _paths(tmp_path)
+    manifest = tool.prepare_gallery(
+        root=tmp_path,
+        staging_dir=staging,
+        manifest_path=manifest_path,
+        source_commit=commit,
+    )
+    manifest["planned_destination"]["service"] = "somewhere-else"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="planned destination is invalid"):
         tool.verify_local_bundle(root=tmp_path, manifest_path=manifest_path)
 
 

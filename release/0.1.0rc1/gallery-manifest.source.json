@@ -59,6 +59,10 @@
       "sha256": "749b0ed90379f96eb99b8d02c18bb46116c2696594e025b70e34c6f2d5405964"
     }
   ],
+  "planned_destination": {
+    "filename": "revise-0.1.0rc1-gallery.zip",
+    "service": "zenodo"
+  },
   "release": "0.1.0rc1",
   "schema_version": 1,
   "source_commit": "043c364629c0c5420815ae1930fe9c79be3a84db",

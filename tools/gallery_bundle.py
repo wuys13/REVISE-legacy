@@ -249,6 +249,10 @@ def prepare_gallery(
         "release": RELEASE,
         "state": "local_prepared_external_preservation_pending",
         "source_commit": commit,
+        "planned_destination": {
+            "service": "zenodo",
+            "filename": BUNDLE_FILENAME,
+        },
         "notebooks": inventory,
         "bundle": {
             "filename": BUNDLE_FILENAME,
@@ -282,6 +286,7 @@ def _validate_manifest(manifest: dict) -> None:
     if set(manifest) != {
         "bundle",
         "notebooks",
+        "planned_destination",
         "release",
         "schema_version",
         "source_commit",
@@ -295,6 +300,11 @@ def _validate_manifest(manifest: dict) -> None:
         or not re.fullmatch(r"[0-9a-f]{40}", manifest["source_commit"])
     ):
         raise ValueError("gallery manifest identity is invalid")
+    if manifest["planned_destination"] != {
+        "service": "zenodo",
+        "filename": BUNDLE_FILENAME,
+    }:
+        raise ValueError("gallery planned destination is invalid")
     notebooks = manifest["notebooks"]
     if not isinstance(notebooks, list) or [
         item.get("path") for item in notebooks
