@@ -318,10 +318,17 @@ def test_active_source_contract_uses_legacy_index_instead_of_external_gallery() 
         (ROOT / "release/0.1.0rc1/status.json").read_text(encoding="utf-8")
     )
     units = {unit["id"]: unit for unit in status["units"]}
-    assert units["U18"]["state"] == "in_progress"
+    assert units["U18"]["state"] == "verified"
     assert units["U18"]["blocker_reason"] is None
-    assert units["U19"]["state"] == "pending"
+    assert units["U19"]["state"] == "verified"
     assert units["U19"]["depends_on"] == ["U17", "U18"]
+    assert units["U19"]["evidence"] == [
+        {
+            "kind": "git",
+            "value": "5192704d8b5d01e5e0eab5908db05af4e757847c",
+        },
+        {"kind": "repo", "value": "SUCCESSOR.md"},
+    ]
 
     public_migration_text = "\n".join(
         [

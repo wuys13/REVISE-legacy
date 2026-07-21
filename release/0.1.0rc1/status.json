@@ -276,23 +276,36 @@
     },
     {
       "id": "U18",
-      "state": "in_progress",
+      "state": "verified",
       "depends_on": ["U11", "U17"],
       "owner": "root",
       "evidence": [
         {
+          "kind": "git",
+          "value": "f31a9a329b880262817a299f31f682cafbaf77f3"
+        },
+        {
           "kind": "repo",
-          "value": "docs/plans/2026-07-21-002-clean-repository-export-plan.md"
+          "value": "release/clean-export-allowlist.txt"
         }
       ],
       "blocker_reason": null
     },
     {
       "id": "U19",
-      "state": "pending",
+      "state": "verified",
       "depends_on": ["U17", "U18"],
-      "owner": null,
-      "evidence": [],
+      "owner": "root",
+      "evidence": [
+        {
+          "kind": "git",
+          "value": "5192704d8b5d01e5e0eab5908db05af4e757847c"
+        },
+        {
+          "kind": "repo",
+          "value": "SUCCESSOR.md"
+        }
+      ],
       "blocker_reason": null
     },
     {
@@ -301,7 +314,7 @@
       "depends_on": ["U13", "U19"],
       "owner": null,
       "evidence": [],
-      "blocker_reason": "Waiting for U19, release owner fields, and explicit authorization for external cutover."
+      "blocker_reason": "Waiting for release owner fields and explicit authorization for external cutover."
     }
   ],
   "audit_dispositions": [
