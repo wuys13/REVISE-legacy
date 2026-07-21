@@ -496,7 +496,7 @@ def test_ci_has_mandatory_exact_tacco_smoke_job():
     ci = (ROOT / ".github/workflows/ci.yml").read_text()
 
     assert "tacco-smoke:" in ci
-    assert "needs: release-contract" in ci
+    assert "needs: test" in ci
     assert "tacco==0.5.0" in ci
     assert "POT==0.9.5" in ci
     assert "tests/integration/test_tacco_solver_smoke.py" in ci

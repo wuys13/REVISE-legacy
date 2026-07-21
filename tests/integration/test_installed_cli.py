@@ -67,23 +67,28 @@ def installed_cli(tmp_path_factory):
     env.pop("PYTHONPATH", None)
     env["NUMBA_CACHE_DIR"] = str(tmp_path / "numba-cache")
     env["MPLCONFIGDIR"] = str(tmp_path / "mpl-cache")
-    build = _run(
-        [
-            integration_python,
-            "-m",
-            "pip",
-            "wheel",
-            ".",
-            "--no-deps",
-            "--no-build-isolation",
-            "--wheel-dir",
-            str(wheel_dir),
-        ],
-        cwd=ROOT,
-        env=env,
-    )
-    assert build.returncode == 0, build.stderr
-    wheel = next(wheel_dir.glob("revise_svc-*.whl"))
+    supplied_wheel = os.environ.get("REVISE_WHEEL")
+    if supplied_wheel:
+        wheel = Path(supplied_wheel).resolve()
+        assert wheel.is_file()
+    else:
+        build = _run(
+            [
+                integration_python,
+                "-m",
+                "pip",
+                "wheel",
+                ".",
+                "--no-deps",
+                "--no-build-isolation",
+                "--wheel-dir",
+                str(wheel_dir),
+            ],
+            cwd=ROOT,
+            env=env,
+        )
+        assert build.returncode == 0, build.stderr
+        wheel = next(wheel_dir.glob("revise_svc-*.whl"))
 
     venv = tmp_path / "venv"
     create = _run(
@@ -129,7 +134,7 @@ def test_built_wheel_has_canonical_metadata_and_contents(installed_cli):
 
     assert f"Version: {__version__}" in metadata
     assert "Name: revise-svc" in metadata
-    assert "Requires-Python: >=3.10" in metadata
+    assert "Requires-Python: <3.12,>=3.10" in metadata
     assert "revise/cli.py" in names
     assert "revise/revise.yaml" in names
     assert any(".dist-info/" in name and name.endswith("/LICENSE") for name in names)

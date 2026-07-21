@@ -333,12 +333,7 @@ def test_repository_tracks_all_tests_by_default() -> None:
     assert ignored.returncode == 1, ignored.stdout
 
 
-def test_ci_runs_release_checker_and_focused_tests() -> None:
+def test_ci_runs_release_checker_and_full_nonintegration_suite() -> None:
     workflow = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "python tools/check_release_state.py" in workflow
-    for test_name in (
-        "tests/test_release_state.py",
-        "tests/test_legacy_release_index.py",
-        "tests/test_ist_local_ot.py",
-    ):
-        assert test_name in workflow
+    assert "python -m pytest -p no:capture -q --ignore=tests/integration" in workflow

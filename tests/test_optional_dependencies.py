@@ -24,7 +24,7 @@ def test_base_metadata_keeps_reconstruction_essentials_and_excludes_optional_dom
     dependencies = project["dependencies"]
     normalized = [item.lower() for item in dependencies]
 
-    assert project["requires-python"] == ">=3.10"
+    assert project["requires-python"] == ">=3.10,<3.12"
     assert any(item.startswith("pot") for item in normalized)
     assert any(item.startswith("leidenalg") for item in normalized)
     assert not any(item.startswith("tacco") for item in normalized)
