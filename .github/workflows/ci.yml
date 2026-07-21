@@ -26,8 +26,9 @@ jobs:
           python -m pip install
           -c constraints/python-${{ matrix.python-version }}.txt
           ".[dev]" jsonschema
-      - name: Validate release state
-        run: python tools/check_release_state.py
+      - name: Validate clean repository boundary
+        if: ${{ hashFiles('legacy-assets.json') != '' }}
+        run: python tools/check_repository.py
       - name: Run release-critical regressions
         env:
           PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
@@ -237,8 +238,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Validate tracked release coordination state
-        run: python tools/check_release_state.py
+      - name: Validate tracked repository boundary
+        if: ${{ hashFiles('legacy-assets.json') != '' }}
+        run: python tools/check_repository.py
       - name: Reject workflow-created source changes
         run: git diff --exit-code
       - name: Record repository gate

@@ -53,26 +53,6 @@ def test_optional_extras_match_supported_domain_boundaries():
     assert extras["spatialdata"] == ["spatialdata>=0.2"]
 
 
-def test_reproduction_notebooks_name_the_matching_optional_boundaries():
-    case_dir = ROOT / "reproduce" / "case"
-    t_cell = (case_dir / "sc_SVC_case_T_analysis.ipynb").read_text(encoding="utf-8")
-    monocyte = (case_dir / "sc_SVC_case_Monocyte_analysis.ipynb").read_text(
-        encoding="utf-8"
-    )
-    fibroblast = (case_dir / "sc_SVC_case_Fibroblast_analysis.ipynb").read_text(
-        encoding="utf-8"
-    )
-
-    assert "revise-svc[pathway]" in t_cell
-    assert "revise-svc[pathway]" in monocyte
-    assert "revise-svc[pathway]" in fibroblast
-    assert "revise-svc[cci]" in monocyte
-    assert "import cellphonedb as _cellphonedb" in monocyte
-    assert "cellphonedb.zip" in monocyte
-    assert "revise-svc[trajectory]" in fibroblast
-    assert "import scvelo as scv" not in fibroblast
-
-
 def test_base_import_does_not_import_optional_domain_packages():
     code = """
 import sys

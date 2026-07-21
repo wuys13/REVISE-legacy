@@ -16,10 +16,6 @@ tools/local_validation/
 # tracked; downloaded distributions and raw service responses are not.
 release/legacy/evidence/
 
-# Local executed-notebook gallery bundle. Its source manifest is tracked, but
-# the frozen binary payload and external read-back evidence are not.
-/release/0.1.0rc1/gallery-staging/
-
 plot/
 results/
 results_unified/

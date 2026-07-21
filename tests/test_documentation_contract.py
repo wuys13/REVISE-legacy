@@ -347,22 +347,17 @@ def test_release_identity_and_external_data_claims_remain_owner_gated():
     )
 
 
-def test_historical_gallery_locators_are_qualified_not_candidate_identities():
+def test_historical_gallery_routes_to_the_legacy_asset_index():
     raw_gallery = _read(ROOT / "docs/source/gallery.rst")
     gallery = " ".join(raw_gallery.lower().split())
 
-    assert "17607778" in gallery
-    assert "17705737" in gallery
-    assert "neither is endorsed here as the candidate's official data or gallery identity" in gallery
-    assert "missingidfieldwarning" in gallery
-    assert "approved u18 debt" in gallery
-    assert raw_gallery.count("17607778") == 1
-    assert raw_gallery.count("17705737") == 1
-    assert not re.search(r"zenodo\.org/(?:record|records)/\d+", raw_gallery)
-    assert not re.search(r"\b10\.\d{4,9}/[-._;()/:a-z0-9]+", gallery)
-    assert not re.search(r"\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b", gallery)
-    assert "corresponding author:" not in gallery
-    assert "scientific owner:" not in gallery
+    assert "revise-legacy" in gallery
+    assert "legacy-assets.json" in gallery
+    assert "exact source commit" in gallery
+    assert "not included in the clean repository" in gallery
+    assert "../case/" not in raw_gallery
+    assert "../benchmark/" not in raw_gallery
+    assert "zenodo" not in gallery
 
 
 def test_docs_version_and_support_match_validated_candidate_sources():
@@ -386,14 +381,12 @@ def test_docs_version_and_support_match_validated_candidate_sources():
     assert "sphinx-build -W --keep-going" in workflow
     assert 'author = "Pending owner confirmation"' in conf
     assert "source/limitations" in _read(ROOT / "docs/index.rst")
+    assert "nbsphinx" not in conf
     assert "plans/**" in conf
     assert "superpowers/**" in conf
     assert requirements == [
         "sphinx==8.2.3",
         "sphinx-rtd-theme==3.0.2",
         "myst-parser==4.0.1",
-        "nbsphinx==0.9.8",
         "PyYAML==6.0.3",
-        "ipython-pygments-lexers==1.1.1",
-        "nbformat==5.10.4",
     ]

@@ -36,7 +36,6 @@ extensions = [
     "sphinx.ext.autosummary",
     "sphinx.ext.viewcode",
     "myst_parser",
-    "nbsphinx",
 ]
 
 templates_path = ["source/_templates"] if (DOCS_SOURCE / "source" / "_templates").exists() else []
@@ -44,7 +43,8 @@ exclude_patterns: list[str] = [
     "_build",
     "Thumbs.db",
     ".DS_Store",
-    # Internal design/release records are not part of the public Sphinx tree.
+    # These source-only migration records are absent from the clean export and
+    # remain excluded while this legacy checkout is still used to build docs.
     "plans/**",
     "superpowers/**",
     # Ignore stale local copies from the pre-unified API layout. Current
@@ -124,6 +124,3 @@ html_theme_options = {
 # Set the root document to a top-level index, so that Sphinx
 # generates an HTML `index.html` at the output root (required by RTD).
 root_doc = "index"
-
-# Never execute notebooks during doc builds; use stored outputs only.
-nbsphinx_execute = "never"

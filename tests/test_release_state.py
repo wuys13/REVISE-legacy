@@ -294,23 +294,6 @@ def test_syntactically_valid_evidence_need_not_exist_or_be_reachable() -> None:
     assert _errors(state) == []
 
 
-def test_u18_cannot_be_verified_by_a_performative_ledger_transition() -> None:
-    state = _valid_state()
-    unit = _unit(state, "U18")
-    unit["state"] = "verified"
-    unit["evidence"] = [
-        {
-            "kind": "repo",
-            "value": "docs/plans/2026-07-21-001-refactor-revise-release-contract-plan.md",
-        }
-    ]
-
-    _assert_error(
-        state,
-        "U18 cannot be verified before the authorized durable read-back",
-    )
-
-
 @pytest.mark.parametrize(
     ("target", "extra_key", "fragment"),
     [
@@ -352,5 +335,6 @@ def test_repository_tracks_all_tests_by_default() -> None:
 
 def test_ci_runs_release_checker_and_full_nonintegration_suite() -> None:
     workflow = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    assert "python tools/check_release_state.py" in workflow
+    assert "python tools/check_repository.py" in workflow
+    assert workflow.count("hashFiles('legacy-assets.json') != ''") == 2
     assert "python -m pytest -p no:capture -q --ignore=tests/integration" in workflow

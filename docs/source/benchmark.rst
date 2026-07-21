@@ -119,15 +119,7 @@ is deferred and is not part of this candidate's evidence.
 Historical benchmark notebooks
 ------------------------------
 
-The linked executed notebooks are preserved historical material and do not
-expand the proof boundary above. Their outputs remain unchanged until the U18
-gallery-preservation gate has a read-back-verified external bundle.
-
-.. toctree::
-   :hidden:
-   :maxdepth: 1
-
-   Segmentation notebook <../benchmark/seg_benchmark>
-   Spot-size notebook <../benchmark/spot_benchmark>
-   Batch notebook <../benchmark/batch_benchmark>
-   Imputation notebook <../benchmark/imputation_benchmark>
+The executed notebooks remain unchanged in ``REVISE-legacy`` and do not expand
+the proof boundary above. The clean repository records their exact source
+commit, paths, and checksums in ``legacy-assets.json`` instead of linking them
+into the documentation build.

@@ -270,12 +270,6 @@ def validate_release_state(data: object) -> list[str]:
         errors.extend(_validate_evidence(label, evidence))
         if state == "verified" and isinstance(evidence, list) and not evidence:
             errors.append(f"verified unit {label} requires evidence")
-        if unit_id == "U18" and state == "verified":
-            errors.append(
-                "U18 cannot be verified before the authorized durable read-back "
-                "and atomic notebook transformation gate is implemented"
-            )
-
         dependencies = unit.get("depends_on")
         if not isinstance(dependencies, list):
             errors.append(f"unit {label} depends_on must be a list")

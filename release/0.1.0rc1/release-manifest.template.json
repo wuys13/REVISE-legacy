@@ -34,7 +34,7 @@
     {
       "id": "real-data-e2e-deferred",
       "statement": "Real-data end-to-end scientific validation is deferred and is not evidence for this candidate.",
-      "source": "docs/plans/2026-07-21-001-refactor-revise-release-contract-plan.md"
+      "source": "docs/source/limitations.rst"
     },
     {
       "id": "ubuntu-only-ci",

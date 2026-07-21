@@ -1,9 +1,7 @@
 # REVISE
 
 <p align="center">
-  <img src="./logo/REVISE.png" alt="REVISE logo" height="240" />
-  <img src="./logo/Sim2Real-ST.png" alt="Sim2Real-ST logo" height="240" />
-  <img src="./logo/SVC.png" alt="SVC logo" height="240" />
+  <img src="./png/revise-svc.svg" alt="REVISE overview" width="760" />
 </p>
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -186,9 +184,10 @@ reproduction, cross-solver biological parity study, or production-scale
 performance claim is included in the current candidate evidence.
 
 External research-data identities, a DOI/BibTeX record, named project roles,
-and release contact details are pending owner confirmation. Existing notebooks
-are historical reproduction material until their external archive and results
-are separately validated.
+and release contact details are pending owner confirmation. Executed notebooks
+and historical research assets remain in the exact `REVISE-legacy` source
+commit recorded by the clean repository's `legacy-assets.json`; they are not
+part of the product distribution or current scientific evidence.
 
 ## Development checks
 

@@ -15,10 +15,10 @@ strict documentation checks. Real-data end-to-end scientific validation is
 deferred. The documentation therefore makes no biological-validation or
 production-scale claim.
 
-External data/archive identities, publication identifiers, project roles, and
-release contacts are pending owner confirmation. The current working repository
-must not be treated as the final canonical release location until that decision
-is recorded.
+External data identities, publication identifiers, project roles, and release
+contacts are pending owner confirmation. Historical notebooks and research
+assets remain in ``REVISE-legacy`` and are located through the exact source
+commit recorded in ``legacy-assets.json``.
 
 Start here
 ----------
@@ -68,11 +68,11 @@ for the lifecycle and :doc:`source/case` for route selection.
    source/configuration
 
 .. toctree::
-   :caption: Historical Gallery
+   :caption: Historical Assets
    :maxdepth: 2
    :hidden:
 
-   Historical application notebooks <source/gallery>
+   Legacy research index <source/gallery>
 
 .. toctree::
    :caption: Reference

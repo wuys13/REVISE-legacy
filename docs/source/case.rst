@@ -98,7 +98,6 @@ Their current compatibility copies are:
    output/sc_SVC_case/<sample-name>_<st-file-stem>/<select-ct>/sc_SVC_expr.h5ad
    output/sc_SVC_case/<sample-name>_<st-file-stem>/<select-ct>/sc_SVC_spatial.h5ad
 
-The notebooks and their external data/results identities are not current RC
-scientific evidence. Their archive locator, release role, and real-data
-reproduction status are pending owner confirmation and the gallery-preservation
-gate described in :doc:`gallery`.
+The notebooks and their data/results identities are not current RC scientific
+evidence. They remain in ``REVISE-legacy`` and can be recovered through the
+exact commit and paths described in :doc:`gallery`.
