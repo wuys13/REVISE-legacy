@@ -275,6 +275,28 @@ def test_export_rejects_a_symlink_inside_the_product_package(tmp_path: Path) -> 
     assert not (tmp_path / "clean").exists()
 
 
+def test_export_excludes_notebooks_even_when_allowlisted_with_uppercase_suffix(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    commit = _source_fixture(source)
+    notebook = "docs/source/HISTORICAL.IPYNB"
+    _write(source, notebook)
+    allowlist = source / "release/clean-export-allowlist.txt"
+    paths = allowlist.read_text(encoding="utf-8").splitlines()
+    allowlist.write_text("\n".join(sorted([*paths, notebook])) + "\n")
+    commit = _commit(source)
+    output = tmp_path / "clean"
+
+    result = _run_export(source, commit, output)
+
+    assert result.returncode == 0, result.stderr
+    assert not (output / notebook).exists()
+    index = json.loads((output / "legacy-assets.json").read_text())
+    assert notebook in {item["path"] for item in index["excluded_assets"]}
+
+
 def test_active_source_contract_uses_legacy_index_instead_of_external_gallery() -> None:
     plan = ROOT / "docs/plans/2026-07-21-002-clean-repository-export-plan.md"
     deprecated = [

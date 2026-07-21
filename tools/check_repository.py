@@ -92,10 +92,14 @@ def _committed_tree(root: Path) -> tuple[list[tuple[str, str, str]], list[str]]:
     if count.returncode:
         return [], ["repository must have one committed root"]
     errors = []
+    shallow = _git(root, "rev-parse", "--is-shallow-repository")
+    if shallow.returncode or shallow.stdout.strip() != b"false":
+        errors.append("shallow repositories are forbidden")
     if count.stdout.strip() != b"1":
         errors.append("clean repository must have exactly one commit")
-    parent_line = _git(root, "rev-list", "--parents", "-n", "1", "HEAD")
-    if parent_line.returncode or len(parent_line.stdout.split()) != 1:
+    commit = _git(root, "cat-file", "commit", "HEAD")
+    headers = commit.stdout.partition(b"\n\n")[0].splitlines()
+    if commit.returncode or any(line.startswith(b"parent ") for line in headers):
         errors.append("clean repository commit must have no parent")
     if _git(root, "diff", "--quiet", "HEAD", "--").returncode:
         errors.append("clean repository has uncommitted tracked changes")
@@ -113,9 +117,21 @@ def _committed_tree(root: Path) -> tuple[list[tuple[str, str, str]], list[str]]:
         if object_type != "blob":
             return [], errors + ["clean repository may contain only blobs"]
         entries.append((raw_path.decode("utf-8"), mode, object_id))
-    unreachable = _git(root, "fsck", "--no-reflogs", "--unreachable")
-    if unreachable.returncode or unreachable.stdout.strip():
-        errors.append("clean repository contains unreachable Git objects")
+    reachable = _git(root, "rev-list", "--objects", "HEAD")
+    all_objects = _git(
+        root,
+        "cat-file",
+        "--batch-all-objects",
+        "--batch-check=%(objectname)",
+    )
+    reachable_ids = {line.split()[0] for line in reachable.stdout.splitlines()}
+    all_ids = set(all_objects.stdout.splitlines())
+    if (
+        reachable.returncode
+        or all_objects.returncode
+        or reachable_ids != all_ids
+    ):
+        errors.append("clean repository contains objects outside the HEAD closure")
     return entries, errors
 
 
@@ -206,7 +222,7 @@ def validate_repository(root: Path) -> list[str]:
         if len(content) > MAX_TRACKED_BYTES:
             errors.append(f"tracked file exceeds 5 MiB: {path}")
         if (
-            path.endswith(".ipynb")
+            path.casefold().endswith(".ipynb")
             or path in FORBIDDEN_EXACT
             or path.startswith(FORBIDDEN_PREFIXES)
             or "/__pycache__/" in f"/{path}/"

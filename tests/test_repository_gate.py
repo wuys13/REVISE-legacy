@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -142,6 +143,19 @@ def test_clean_repository_rejects_every_symlink(tmp_path: Path) -> None:
     assert "tracked symlink is forbidden" in result.stderr
 
 
+def test_clean_repository_rejects_case_insensitive_notebook_suffix(
+    tmp_path: Path,
+) -> None:
+    _clean_fixture(tmp_path)
+    _write(tmp_path, "docs/source/HISTORICAL.IPYNB")
+    _commit(tmp_path)
+
+    result = _run(tmp_path)
+
+    assert result.returncode != 0
+    assert "forbidden tracked path: docs/source/HISTORICAL.IPYNB" in result.stderr
+
+
 def test_clean_repository_requires_valid_migration_identity(tmp_path: Path) -> None:
     _clean_fixture(tmp_path)
     payload = json.loads((tmp_path / "legacy-assets.json").read_text())
@@ -178,3 +192,60 @@ def test_clean_repository_requires_one_root_commit(tmp_path: Path) -> None:
 
     assert result.returncode != 0
     assert "clean repository must have exactly one commit" in result.stderr
+
+
+def test_clean_repository_rejects_objects_reachable_only_from_an_extra_ref(
+    tmp_path: Path,
+) -> None:
+    _clean_fixture(tmp_path)
+    _commit(tmp_path)
+    tree = subprocess.run(
+        ["git", "rev-parse", "HEAD^{tree}"],
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        check=True,
+    ).stdout.strip()
+    extra = subprocess.run(
+        ["git", "commit-tree", tree, "-m", "extra root"],
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        check=True,
+        env={
+            **os.environ,
+            "GIT_AUTHOR_NAME": "Repository Gate Test",
+            "GIT_AUTHOR_EMAIL": "gate@example.invalid",
+            "GIT_COMMITTER_NAME": "Repository Gate Test",
+            "GIT_COMMITTER_EMAIL": "gate@example.invalid",
+        },
+    ).stdout.strip()
+    subprocess.run(
+        ["git", "update-ref", "refs/heads/extra", extra],
+        cwd=tmp_path,
+        check=True,
+    )
+
+    result = _run(tmp_path)
+
+    assert result.returncode != 0
+    assert "objects outside the HEAD closure" in result.stderr
+
+
+def test_clean_repository_rejects_a_shallow_nonroot_checkout(tmp_path: Path) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    _clean_fixture(source)
+    _commit(source)
+    (source / "README.md").write_text("second commit\n", encoding="utf-8")
+    _commit(source, "second commit")
+    shallow = tmp_path / "shallow"
+    subprocess.run(
+        ["git", "clone", "-q", "--depth=1", f"file://{source}", shallow],
+        check=True,
+    )
+
+    result = _run(shallow)
+
+    assert result.returncode != 0
+    assert "shallow repositories are forbidden" in result.stderr

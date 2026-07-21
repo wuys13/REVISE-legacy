@@ -76,6 +76,11 @@ INCLUDE_RELEASE = {
 
 
 def _excluded(path: str) -> tuple[str, str] | None:
+    if path.casefold().endswith(".ipynb"):
+        return (
+            "historical_notebook",
+            "Notebook retained with the legacy repository.",
+        )
     if path in EXCLUDE_ROOT_FILES:
         return EXCLUDE_ROOT_FILES[path]
     if path in EXCLUDE_TESTS:

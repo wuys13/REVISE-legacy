@@ -337,4 +337,5 @@ def test_ci_runs_release_checker_and_full_nonintegration_suite() -> None:
     workflow = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "python tools/check_repository.py" in workflow
     assert workflow.count("hashFiles('legacy-assets.json') != ''") == 2
+    assert workflow.count("fetch-depth: 0") == 2
     assert "python -m pytest -p no:capture -q --ignore=tests/integration" in workflow
